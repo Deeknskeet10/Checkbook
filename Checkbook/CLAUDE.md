@@ -82,7 +82,7 @@ Checkbook/
 │       │       └── css/
 │       └── Dashboards/
 ├── Plugins/                          # C# plugin project (.NET Framework 4.6.2)
-├── pcf/                              # Buildable PCF projects (npm + pac pcf) — 21 controls, the ONLY PCF source
+├── pcf/                              # Buildable PCF projects (npm + pac pcf) — 29 controls, the ONLY PCF source
 │   └── <ControlName>/                # package.json + .pcfproj + index.ts + <Name>App.tsx
 ├── pcf-reference/                    # ⚠ STALE snapshot of old control source — do not use; slated for deletion
 ├── solution/                         # pac solution projects → build importable .zip
@@ -247,7 +247,7 @@ publisher question above is resolved.
 project archive. It is **reference material only** — not a buildable PCF project
 (no `package.json`/`pcfproj`) and not wired into any solution.
 
-The rebuild is **essentially complete**: `pcf/` now holds 21 buildable
+The rebuild is **essentially complete**: `pcf/` now holds 29 buildable
 projects covering 12 of the 13 reference controls plus new work
 (ItemizedDetailsGrid, the FundingGrid family, ApprovalProcess pair, Rank
 pair, SpendPlanCalendar, ValidateAndFund* grids, …). Only `SuppliesGrid` was
@@ -359,4 +359,10 @@ Security role privilege definitions. Privilege depth bitmask: 0=none, 1=user,
 - After changing source, `pp-pack` to produce an importable zip; don't commit
   generated `_packed.zip` artifacts unless asked.
 - The `book` prefix is the canonical publisher prefix for this application.
+- **UI/UX upgrades go one PCF at a time** (gradual UX testing with limited user
+  groups). Only restyle the control marked 🔄 in `UIUX Upgrade.md`; don't touch
+  other controls, even for small shared changes. Exception: if a related control
+  must change too (e.g. a builder and its approval control on the same form), edit
+  both in the same session, limited to what the link needs, and note it in
+  `UIUX Upgrade.md`. Update that file's status as you go.
 - When in doubt about Checkbook domain concepts, read `src/ARNGCheckbook/CLAUDE.md`.

@@ -6,7 +6,6 @@ import {
   Button,
   Checkbox,
   Divider,
-  Input,
   Label,
   MessageBar,
   MessageBarBody,
@@ -15,7 +14,8 @@ import {
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
 import { ListDropdown } from "./ListDropdown";
-import { loadActualStates, searchFundCenters, useDebounced } from "./lookups";
+import { AmountBox } from "./AmountBox";
+import { loadActualStates, searchFundCenters } from "./lookups";
 
 import {
   WebApi,
@@ -48,9 +48,6 @@ export interface StateBuilderProps {
   /** System Administrator / Checkbook Administrator: may pick any State. */
   isAdmin: boolean;
 }
-
-/** Max Prioritizations listed per dropdown; the user narrows with State / Fund Center / Requirement text. */
-const PRIO_PAGE = 100;
 
 // Itemized Detail query: the autonumber name plus the Requirement Item's Item / TDC / MDEP.
 const DETAIL_SELECT =
@@ -136,21 +133,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const [debitPrioId, setDebitPrioId] = React.useState<string>("");
   const [creditPrioId, setCreditPrioId] = React.useState<string>("");
 
-  // State + Fund Center narrow both sides; each side has its own Requirement text.
+  // State + Fund Center narrow both sides; each side's Prioritization box searches by typed text.
   const [states, setStates] = React.useState<PickerOpt[]>([]); // ActualStateList
   const [statesLoading, setStatesLoading] = React.useState(true);
   const [stateId, setStateId] = React.useState<string>("");
   const [fundCenter, setFundCenter] = React.useState<PickerOpt | null>(null);
-  const [debitReqText, setDebitReqText] = React.useState("");
-  const [creditReqText, setCreditReqText] = React.useState("");
-  const debitReqQuery = useDebounced(debitReqText.trim());
-  const creditReqQuery = useDebounced(creditReqText.trim());
-  const [debitResults, setDebitResults] = React.useState<PrioOpt[]>([]);
-  const [creditResults, setCreditResults] = React.useState<PrioOpt[]>([]);
-  const [debitSearching, setDebitSearching] = React.useState(false);
-  const [creditSearching, setCreditSearching] = React.useState(false);
-  const [debitCapped, setDebitCapped] = React.useState(false);
-  const [creditCapped, setCreditCapped] = React.useState(false);
   const [debitRfId, setDebitRfId] = React.useState<string>("");
 
   const [pfRows, setPfRows] = React.useState<PfRow[]>([]);
@@ -241,11 +228,14 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const stateLocked = states.length === 1;
 
   // ---- Prioritization search ------------------------------------------------
-  // Thousands per FY, so never preloaded: each side lists only the Prioritizations matching
-  //   SearchQuery = SelectedFiscalYear-SelectedState-SelectedFundCenter-<Requirement text>
-  // (the FY27+ name PrioritizationNameSetter stamps). The Fund Center and Requirement text
-  // are optional: the name must start with the leading segments that are filled in and
-  // contain the Requirement text.
+  // Thousands per FY, so never preloaded. Each side's Prioritization box searches for names that
+  //   start with  SelectedFiscalYear-SelectedState-SelectedFundCenter-   ("FY2027-Maryland-A20MD-")
+  //   and contain the text typed into the box                             ("Util")
+  // (the FY27+ name PrioritizationNameSetter stamps: FY-State-FundCenter-Requirement). startswith
+  // uses the book_name index (unique key) to narrow first; contains then runs on that small set.
+  // State is always selected (ActualStateList, defaults to the first); the Fund Center is optional,
+  // and without it the prefix stops after the State. Prioritization.book_state is required, so no
+  // name has an empty State segment ("FY2027--A20MD-…").
   const PRIO_SELECT =
     "?$select=book_name,_book_requirement_value,_book_requirementfunding_value,_book_state_value," +
     "_book_fundcenter_value,book_newfiscalyear,book_fundingmode";
@@ -269,7 +259,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     []
   );
   const fetchPrios = React.useCallback(
-    async (reqText: string): Promise<PrioOpt[]> => {
+    async (typed: string, excludeId?: string): Promise<PrioOpt[]> => {
       if (fiscalYear == null || !selectedState) return [];
       const prefix = fundCenter
         ? `${selectedFiscalYear}-${selectedState.name}-${fundCenter.name}-`
@@ -277,10 +267,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
       let filter =
         `statecode eq ${STATECODE_ACTIVE} and book_newfiscalyear eq ${fiscalYear}` +
         ` and startswith(book_name,${odataString(prefix)})`;
-      if (reqText) filter += ` and contains(book_name,${odataString(reqText)})`;
+      if (typed) filter += ` and contains(book_name,${odataString(typed)})`;
+      if (excludeId) filter += ` and book_prioritizationid ne ${excludeId}`;
       const res = await webAPI.retrieveMultipleRecords(
         PRIORITIZATION,
-        `${PRIO_SELECT}&$filter=${filter}&$orderby=book_name asc&$top=${PRIO_PAGE}`
+        `${PRIO_SELECT}&$filter=${filter}&$orderby=book_name asc&$top=${SEARCH_PAGE}`
       );
       return res.entities.map(toPrio);
     },
@@ -288,53 +279,15 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   );
 
   // Debit side: every match.
-  React.useEffect(() => {
-    let cancelled = false;
-    setDebitSearching(true);
-    void (async () => {
-      try {
-        const rows = await fetchPrios(debitReqQuery);
-        if (cancelled) return;
-        setDebitResults(rows);
-        setDebitCapped(rows.length >= PRIO_PAGE);
-      } catch {
-        if (!cancelled) setError("Could not search the debiting Prioritizations.");
-      } finally {
-        if (!cancelled) setDebitSearching(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchPrios, debitReqQuery]);
-
-  // Credit side: any matching Prioritization except the debit one.
+  const searchDebitPrios = React.useCallback((q: string) => fetchPrios(q), [fetchPrios]);
+  // Credit side: any match except the debit Prioritization.
   // TEMPORARY: the "same Fund as the debit Prioritization" restriction (Prio -> RF -> LOA -> Fund,
   // via accountingForRfs) is removed for now. Restore it from git history when re-enabling.
-  React.useEffect(() => {
-    if (!debitPrioId) {
-      setCreditResults([]);
-      setCreditSearching(false);
-      return;
-    }
-    let cancelled = false;
-    setCreditSearching(true);
-    void (async () => {
-      try {
-        const rows = (await fetchPrios(creditReqQuery)).filter((p) => p.id !== debitPrioId);
-        if (cancelled) return;
-        setCreditResults(rows);
-        setCreditCapped(rows.length >= PRIO_PAGE - 1);
-      } catch {
-        if (!cancelled) setError("Could not search the crediting Prioritizations.");
-      } finally {
-        if (!cancelled) setCreditSearching(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchPrios, creditReqQuery, debitPrioId]);
+  const searchCreditPrios = React.useCallback(
+    (q: string) => fetchPrios(q, debitPrioId || undefined),
+    [fetchPrios, debitPrioId]
+  );
+  const prioLabel = (p: PrioOpt): string => p.name + (p.fundingMode === FUNDING_MODE_ITEMIZED ? "  (Itemized)" : "");
 
   // A saved selection is not in any result page: fetch it by id so its name,
   // Requirement and funding mode are known.
@@ -804,10 +757,8 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   if (!recordId) {
     return (
       <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
-        <div className={styles.root}>
-          <MessageBar intent="info">
-            <MessageBarBody>Save the Realignment record first, then build its items here.</MessageBarBody>
-          </MessageBar>
+        <div className={styles.awaiting}>
+          <Text>Save the Realignment first to build its items.</Text>
         </div>
       </FluentProvider>
     );
@@ -885,22 +836,12 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                   <div className={styles.side}>
                     <Text className={styles.sideTitle}>DEBIT</Text>
                     <div className={styles.field}>
-                      <Label weight="semibold">Requirement</Label>
-                      <Input
-                        placeholder="Type part of the Requirement name"
-                        value={debitReqText}
-                        onChange={(_, d) => setDebitReqText(d.value)}
-                      />
-                    </div>
-                    <div className={styles.field}>
                       <Label weight="semibold">Prioritization</Label>
-                      <ListDropdown
-                        placeholder="Select the Prioritization to move funds FROM"
-                        busy={debitSearching}
-                        options={debitResults}
+                      <SearchPicker
+                        placeholder="Type to search the Prioritization to move funds FROM"
                         selected={debitPrio}
-                        optionLabel={(p) => p.name + (p.fundingMode === FUNDING_MODE_ITEMIZED ? "  (Itemized)" : "")}
-                        hint={debitCapped ? `Showing the first ${PRIO_PAGE} — type a Requirement to narrow` : undefined}
+                        search={searchDebitPrios}
+                        optionLabel={prioLabel}
                         onSelect={(p) => {
                           rememberPrio(p);
                           setDebitPrioId(p.id);
@@ -923,25 +864,17 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                   <div className={`${styles.side} ${styles.sideCredit}`}>
                     <Text className={styles.sideTitle}>CREDIT</Text>
                     <div className={styles.field}>
-                      <Label weight="semibold">Requirement</Label>
-                      <Input
-                        placeholder="Type part of the Requirement name"
-                        value={creditReqText}
-                        onChange={(_, d) => setCreditReqText(d.value)}
-                      />
-                    </div>
-                    <div className={styles.field}>
                       <Label weight="semibold">Prioritization</Label>
-                      <ListDropdown
+                      <SearchPicker
                         placeholder={
-                          debitPrioId ? "Select the Prioritization to move funds TO" : "Pick a debiting Prioritization first"
+                          debitPrioId
+                            ? "Type to search the Prioritization to move funds TO"
+                            : "Pick a debiting Prioritization first"
                         }
                         disabled={!debitPrioId}
-                        busy={creditSearching}
-                        options={creditResults}
                         selected={creditPrio}
-                        optionLabel={(p) => p.name + (p.fundingMode === FUNDING_MODE_ITEMIZED ? "  (Itemized)" : "")}
-                        hint={creditCapped ? `Showing the first ${PRIO_PAGE} — type a Requirement to narrow` : undefined}
+                        search={searchCreditPrios}
+                        optionLabel={prioLabel}
                         onSelect={(p) => {
                           rememberPrio(p);
                           setCreditPrioId(p.id);
@@ -988,12 +921,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                         <td className={styles.td}>{r.rfName}</td>
                         <td className={styles.td}>{money(r.funded)}</td>
                         <td className={styles.td}>
-                          <Input
-                            className={styles.amtInput}
-                            type="number"
+                          <AmountBox
+                            aria-label="Move amount"
                             value={r.move}
-                            onChange={(_, d) =>
-                              setPfRows((rows) => rows.map((x) => (x.id === r.id ? { ...x, move: d.value } : x)))
+                            onChange={(v) =>
+                              setPfRows((rows) => rows.map((x) => (x.id === r.id ? { ...x, move: v } : x)))
                             }
                           />
                         </td>
@@ -1053,14 +985,13 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                             {detailCells(r)}
                             <td className={styles.td}>{money(r.funded)}</td>
                             <td className={styles.td}>
-                              <Input
-                                className={styles.amtInput}
-                                type="number"
+                              <AmountBox
+                                aria-label="Reduce by"
                                 disabled={!r.selected}
                                 value={r.reduce}
-                                onChange={(_, d) =>
+                                onChange={(v) =>
                                   setDetailRows((rows) =>
-                                    rows.map((x) => (x.id === r.id ? { ...x, reduce: d.value } : x))
+                                    rows.map((x) => (x.id === r.id ? { ...x, reduce: v } : x))
                                   )
                                 }
                               />
@@ -1134,14 +1065,13 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                             {detailCells(r)}
                             <td className={styles.td}>{money(r.funded)}</td>
                             <td className={styles.td}>
-                              <Input
-                                className={styles.amtInput}
-                                type="number"
+                              <AmountBox
+                                aria-label="Increase by"
                                 disabled={!r.selected}
                                 value={r.reduce}
-                                onChange={(_, d) =>
+                                onChange={(v) =>
                                   setCreditDetailRows((rows) =>
-                                    rows.map((x) => (x.id === r.id ? { ...x, reduce: d.value } : x))
+                                    rows.map((x) => (x.id === r.id ? { ...x, reduce: v } : x))
                                   )
                                 }
                               />

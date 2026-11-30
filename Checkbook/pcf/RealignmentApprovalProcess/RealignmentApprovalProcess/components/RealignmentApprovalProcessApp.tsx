@@ -131,6 +131,15 @@ interface RealignmentRecord {
 }
 
 const useStyles = makeStyles({
+  // Design Documentation §6 editable field (#f7f7f7 rest; white + #b2c3f4 border on hover).
+  editable: {
+    backgroundColor: "#f7f7f7",
+    ...shorthands.border("2px", "solid", "transparent"),
+    ":hover": {
+      backgroundColor: "#fff",
+      ...shorthands.borderColor("#b2c3f4 !important"),
+    },
+  },
   root: {
     // Fill the form cell: the host sizes a virtual control to its content otherwise.
     width: "100%",
@@ -612,6 +621,8 @@ export const RealignmentApprovalProcessApp: React.FC<
                         the record. Create a new Realignment to try again.
                       </Text>
                       <Textarea
+                        appearance="filled-lighter"
+                        className={styles.editable}
                         value={denyReason}
                         onChange={(_, data) => setDenyReason(data.value)}
                         placeholder="Reason for denial (optional but recommended)"

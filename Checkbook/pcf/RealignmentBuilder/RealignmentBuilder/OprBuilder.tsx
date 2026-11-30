@@ -6,7 +6,6 @@ import {
   Button,
   Checkbox,
   Divider,
-  Input,
   Label,
   MessageBar,
   MessageBarBody,
@@ -14,6 +13,7 @@ import {
   Text,
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
+import { AmountBox } from "./AmountBox";
 import {
   EMPTY_RF_FILTER,
   FUND,
@@ -21,7 +21,6 @@ import {
   RfFilter,
   rfFilterFragment,
   searchByName,
-  useDebounced,
 } from "./lookups";
 import {
   WebApi,
@@ -130,20 +129,13 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   });
   const [prefillKey, setPrefillKey] = React.useState(0);
 
-  // Narrowing filters per side: [Distributing Official] [Fund] [Requirement]. They only
-  // shape the RF search below; they are not saved.
+  // Narrowing filters per side: [Distributing Official] [Fund]. They only shape the RF search
+  // below; they are not saved. The Requirement is found by typing into the RF box itself
+  // (RF names are "{LOA}-{Requirement}").
   const [debitFilter, setDebitFilter] = React.useState<RfFilter>(EMPTY_RF_FILTER);
   const [creditFilter, setCreditFilter] = React.useState<RfFilter>(EMPTY_RF_FILTER);
-  const debitReq = useDebounced(debitFilter.requirement);
-  const creditReq = useDebounced(creditFilter.requirement);
-  const debitScope = React.useMemo<RfFilter>(
-    () => ({ official: debitFilter.official, fund: debitFilter.fund, requirement: debitReq }),
-    [debitFilter.official, debitFilter.fund, debitReq]
-  );
-  const creditScope = React.useMemo<RfFilter>(
-    () => ({ official: creditFilter.official, fund: creditFilter.fund, requirement: creditReq }),
-    [creditFilter.official, creditFilter.fund, creditReq]
-  );
+  const debitScope = debitFilter;
+  const creditScope = creditFilter;
 
   const debitRf = rfs.find((r) => r.id === debitRfId) ?? null;
   const creditRf = rfs.find((r) => r.id === creditRfId) ?? null;
@@ -246,7 +238,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   );
   const searchRfs = React.useCallback(
     async (q: string, excludeId: string, needsTdp: boolean, scope: RfFilter): Promise<RfOpt[]> => {
-      // Fund / Distributing Official / Requirement narrowing (null = it matches nothing).
+      // Fund / Distributing Official narrowing (null = it matches nothing).
       const scoped = await rfFilterFragment(webAPI, scope);
       if (scoped == null) return [];
       let filter = `statecode eq ${STATECODE_ACTIVE}${scoped}`;
@@ -549,7 +541,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const rfLabel = (r: RfOpt): string =>
     `${r.name} | TDP: ${compactMoney(r.tdp)} | F: ${compactMoney(r.funded)} | W: ${compactMoney(r.withholding)}`;
 
-  // [Distributing Official] [Fund] [Requirement] -- narrows one side's RF search.
+  // [Distributing Official] [Fund] -- narrows one side's RF search.
   const renderFilters = (f: RfFilter, set: React.Dispatch<React.SetStateAction<RfFilter>>): React.ReactElement => (
     <>
       <div className={styles.field}>
@@ -570,14 +562,6 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
           search={searchFunds}
           onSelect={(o: PickerOpt) => set((x) => ({ ...x, fund: o }))}
           onClear={() => set((x) => ({ ...x, fund: null }))}
-        />
-      </div>
-      <div className={styles.field}>
-        <Label weight="semibold">Requirement</Label>
-        <Input
-          placeholder="Type part of the Requirement name"
-          value={f.requirement}
-          onChange={(_, d) => set((x) => ({ ...x, requirement: d.value }))}
         />
       </div>
     </>
@@ -675,7 +659,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                 <div className={styles.field}>
                   <Label weight="semibold">Requirement Funding</Label>
                   <SearchPicker
-                    placeholder="Type to search the RF to move funds FROM"
+                    placeholder="Type part of the RF or Requirement name (funds FROM)"
                     selected={debitRf}
                     search={searchDebitRfs}
                     optionLabel={rfLabel}
@@ -694,7 +678,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                 <div className={styles.field}>
                   <Label weight="semibold">Requirement Funding</Label>
                   <SearchPicker
-                    placeholder="Type to search the RF to move funds TO"
+                    placeholder="Type part of the RF or Requirement name (funds TO)"
                     selected={creditRf}
                     search={searchCreditRfs}
                     optionLabel={rfLabel}
@@ -709,12 +693,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
 
             <div className={styles.pickerField}>
               <Label weight="semibold">Amount</Label>
-              <Input
-                className={styles.amtInput}
-                type="number"
-                value={amount}
-                onChange={(_, d) => setAmount(d.value)}
-              />
+              <AmountBox aria-label="Amount" value={amount} onChange={setAmount} />
             </div>
 
             {debitRf && (
@@ -771,12 +750,11 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                               {lineCells(l)}
                               <td className={styles.td}>{money(l.funded)}</td>
                               <td className={styles.td}>
-                                <Input
-                                  className={styles.amtInput}
-                                  type="number"
+                                <AmountBox
+                                  aria-label="Reduce by"
                                   disabled={!l.selected}
                                   value={l.amount}
-                                  onChange={(_, d) => setLine(setDebitLines, l.id, { amount: d.value })}
+                                  onChange={(v) => setLine(setDebitLines, l.id, { amount: v })}
                                 />
                               </td>
                             </tr>
@@ -855,12 +833,11 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                               <td className={styles.td}>{money(l.validated)}</td>
                               <td className={styles.td}>{money(l.funded)}</td>
                               <td className={styles.td}>
-                                <Input
-                                  className={styles.amtInput}
-                                  type="number"
+                                <AmountBox
+                                  aria-label="Increase by"
                                   disabled={!l.selected}
                                   value={l.amount}
-                                  onChange={(_, d) => setLine(setCreditLines, l.id, { amount: d.value })}
+                                  onChange={(v) => setLine(setCreditLines, l.id, { amount: v })}
                                 />
                               </td>
                             </tr>

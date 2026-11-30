@@ -940,7 +940,15 @@ export const Badge: React.FC<{ result: "saved" | "error" }> = ({ result }) => {
   | Text | `<Text>`, 14px, `colorNeutralForeground1`, one sentence |
 
   The sentence names what's missing and what to do: "Save the Turn-In first
-  to see the approval process." Use the same panel when there's nothing to do
+  to see the approval process." Controls that sit on the same form use matching
+  wording, so they read as a set:
+
+  | Control | Message |
+  |---|---|
+  | Realignment Approval Process | "Save the Realignment first to see the approval process." |
+  | Realignment Builder (Funding Details) | "Save the Realignment first to build its items." |
+
+  Use the same panel when there's nothing to do
   on this record (for example "This is a Sweep Turn-In… It has no lines to build.").
   Real problems are different: a failed load stays an error banner
   (`MessageBar intent="error"`), and a locked record stays a warning banner.

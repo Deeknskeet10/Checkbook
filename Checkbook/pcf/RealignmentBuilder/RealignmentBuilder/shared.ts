@@ -1,4 +1,5 @@
 import { makeStyles, shorthands, tokens } from "@fluentui/react-components";
+import { CB } from "./designSystem";
 
 export type WebApi = ComponentFramework.WebApi;
 
@@ -108,6 +109,14 @@ export const useStyles = makeStyles({
     width: "100%",
     boxSizing: "border-box",
   },
+  // Design Documentation §8 "Waiting for data": one plain sentence on a soft grey panel.
+  awaiting: {
+    width: "100%",
+    boxSizing: "border-box",
+    ...shorthands.padding("12px", "16px"),
+    backgroundColor: tokens.colorNeutralBackground2,
+    ...shorthands.borderRadius(tokens.borderRadiusMedium),
+  },
   section: { display: "flex", flexDirection: "column", rowGap: "6px" },
   heading: { fontWeight: tokens.fontWeightSemibold },
   pickers: { display: "flex", flexWrap: "wrap", columnGap: "24px", rowGap: "10px" },
@@ -131,7 +140,23 @@ export const useStyles = makeStyles({
     ...shorthands.padding("4px", "8px"),
     verticalAlign: "middle",
   },
-  amtInput: { width: "130px" },
+  // §6.2 money box: same width as the grids' money column.
+  amtInput: { width: "128px", minWidth: "112px" },
+  // §6 editable field: grey fill at rest, white + blue border on hover.
+  editable: {
+    backgroundColor: CB.inputFill,
+    ...shorthands.border("2px", "solid", "transparent"),
+    ":hover": {
+      backgroundColor: "#fff",
+      ...shorthands.borderColor(`${CB.inputHover} !important`),
+    },
+  },
+  // §6 long reference lists: capped, scrolling listbox with wrapping option text.
+  listbox: {
+    maxHeight: "200px",
+    overflowY: "auto",
+    "& .fui-Option": { whiteSpace: "normal" },
+  },
   balanceRow: { display: "flex", alignItems: "center", columnGap: "10px" },
   footer: { display: "flex", alignItems: "center", columnGap: "12px" },
   muted: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },

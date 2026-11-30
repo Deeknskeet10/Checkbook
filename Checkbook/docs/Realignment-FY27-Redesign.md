@@ -216,7 +216,7 @@ methods stay; the item path is additive) and needs **no migration** of in-flight
 > filter Prioritizations by FY.
 >
 > **Entry flow:** create the Realignment → set **Name** + **Fiscal Year** → **Save** (the builder shows
-> "Save the Realignment record first" until then) → use the builder to pick debit/credit Prios, PF moves,
+> "Save the Realignment first to build its items." until then) → use the builder to pick debit/credit Prios, PF moves,
 > credit RF, and the itemized detail adjustments → Save realignment items → approve via the chevron. The
 > legacy Fund/LOA/Amount fields can be hidden on the State entry form (now optional).
 >

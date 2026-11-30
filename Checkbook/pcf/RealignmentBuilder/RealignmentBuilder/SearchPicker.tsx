@@ -1,14 +1,9 @@
 import * as React from "react";
 import { Combobox, Option } from "@fluentui/react-components";
+import { useStyles } from "./shared";
 
 /** Max options rendered per search; the user narrows further by typing. */
 export const SEARCH_PAGE = 50;
-
-/**
- * Caps the open dropdown at ~8 rows (a medium Option is ~32px + listbox padding);
- * the rest scroll. Without it Fluent lets the listbox grow to 80vh.
- */
-export const LISTBOX_STYLE: React.CSSProperties = { maxHeight: "270px", overflowY: "auto" };
 
 export interface PickerOpt {
   id: string;
@@ -46,6 +41,7 @@ export function SearchPicker<T extends PickerOpt>({
   onSelect,
   onClear,
 }: SearchPickerProps<T>): React.ReactElement {
+  const styles = useStyles();
   const [open, setOpen] = React.useState(false);
   const [text, setText] = React.useState(selected?.name ?? "");
   // True once the user has typed; until then the box shows the selection and opening
@@ -100,10 +96,12 @@ export function SearchPicker<T extends PickerOpt>({
 
   return (
     <Combobox
+      appearance="filled-lighter"
+      className={styles.editable}
       placeholder={placeholder}
       disabled={disabled}
       clearable={!!onClear && !!selected}
-      listbox={{ style: LISTBOX_STYLE }}
+      listbox={{ className: styles.listbox }}
       value={text}
       selectedOptions={selected ? [selected.id] : []}
       onChange={(e: React.ChangeEvent<HTMLInputElement>) => {

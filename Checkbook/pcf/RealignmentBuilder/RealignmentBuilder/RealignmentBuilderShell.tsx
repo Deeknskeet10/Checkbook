@@ -95,10 +95,8 @@ export const RealignmentBuilderApp: React.FC<RealignmentBuilderProps> = ({ webAP
   if (!id) {
     return (
       <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
-        <div className={styles.root}>
-          <MessageBar intent="info">
-            <MessageBarBody>Save the Realignment record first, then build its items here.</MessageBarBody>
-          </MessageBar>
+        <div className={styles.awaiting}>
+          <Text>Save the Realignment first to build its items.</Text>
         </div>
       </FluentProvider>
     );

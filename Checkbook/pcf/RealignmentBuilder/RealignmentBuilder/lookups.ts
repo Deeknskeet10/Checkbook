@@ -144,16 +144,14 @@ export async function accountingForRfs(webAPI: WebApi, rfIds: string[]): Promise
 export interface RfFilter {
   official: PickerOpt | null;
   fund: PickerOpt | null;
-  /** Requirement name text (matched with contains). */
-  requirement: string;
 }
-export const EMPTY_RF_FILTER: RfFilter = { official: null, fund: null, requirement: "" };
+export const EMPTY_RF_FILTER: RfFilter = { official: null, fund: null };
 
 /**
- * Turns the OPR Fund / Distributing Official / Requirement filter into an OData fragment for
- * a Requirement Funding query (" and (...)"), "" when no filter is set, or null when the
- * filter matches nothing (so the caller can skip the query). Fund and Distributing Official
- * live on the Line of Accounting, the Requirement on the Requirement Funding itself.
+ * Turns the OPR Fund / Distributing Official filter into an OData fragment for a Requirement
+ * Funding query (" and (...)"), "" when no filter is set, or null when the filter matches
+ * nothing (so the caller can skip the query). Both live on the Line of Accounting. There is no
+ * Requirement filter: RF names are "{LOA}-{Requirement}", so the RF box's typed text covers it.
  */
 export async function rfFilterFragment(webAPI: WebApi, f: RfFilter): Promise<string | null> {
   let fragment = "";
@@ -179,17 +177,6 @@ export async function rfFilterFragment(webAPI: WebApi, f: RfFilter): Promise<str
     const ids = res.entities.map((e) => cleanId(e.book_fundinglineid));
     if (ids.length === 0) return null;
     fragment += ` and ${orEq("_book_lineofaccounting_value", ids)}`;
-  }
-
-  const req = f.requirement.trim();
-  if (req) {
-    const res = await webAPI.retrieveMultipleRecords(
-      "book_requirements",
-      `?$select=book_requirementsid&$filter=statecode eq ${STATECODE_ACTIVE} and contains(book_name,${odataString(req)})&$top=${SCOPE_CAP}`
-    );
-    const ids = res.entities.map((e) => cleanId(e.book_requirementsid));
-    if (ids.length === 0) return null;
-    fragment += ` and ${orEq("_book_requirement_value", ids)}`;
   }
 
   return fragment;

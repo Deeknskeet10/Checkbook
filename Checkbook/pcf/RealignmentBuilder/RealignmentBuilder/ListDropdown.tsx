@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Dropdown, Option } from "@fluentui/react-components";
-import { LISTBOX_STYLE, type PickerOpt } from "./SearchPicker";
+import { type PickerOpt } from "./SearchPicker";
+import { useStyles } from "./shared";
 
 interface ListDropdownProps<T extends PickerOpt> {
   placeholder?: string;
@@ -28,12 +29,15 @@ export function ListDropdown<T extends PickerOpt>({
   hint,
   onSelect,
 }: ListDropdownProps<T>): React.ReactElement {
+  const styles = useStyles();
   const note = busy ? "Loading…" : options.length === 0 ? "No matches" : hint ?? "";
   return (
     <Dropdown
+      appearance="filled-lighter"
+      className={styles.editable}
       placeholder={placeholder}
       disabled={disabled}
-      listbox={{ style: LISTBOX_STYLE }}
+      listbox={{ className: styles.listbox }}
       value={selected?.name ?? ""}
       selectedOptions={selected ? [selected.id] : []}
       onOptionSelect={(_, d) => {
