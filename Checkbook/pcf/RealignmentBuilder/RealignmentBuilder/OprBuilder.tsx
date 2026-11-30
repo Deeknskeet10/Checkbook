@@ -7,6 +7,7 @@ import {
   Checkbox,
   Divider,
   Label,
+  mergeClasses,
   MessageBar,
   MessageBarBody,
   Spinner,
@@ -14,6 +15,7 @@ import {
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
 import { AmountBox } from "./AmountBox";
+import { FigureCard } from "./FigureCard";
 import {
   EMPTY_RF_FILTER,
   FUND,
@@ -90,7 +92,10 @@ interface SavedOpr {
   amount: number;
 }
 
-const RD_LABELS = "_book_item_value,_book_tdc_value,_book_mdep_value";
+/** Debit and Credit Funds must agree on this many leading characters of the Fund name. */
+const FUND_PREFIX_LEN = 4;
+
+const RD_LABELS ="_book_item_value,_book_tdc_value,_book_mdep_value";
 const label = (e: Record<string, unknown>, attr: string): string => (e[`_${attr}_value${FV}`] as string) ?? "";
 
 export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
@@ -136,6 +141,9 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const [creditFilter, setCreditFilter] = React.useState<RfFilter>(EMPTY_RF_FILTER);
   const debitScope = debitFilter;
   const creditScope = creditFilter;
+  const fundPrefix = (f: RfFilter): string => (f.fund ? f.fund.name.trim().slice(0, FUND_PREFIX_LEN) : "");
+  const debitFundPrefix = fundPrefix(debitFilter);
+  const creditFundPrefix = fundPrefix(creditFilter);
 
   const debitRf = rfs.find((r) => r.id === debitRfId) ?? null;
   const creditRf = rfs.find((r) => r.id === creditRfId) ?? null;
@@ -273,9 +281,14 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
     },
     [webAPI]
   );
-  const searchFunds = React.useCallback(
+  const searchDebitFunds = React.useCallback(
     (q: string) => searchByName(webAPI, FUND, "book_fundid", q, SEARCH_PAGE),
     [webAPI]
+  );
+  // The Credit Fund must share the first 4 characters of the Debit Fund (e.g. 260510D27 -> "2605").
+  const searchCreditFunds = React.useCallback(
+    (q: string) => searchByName(webAPI, FUND, "book_fundid", q, SEARCH_PAGE, debitFundPrefix),
+    [webAPI, debitFundPrefix]
   );
 
   // A saved selection (Edit pre-fill) is not in any search page: fetch it by id.
@@ -416,7 +429,11 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   // What the debit RF can give up: Withholding always; Funded too unless it belongs to
   // Prioritizations (those move with a State realignment).
   const available = debitRf ? (debitPrioFunded ? withholding : withholding + debitRf.funded) : 0;
-  const overAvailable = amt > available + EPS;
+  const overAvailable = !!debitRf && amt > available + EPS;
+  const negativeAmount = amt < -EPS;
+  // Invalid amount: the cards keep their current figures (no +/- previews) and the Amount card turns red.
+  const amountInvalid = negativeAmount || overAvailable;
+  const amountOk = amt > EPS && !amountInvalid;
   const requiredReduction = hasRdf ? Math.max(0, amt - withholding) : 0;
   const reduceTotal = debitLines.filter((l) => l.selected).reduce((s, l) => s + num(l.amount), 0);
   const overReduceLine = debitLines.some((l) => l.selected && num(l.amount) > l.funded + EPS);
@@ -424,6 +441,17 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const debitBalanced = Math.abs(reduceRemaining) < EPS;
   const increaseTotal = creditLines.filter((l) => l.selected).reduce((s, l) => s + num(l.amount), 0);
   const overIncrease = increaseTotal > amt + EPS;
+  // Debit-side preview: TDP -amount; Withholding goes first, Funded covers the rest.
+  // Funded is only drawn on when the amount exceeds Withholding AND the RF's Funded is its own
+  // (Prioritization-funded Funded cannot move here).
+  const debitTdpDown = debitRf && amountOk ? amt : 0;
+  const debitWithholdingDown = debitRf && amountOk ? Math.min(amt, withholding) : 0;
+  const debitFundedDown =
+    debitRf && amountOk && !debitPrioFunded ? Math.min(Math.max(0, amt - withholding), debitRf.funded) : 0;
+  // Credit-side preview: TDP +amount; details assigned -> Funded, the rest -> Withholding.
+  const creditTdpUp = creditRf && amountOk ? amt : 0;
+  const creditFundedUp = creditRf && amountOk ? Math.min(increaseTotal, amt) : 0;
+  const creditWithholdingUp = creditRf && amountOk ? Math.max(0, amt - increaseTotal) : 0;
 
   const canSave =
     isActive &&
@@ -541,31 +569,43 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const rfLabel = (r: RfOpt): string =>
     `${r.name} | TDP: ${compactMoney(r.tdp)} | F: ${compactMoney(r.funded)} | W: ${compactMoney(r.withholding)}`;
 
-  // [Distributing Official] [Fund] -- narrows one side's RF search.
-  const renderFilters = (f: RfFilter, set: React.Dispatch<React.SetStateAction<RfFilter>>): React.ReactElement => (
-    <>
-      <div className={styles.field}>
-        <Label weight="semibold">Distributing Official</Label>
-        <SearchPicker
-          placeholder="Any (type to search)"
-          selected={f.official}
-          search={searchOfficials}
-          onSelect={(o: PickerOpt) => set((x) => ({ ...x, official: o }))}
-          onClear={() => set((x) => ({ ...x, official: null }))}
-        />
+  // [Distributing Official | Fund] on one line (50/50) -- narrows one side's RF search.
+  // The Credit Fund list is limited to Funds sharing the Debit Fund's first 4 characters;
+  // the empty box on the other side hints at that prefix ("Fund: 2605-").
+  const renderFilters = (side: "debit" | "credit"): React.ReactElement => {
+    const f = side === "debit" ? debitFilter : creditFilter;
+    const set = side === "debit" ? setDebitFilter : setCreditFilter;
+    const otherPrefix = side === "debit" ? creditFundPrefix : debitFundPrefix;
+    return (
+      <div className={styles.filterRow}>
+        <div className={styles.filterCell}>
+          <Label weight="semibold">Distributing Official</Label>
+          <SearchPicker
+            placeholder="Any (type to search)"
+            selected={f.official}
+            search={searchOfficials}
+            onSelect={(o: PickerOpt) => set((x) => ({ ...x, official: o }))}
+            onClear={() => set((x) => ({ ...x, official: null }))}
+          />
+        </div>
+        <div className={styles.filterCell}>
+          <Label weight="semibold">Fund</Label>
+          <SearchPicker
+            placeholder={otherPrefix ? `Fund: ${otherPrefix}-` : "Any (type to search)"}
+            selected={f.fund}
+            search={side === "debit" ? searchDebitFunds : searchCreditFunds}
+            onSelect={(o: PickerOpt) => {
+              set((x) => ({ ...x, fund: o }));
+              // A newly picked Debit Fund that no longer matches the chosen Credit Fund drops it.
+              if (side === "debit" && creditFilter.fund && creditFundPrefix !== o.name.trim().slice(0, FUND_PREFIX_LEN))
+                setCreditFilter((x) => ({ ...x, fund: null }));
+            }}
+            onClear={() => set((x) => ({ ...x, fund: null }))}
+          />
+        </div>
       </div>
-      <div className={styles.field}>
-        <Label weight="semibold">Fund</Label>
-        <SearchPicker
-          placeholder="Any (type to search)"
-          selected={f.fund}
-          search={searchFunds}
-          onSelect={(o: PickerOpt) => set((x) => ({ ...x, fund: o }))}
-          onClear={() => set((x) => ({ ...x, fund: null }))}
-        />
-      </div>
-    </>
-  );
+    );
+  };
 
   const renderSummary = (): React.ReactElement => (
     <div className={styles.section}>
@@ -655,7 +695,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
               {/* DEBIT */}
               <div className={styles.side}>
                 <Text className={styles.sideTitle}>DEBIT</Text>
-                {renderFilters(debitFilter, setDebitFilter)}
+                {renderFilters("debit")}
                 <div className={styles.field}>
                   <Label weight="semibold">Requirement Funding</Label>
                   <SearchPicker
@@ -669,12 +709,42 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                     }}
                   />
                 </div>
+                {debitRf && (
+                  <>
+                    <div className={styles.cards}>
+                      <FigureCard
+                        title="TDP"
+                        value={debitRf.tdp}
+                        tone={debitTdpDown > 0 ? "warning" : "neutral"}
+                        delta={-debitTdpDown}
+                      />
+                      <FigureCard
+                        title="Funded"
+                        value={debitRf.funded}
+                        tone={debitFundedDown > 0 ? "warning" : "neutral"}
+                        delta={-debitFundedDown}
+                      />
+                      <FigureCard
+                        title="Withholding"
+                        value={withholding}
+                        tone={debitWithholdingDown > 0 ? "warning" : "neutral"}
+                        delta={-debitWithholdingDown}
+                      />
+                    </div>
+                    {debitPrioFunded && (
+                      <div className={styles.note}>(Withholding only — its Funded belongs to Prioritizations)</div>
+                    )}
+                    <div className={styles.cards}>
+                      <FigureCard title="Available to Move" value={available} tone="available" />
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* CREDIT */}
               <div className={`${styles.side} ${styles.sideCredit}`}>
                 <Text className={styles.sideTitle}>CREDIT</Text>
-                {renderFilters(creditFilter, setCreditFilter)}
+                {renderFilters("credit")}
                 <div className={styles.field}>
                   <Label weight="semibold">Requirement Funding</Label>
                   <SearchPicker
@@ -688,28 +758,46 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                     }}
                   />
                 </div>
+                {creditRf && (
+                  // The incoming amount raises TDP; what is assigned to Requirement Details raises
+                  // Funded, and the rest lands as Withholding. Only boxes that change turn green.
+                  <div className={styles.cards}>
+                    <FigureCard
+                      title="TDP"
+                      value={creditRf.tdp}
+                      tone={creditTdpUp > 0 ? "success" : "neutral"}
+                      delta={creditTdpUp}
+                    />
+                    <FigureCard
+                      title="Funded"
+                      value={creditRf.funded}
+                      tone={creditFundedUp > 0 ? "success" : "neutral"}
+                      delta={creditFundedUp}
+                    />
+                    <FigureCard
+                      title="Withholding"
+                      value={creditRf.withholding}
+                      tone={creditWithholdingUp > 0 ? "success" : "neutral"}
+                      delta={creditWithholdingUp}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className={styles.pickerField}>
-              <Label weight="semibold">Amount</Label>
-              <AmountBox aria-label="Amount" value={amount} onChange={setAmount} />
+            <div className={styles.amountCenter}>
+              <div className={mergeClasses(styles.card, styles.amountCard, amountInvalid && styles.cardDanger)}>
+                <span className={styles.amountLabel}>Amount to move</span>
+                <AmountBox large aria-label="Amount to move" value={amount} onChange={setAmount} />
+              </div>
             </div>
 
-            {debitRf && (
-              <Text className={styles.muted}>
-                {debitRf.name}: TDP {money(debitRf.tdp)} · Funded {money(debitRf.funded)} · Withholding{" "}
-                {money(withholding)}. Available to move: <b>{money(available)}</b>
-                {debitPrioFunded ? " (Withholding only — its Funded belongs to Prioritizations)" : ""}.
-              </Text>
-            )}
+            {negativeAmount && <div className={styles.noteDanger}>The amount cannot be negative.</div>}
             {overAvailable && (
-              <MessageBar intent="error">
-                <MessageBarBody>
-                  The amount exceeds what this Requirement Funding can give up ({money(available)}).
-                  {debitPrioFunded ? " Use a State realignment to move Prioritization funding." : ""}
-                </MessageBarBody>
-              </MessageBar>
+              <div className={styles.noteDanger}>
+                The amount exceeds what this Requirement Funding can give up ({money(available)}).
+                {debitPrioFunded ? " Use a State realignment to move Prioritization funding." : ""}
+              </div>
             )}
 
             {/* Debit: RDF reductions */}
@@ -786,20 +874,14 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
               </>
             )}
 
-            {/* Credit: optional RD increases */}
-            {creditRf && amt > 0 && (
+            {/* Credit: optional RD increases. The cards already show where the amount lands, so this
+                only appears when there are Requirement Details the user can actually assign it to. */}
+            {creditRf && amt > 0 && !creditOnPrioPath && !!creditRf.requirementId && creditLines.length > 0 && (
               <>
                 <Divider />
                 <div className={styles.section}>
                   <Text className={styles.heading}>Requirement Detail increases (credit side, optional)</Text>
-                  {creditOnPrioPath || !creditRf.requirementId ? (
-                    <Text>
-                      {creditRf.name} {creditRf.requirementId ? "is funded through Prioritizations" : "has no Requirement"}
-                      ; the {money(amt)} lands on it as Withholding.
-                    </Text>
-                  ) : creditLines.length === 0 ? (
-                    <Text>The credit Requirement has no Requirement Details; the amount lands as Withholding.</Text>
-                  ) : (
+                  {(
                     <>
                       <Text>
                         Fund the credit Requirement&apos;s details from the incoming amount. Anything not assigned stays on
@@ -863,9 +945,9 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
             )}
 
             <Divider />
-            <div className={styles.footer}>
+            <div className={styles.footerCenter}>
               <Button appearance="primary" disabled={!canSave || saving} onClick={() => void save()}>
-                {saving ? "Saving..." : "Save realignment"}
+                {saving ? "Saving..." : "Save Realignment"}
               </Button>
               {saving && <Spinner size="tiny" />}
               {!debitBalanced && hasRdf && !saving && (

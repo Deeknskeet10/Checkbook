@@ -10,11 +10,14 @@ export const AmountBox = ({
   value,
   onChange,
   disabled,
+  large,
   "aria-label": ariaLabel,
 }: {
   value: string;
   onChange: (v: string) => void;
   disabled?: boolean;
+  /** Bigger box + font, for the headline Amount to move field. */
+  large?: boolean;
   "aria-label": string;
 }): JSX.Element => {
   const styles = useStyles();
@@ -22,7 +25,7 @@ export const AmountBox = ({
     <MoneyInput
       live
       aria-label={ariaLabel}
-      className={styles.amtInput}
+      className={large ? styles.amtInputLarge : styles.amtInput}
       disabled={disabled}
       value={value.trim() === "" ? null : num(value)}
       onCommit={(v) => onChange(v === null ? "" : String(v))}

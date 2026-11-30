@@ -182,15 +182,17 @@ export async function rfFilterFragment(webAPI: WebApi, f: RfFilter): Promise<str
   return fragment;
 }
 
-/** Type-ahead search over a simple name-only table (Fund, OPR). */
+/** Type-ahead search over a simple name-only table (Fund, OPR). `startsWith` limits it to names with that prefix. */
 export async function searchByName(
   webAPI: WebApi,
   table: string,
   idAttr: string,
   q: string,
-  top: number
+  top: number,
+  startsWith = ""
 ): Promise<PickerOpt[]> {
   let filter = `statecode eq ${STATECODE_ACTIVE}`;
+  if (startsWith) filter += ` and startswith(book_name,${odataString(startsWith)})`;
   if (q) filter += ` and contains(book_name,${odataString(q)})`;
   const res = await webAPI.retrieveMultipleRecords(
     table,

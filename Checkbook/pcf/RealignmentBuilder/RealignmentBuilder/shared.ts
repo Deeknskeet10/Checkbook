@@ -64,6 +64,26 @@ export function compactMoney(n: number): string {
   if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(2)}K`;
   return `${sign}${abs.toFixed(2)}`;
 }
+/** Whole-dollar-and-cents currency: 1234.5 -> "$1,234.50" (negatives "-$1,234.50"). */
+export function usd(n: number): string {
+  return `${n < 0 ? "-" : ""}$${money(Math.abs(n))}`;
+}
+/** Compact currency for the figure cards: 1000 -> $1.00K, 1,200,000 -> $1.20M, 1,234,000,000 -> $1.23B. */
+export function moneyShort(n: number): string {
+  const suffixes = ["", "K", "M", "B"];
+  let x = Math.abs(n);
+  let i = 0;
+  while (x >= 1000 && i < suffixes.length - 1) {
+    x /= 1000;
+    i++;
+  }
+  let r = Math.round(x * 100) / 100;
+  if (r >= 1000 && i < suffixes.length - 1) {
+    r /= 1000; // 999,999 rounds to 1000.00K -> show 1.00M
+    i++;
+  }
+  return `${n < 0 ? "-" : ""}$${r.toFixed(2)}${suffixes[i]}`;
+}
 /** OData string literal for a user-typed search term (quotes doubled, URL-encoded). */
 export function odataString(s: string): string {
   return `'${encodeURIComponent(s.replace(/'/g, "''"))}'`;
@@ -127,6 +147,9 @@ export const useStyles = makeStyles({
   sideCredit: { ...shorthands.borderLeft("1px", "solid", tokens.colorNeutralStroke2) },
   sideTitle: { fontWeight: tokens.fontWeightBold, letterSpacing: "0.06em" },
   field: { display: "flex", flexDirection: "column", rowGap: "4px" },
+  // Distributing Official | Fund on one line, 50/50.
+  filterRow: { display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "10px" },
+  filterCell: { display: "flex", flexDirection: "column", rowGap: "4px", minWidth: 0 },
   table: { width: "100%", borderCollapse: "collapse" },
   th: {
     textAlign: "left",
@@ -142,6 +165,13 @@ export const useStyles = makeStyles({
   },
   // §6.2 money box: same width as the grids' money column.
   amtInput: { width: "128px", minWidth: "112px" },
+  amtInputLarge: {
+    width: "200px",
+    minHeight: "40px",
+    fontSize: "18px",
+    "& input": { fontSize: "18px" },
+    "& span": { fontSize: "18px" },
+  },
   // §6 editable field: grey fill at rest, white + blue border on hover.
   editable: {
     backgroundColor: CB.inputFill,
@@ -159,5 +189,60 @@ export const useStyles = makeStyles({
   },
   balanceRow: { display: "flex", alignItems: "center", columnGap: "10px" },
   footer: { display: "flex", alignItems: "center", columnGap: "12px" },
+  footerCenter: { display: "flex", alignItems: "center", justifyContent: "center", columnGap: "12px", flexWrap: "wrap" },
+  // Amount to move: a centred grey card (turns red via cardDanger when the amount is invalid).
+  amountCenter: { display: "flex", justifyContent: "center" },
+  amountCard: { alignItems: "center", rowGap: "8px", ...shorthands.padding("14px", "28px") },
+  amountLabel: { fontSize: "15px", fontWeight: 700, opacity: 0.8 },
+  // Yellow note (same as TurnInBuilder) and its red twin for errors.
+  note: {
+    ...shorthands.padding("8px", "12px"),
+    ...shorthands.borderRadius("4px"),
+    ...shorthands.borderLeft("3px", "solid", "#f2a900"),
+    backgroundColor: "#fff8e1",
+    fontSize: "13px",
+    color: tokens.colorNeutralForeground2,
+  },
+  noteDanger: {
+    ...shorthands.padding("8px", "12px"),
+    ...shorthands.borderRadius("4px"),
+    ...shorthands.borderLeft("3px", "solid", "#dc2626"),
+    backgroundColor: "#fee2e2",
+    fontSize: "13px",
+    color: "#7f1d1d",
+  },
+
+  // ---- Figure cards (same design as TurnInBuilder) -------------------------------------
+  /** 3 equal columns, so the Available card below lines up with them. */
+  cards: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+    columnGap: "12px",
+    rowGap: "12px",
+  },
+  card: {
+    display: "flex",
+    flexDirection: "column",
+    rowGap: "2px",
+    minWidth: 0,
+    ...shorthands.padding("12px", "16px"),
+    ...shorthands.borderRadius("8px"),
+    backgroundColor: "#f5f5f5",
+  },
+  cardTitle: { fontSize: "13px", fontWeight: 700, opacity: 0.8 },
+  cardValue: {
+    fontSize: "20px",
+    fontWeight: 700,
+    fontFamily: "Consolas, 'Courier New', monospace",
+    fontVariantNumeric: "tabular-nums",
+    lineHeight: "26px",
+  },
+  cardSub: { fontSize: "14px", fontVariantNumeric: "tabular-nums" },
+  cardDelta: { fontSize: "14px", fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+  cardAvailable: { backgroundColor: "#dbe9ff", color: "#1b3a6b" },
+  cardSuccess: { backgroundColor: "#e2fcdc", color: "#14532d" },
+  cardWarning: { backgroundColor: "#fef3c7", color: "#78350f" },
+  cardDanger: { backgroundColor: "#fee2e2", color: "#7f1d1d" },
+  cardNote: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
   muted: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
 });
