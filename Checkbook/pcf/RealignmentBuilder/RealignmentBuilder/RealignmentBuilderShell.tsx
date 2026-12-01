@@ -2,8 +2,6 @@ import * as React from "react";
 import {
   FluentProvider,
   webLightTheme,
-  MessageBar,
-  MessageBarBody,
   Radio,
   RadioGroup,
   Spinner,
@@ -36,9 +34,9 @@ const OPR_ROLES = ["Book - Budget Executor", "Book - NPM", "Book - Resource Inte
 const CHECKBOOK_ADMIN = "Book - Checkbook Administrator";
 
 /**
- * Picks the entry path. A saved realignment keeps its saved mode; a new one defaults from
- * the user's roles (State roles -> State, Budget Executor / NPM -> OPR). Users holding both
- * groups, neither, or Checkbook Administrator get a toggle.
+ * Picks the entry path. A saved realignment is locked to its saved mode (no toggle shown);
+ * a new one defaults from the user's roles (State roles -> State, Budget Executor / NPM -> OPR).
+ * Until the first save, users holding both groups, neither, or Checkbook Administrator get a toggle.
  */
 export const RealignmentBuilderApp: React.FC<RealignmentBuilderProps> = ({ webAPI, recordId, userId }) => {
   const styles = useStyles();
@@ -113,12 +111,13 @@ export const RealignmentBuilderApp: React.FC<RealignmentBuilderProps> = ({ webAP
 
   const isState = STATE_ROLES.some((r) => roles.has(r));
   const isOpr = OPR_ROLES.some((r) => roles.has(r));
-  const canChoose = roles.has(CHECKBOOK_ADMIN) || isState === isOpr;
+  // Once an entry mode is saved it is locked: no toggle, the saved mode always wins.
+  const locked = savedMode !== null;
+  const canChoose = !locked && (roles.has(CHECKBOOK_ADMIN) || isState === isOpr);
   // Admins may realign in every State; everyone else only in States matching their Teams.
   const isAdmin = ADMIN_ROLES.some((r) => roles.has(r));
   const roleMode: EntryMode = isOpr && !isState ? ENTRY_MODE_OPR : ENTRY_MODE_STATE;
-  const mode: EntryMode = chosen ?? savedMode ?? roleMode;
-  const switching = savedMode !== null && mode !== savedMode;
+  const mode: EntryMode = savedMode ?? chosen ?? roleMode;
 
   // One column wrapper: the host container lays sibling roots out side by side otherwise,
   // leaving the builder beside the type picker instead of under it.
@@ -138,14 +137,6 @@ export const RealignmentBuilderApp: React.FC<RealignmentBuilderProps> = ({ webAP
                 <Radio value={String(ENTRY_MODE_OPR)} label="OPR (Requirement Funding to Requirement Funding)" />
               </RadioGroup>
             </div>
-            {switching && (
-              <MessageBar intent="warning">
-                <MessageBarBody>
-                  This realignment was saved as {savedMode === ENTRY_MODE_OPR ? "OPR" : "State"}. Saving it as{" "}
-                  {mode === ENTRY_MODE_OPR ? "OPR" : "State"} replaces those items.
-                </MessageBarBody>
-              </MessageBar>
-            )}
           </div>
         </FluentProvider>
       )}

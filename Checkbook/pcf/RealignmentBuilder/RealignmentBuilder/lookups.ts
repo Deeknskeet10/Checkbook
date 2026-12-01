@@ -88,9 +88,13 @@ export async function loadActualStates(webAPI: WebApi, userId: string, isAdmin: 
 
 // ---- Fund Centers -----------------------------------------------------------
 
-/** Fund Centers are a visible Business Unit table: Dataverse already hides the ones the user cannot access. */
-export async function searchFundCenters(webAPI: WebApi, q: string, top: number): Promise<PickerOpt[]> {
+/**
+ * Fund Centers are a visible Business Unit table: Dataverse already hides the ones the user cannot access.
+ * `stateName` limits them to Fund Centers whose State (book_state lookup) has that name.
+ */
+export async function searchFundCenters(webAPI: WebApi, q: string, top: number, stateName = ""): Promise<PickerOpt[]> {
   let filter = `statecode eq ${STATECODE_ACTIVE}`;
+  if (stateName) filter += ` and book_State/book_name eq ${odataString(stateName)}`;
   if (q) filter += ` and contains(book_name,${odataString(q)})`;
   const res = await webAPI.retrieveMultipleRecords(
     FUND_CENTER,
@@ -141,35 +145,36 @@ export async function accountingForRfs(webAPI: WebApi, rfIds: string[]): Promise
 
 // ---- OPR Requirement Funding filters -------------------------------------------
 
+/** A Fund in a picker: `name` is the Fund Key (what the user sees), `fundName` the Fund's own name. */
+export interface FundOpt extends PickerOpt {
+  fundName: string;
+}
+
 export interface RfFilter {
   official: PickerOpt | null;
-  fund: PickerOpt | null;
+  fund: FundOpt | null;
 }
 export const EMPTY_RF_FILTER: RfFilter = { official: null, fund: null };
 
 /**
  * Turns the OPR Fund / Distributing Official filter into an OData fragment for a Requirement
  * Funding query (" and (...)"), "" when no filter is set, or null when the filter matches
- * nothing (so the caller can skip the query). Both live on the Line of Accounting. There is no
- * Requirement filter: RF names are "{LOA}-{Requirement}", so the RF box's typed text covers it.
+ * nothing (so the caller can skip the query). There is no Requirement filter: RF names are
+ * "{LOA}-{Requirement}", so the RF box's typed text covers it.
  */
 export async function rfFilterFragment(webAPI: WebApi, f: RfFilter): Promise<string | null> {
   let fragment = "";
 
-  if (f.fund || f.official) {
-    let loaFilter = `statecode eq ${STATECODE_ACTIVE}`;
-    if (f.fund) loaFilter += ` and _book_fund_value eq ${f.fund.id}`;
-    if (f.official) {
-      // OPRs are per-State records, so several share one name ("G1"). Match the LOA's
-      // Distributing Official by name, not by the one record the picker happened to return.
-      const oprs = await webAPI.retrieveMultipleRecords(
-        OPR,
-        `?$select=book_oprid&$filter=statecode eq ${STATECODE_ACTIVE} and book_name eq ${odataString(f.official.name)}&$top=${SCOPE_CAP}`
-      );
-      const oprIds = oprs.entities.map((e) => cleanId(e.book_oprid));
-      if (oprIds.length === 0) return null;
-      loaFilter += ` and ${orEq("_book_disbursingofficial_value", oprIds)}`;
-    }
+  // Distributing Official: the RF's name starts with "{official}-" (the LOA part of
+  // "{LOA}-{Requirement}" leads with it). The trailing "-" keeps "G1" from matching "G10",
+  // and anchoring at the start keeps it from matching "AG1-".
+  // Matching on the RF itself avoids the LOA lookup and its cap, which used to hide RFs.
+  const officialName = f.official?.name.trim() ?? "";
+  if (officialName) fragment += ` and startswith(book_name,${odataString(`${officialName}-`)})`;
+
+  // Fund lives on the Line of Accounting.
+  if (f.fund) {
+    const loaFilter = `statecode eq ${STATECODE_ACTIVE} and _book_fund_value eq ${f.fund.id}`;
     const res = await webAPI.retrieveMultipleRecords(
       LOA,
       `?$select=book_fundinglineid&$filter=${loaFilter}&$top=${SCOPE_CAP}`
@@ -180,6 +185,33 @@ export async function rfFilterFragment(webAPI: WebApi, f: RfFilter): Promise<str
   }
 
   return fragment;
+}
+
+/**
+ * Type-ahead Fund search. Fund names repeat, so the picker shows the Fund Key (book_fundkey).
+ * Restricted to the fiscal year: a Fund's name ends with the 2-digit FY ("123411D27" = FY2027).
+ * `startsWith` limits it to Fund names with that prefix.
+ */
+export async function searchFunds(
+  webAPI: WebApi,
+  q: string,
+  top: number,
+  fiscalYear: number | null,
+  startsWith = ""
+): Promise<FundOpt[]> {
+  let filter = `statecode eq ${STATECODE_ACTIVE}`;
+  if (fiscalYear != null) filter += ` and endswith(book_name,${odataString(String(fiscalYear).slice(-2))})`;
+  if (startsWith) filter += ` and startswith(book_name,${odataString(startsWith)})`;
+  if (q) filter += ` and (contains(book_fundkey,${odataString(q)}) or contains(book_name,${odataString(q)}))`;
+  const res = await webAPI.retrieveMultipleRecords(
+    FUND,
+    `?$select=book_name,book_fundkey&$filter=${filter}&$orderby=book_fundkey asc&$top=${top}`
+  );
+  return res.entities.map((e) => {
+    const fundName = (e.book_name as string) ?? "";
+    const key = ((e.book_fundkey as string) ?? "").trim();
+    return { id: cleanId(e.book_fundid), name: key || fundName || "(fund)", fundName };
+  });
 }
 
 /** Type-ahead search over a simple name-only table (Fund, OPR). `startsWith` limits it to names with that prefix. */

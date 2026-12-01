@@ -65,6 +65,8 @@ Done:
 - [x] §6 inputs: pickers (Combobox / Dropdown) and Requirement-name filters use the editable style; listbox capped at 200px with wrapping options.
 - [x] §6.2 money boxes for Move amount, Reduce by, Increase by and OPR Amount (`AmountBox` over shared `MoneyInput`, 128px like the grids).
 - [x] Shared `designSystem.tsx` copied in (identical to ItemizedDetailsGrid's).
+- [x] §12 Feedback banners: every Fluent `MessageBar` (State + OPR builders) replaced by a local `Banner` (`Banner.tsx`) matching `cb-banner cb-banner-error|warn|success`. Adds an `info` variant (brand tag tint) not yet in the spec — fold into the design system if kept.
+- [x] Realignment type radios hidden once an entry mode is saved (locked to the saved mode).
 
 Still to do against §12:
 - [ ] Wrap in `checkbookTheme` (currently `webLightTheme`).

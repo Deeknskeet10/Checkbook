@@ -7,12 +7,11 @@ import {
   Checkbox,
   Divider,
   Label,
-  MessageBar,
-  MessageBarBody,
   Spinner,
   Text,
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
+import { Banner } from "./Banner";
 import { ListDropdown } from "./ListDropdown";
 import { AmountBox } from "./AmountBox";
 import { loadActualStates, searchFundCenters } from "./lookups";
@@ -137,7 +136,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const [states, setStates] = React.useState<PickerOpt[]>([]); // ActualStateList
   const [statesLoading, setStatesLoading] = React.useState(true);
   const [stateId, setStateId] = React.useState<string>("");
-  const [fundCenter, setFundCenter] = React.useState<PickerOpt | null>(null);
+  // Each side narrows its own Prioritization search by Fund Center.
+  const [debitFundCenter, setDebitFundCenter] = React.useState<PickerOpt | null>(null);
+  const [creditFundCenter, setCreditFundCenter] = React.useState<PickerOpt | null>(null);
   const [debitRfId, setDebitRfId] = React.useState<string>("");
 
   const [pfRows, setPfRows] = React.useState<PfRow[]>([]);
@@ -233,8 +234,8 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   //   and contain the text typed into the box                             ("Util")
   // (the FY27+ name PrioritizationNameSetter stamps: FY-State-FundCenter-Requirement). startswith
   // uses the book_name index (unique key) to narrow first; contains then runs on that small set.
-  // State is always selected (ActualStateList, defaults to the first); the Fund Center is optional,
-  // and without it the prefix stops after the State. Prioritization.book_state is required, so no
+  // State is always selected (ActualStateList, defaults to the first); the Fund Center is optional
+  // and picked per side (Debit / Credit); without it the prefix stops after the State. Prioritization.book_state is required, so no
   // name has an empty State segment ("FY2027--A20MD-…").
   const PRIO_SELECT =
     "?$select=book_name,_book_requirement_value,_book_requirementfunding_value,_book_state_value," +
@@ -259,7 +260,12 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     []
   );
   const fetchPrios = React.useCallback(
-    async (typed: string, excludeId?: string): Promise<PrioOpt[]> => {
+    async (
+      typed: string,
+      fundCenter: PickerOpt | null,
+      excludeId?: string,
+      excludeMultiRfItemized?: boolean
+    ): Promise<PrioOpt[]> => {
       if (fiscalYear == null || !selectedState) return [];
       const prefix = fundCenter
         ? `${selectedFiscalYear}-${selectedState.name}-${fundCenter.name}-`
@@ -273,19 +279,44 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         PRIORITIZATION,
         `${PRIO_SELECT}&$filter=${filter}&$orderby=book_name asc&$top=${SEARCH_PAGE}`
       );
-      return res.entities.map(toPrio);
+      const found = res.entities.map(toPrio);
+      if (!excludeMultiRfItemized) return found;
+      const itemized = found.filter((p) => p.fundingMode === FUNDING_MODE_ITEMIZED);
+      if (itemized.length === 0) return found;
+
+      // Credit side: RealignmentExecutor can only credit an Itemized Prio whose funding sits on
+      // ONE Requirement Funding (PrioritizationSingleRfAutoAllocate no-ops on 2+), so drop any
+      // Itemized Prio with more than one active Prioritization Funding row. Direct Prios are
+      // credited via their own junction upsert and work with any number of RFs. One query per page.
+      const pfRes = await webAPI.retrieveMultipleRecords(
+        PRIO_FUNDING,
+        `?$select=_book_prioritization_value` +
+          `&$filter=statecode eq ${STATECODE_ACTIVE} and (` +
+          itemized.map((p) => `_book_prioritization_value eq ${p.id}`).join(" or ") +
+          ")"
+      );
+      const pfCount = new Map<string, number>();
+      for (const e of pfRes.entities) {
+        const id = cleanId(e._book_prioritization_value);
+        pfCount.set(id, (pfCount.get(id) ?? 0) + 1);
+      }
+      return found.filter((p) => p.fundingMode !== FUNDING_MODE_ITEMIZED || (pfCount.get(p.id) ?? 0) <= 1);
     },
-    [webAPI, fiscalYear, selectedFiscalYear, selectedState, fundCenter]
+    [webAPI, fiscalYear, selectedFiscalYear, selectedState]
   );
 
   // Debit side: every match.
-  const searchDebitPrios = React.useCallback((q: string) => fetchPrios(q), [fetchPrios]);
-  // Credit side: any match except the debit Prioritization.
+  const searchDebitPrios = React.useCallback(
+    (q: string) => fetchPrios(q, debitFundCenter),
+    [fetchPrios, debitFundCenter]
+  );
+  // Credit side: any match except the debit Prioritization and any Itemized Prio split across
+  // 2+ Requirement Fundings (see fetchPrios). Funding mode does not have to match the debit side.
   // TEMPORARY: the "same Fund as the debit Prioritization" restriction (Prio -> RF -> LOA -> Fund,
   // via accountingForRfs) is removed for now. Restore it from git history when re-enabling.
   const searchCreditPrios = React.useCallback(
-    (q: string) => fetchPrios(q, debitPrioId || undefined),
-    [fetchPrios, debitPrioId]
+    (q: string) => fetchPrios(q, creditFundCenter, debitPrioId || undefined, true),
+    [fetchPrios, creditFundCenter, debitPrioId]
   );
   const prioLabel = (p: PrioOpt): string => p.name + (p.fundingMode === FUNDING_MODE_ITEMIZED ? "  (Itemized)" : "");
 
@@ -301,16 +332,28 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     }
   }, [webAPI, debitPrioId, creditPrioId, prios, rememberPrio]);
 
-  // Reopening a saved realignment: start the State / Fund Center filters on the saved debit Prioritization.
+  // Reopening a saved realignment: start the State and Debit Fund Center filters on the saved
+  // debit Prioritization, and the Credit Fund Center on the saved credit Prioritization.
   const filtersSeeded = React.useRef(false);
   React.useEffect(() => {
     if (filtersSeeded.current || !debitPrio || states.length === 0) return;
     filtersSeeded.current = true;
     if (states.some((s) => s.id === debitPrio.stateId)) setStateId(debitPrio.stateId);
-    if (debitPrio.fundCenter?.name) setFundCenter(debitPrio.fundCenter);
+    if (debitPrio.fundCenter?.name) setDebitFundCenter(debitPrio.fundCenter);
   }, [debitPrio, states]);
+  const creditFcSeeded = React.useRef(false);
+  React.useEffect(() => {
+    if (creditFcSeeded.current || !creditPrio) return;
+    creditFcSeeded.current = true;
+    if (creditPrio.fundCenter?.name) setCreditFundCenter(creditPrio.fundCenter);
+  }, [creditPrio]);
 
-  const searchFcs = React.useCallback((q: string) => searchFundCenters(webAPI, q, SEARCH_PAGE), [webAPI]);
+  // Fund Centers of the selected State only.
+  const selectedStateName = selectedState?.name ?? "";
+  const searchFcs = React.useCallback(
+    (q: string) => searchFundCenters(webAPI, q, SEARCH_PAGE, selectedStateName),
+    [webAPI, selectedStateName]
+  );
 
   // Debit RF dropdown: the RFs this Prioritization holds funding on (its Prioritization Funding junctions).
   const debitRfs = React.useMemo<RfOpt[]>(() => {
@@ -527,11 +570,38 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const creditRemaining = moveTotal - creditRaiseTotal;
   const creditBalanced = !needIncreases || Math.abs(creditRemaining) < EPS;
 
+  // An Itemized credit Prio must sit on a single RF (see fetchPrios). The search already hides
+  // multi-RF ones; this catches drafts saved before that rule.
+  const [creditMultiRf, setCreditMultiRf] = React.useState(false);
+  React.useEffect(() => {
+    if (!creditPrioId || !creditIsItemized) {
+      setCreditMultiRf(false);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await webAPI.retrieveMultipleRecords(
+          PRIO_FUNDING,
+          `?$select=book_prioritizationfundingid` +
+            `&$filter=_book_prioritization_value eq ${creditPrioId} and statecode eq ${STATECODE_ACTIVE}`
+        );
+        if (!cancelled) setCreditMultiRf(res.entities.length > 1);
+      } catch {
+        if (!cancelled) setError("Could not check the crediting Prioritization's Requirement Fundings.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [webAPI, creditPrioId, creditIsItemized, reloadKey]);
+
   const canSave =
     isActive &&
     !!debitPrioId &&
     !!creditPrioId &&
     debitPrioId !== creditPrioId &&
+    !creditMultiRf &&
     !!debitRfId &&
     !!creditRfId &&
     moveTotal > EPS &&
@@ -739,9 +809,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         </>
       )}
       {saveMsg && (
-        <MessageBar intent="success">
-          <MessageBarBody>{saveMsg}</MessageBarBody>
-        </MessageBar>
+        <Banner kind="success">
+          {saveMsg}
+        </Banner>
       )}
       {isActive && (
         <div className={styles.footer}>
@@ -769,14 +839,14 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
       <div className={styles.root}>
         {loading && <Spinner label="Loading..." />}
         {error && (
-          <MessageBar intent="error">
-            <MessageBarBody>{error}</MessageBarBody>
-          </MessageBar>
+          <Banner kind="error">
+            {error}
+          </Banner>
         )}
         {!loading && !isActive && (
-          <MessageBar intent="warning">
-            <MessageBarBody>This Realignment has been processed and can no longer be edited.</MessageBarBody>
-          </MessageBar>
+          <Banner kind="warn">
+            This Realignment has been processed and can no longer be edited.
+          </Banner>
         )}
 
         {!loading && (mode === "view" || !isActive) && renderSummary()}
@@ -784,17 +854,15 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         {!loading && isActive && mode === "edit" && (
           <>
             {fiscalYear == null && (
-              <MessageBar intent="info">
-                <MessageBarBody>Set the Fiscal Year on this Realignment first; the builder lists that year&apos;s Prioritizations.</MessageBarBody>
-              </MessageBar>
+              <Banner kind="info">
+                Set the Fiscal Year on this Realignment first; the builder lists that year&apos;s Prioritizations.
+              </Banner>
             )}
             {fiscalYear != null && !statesLoading && states.length === 0 && (
-              <MessageBar intent="warning">
-                <MessageBarBody>
-                  None of your Teams match a State, so there is nothing to realign here. Ask an administrator to add you to
-                  your State&apos;s team.
-                </MessageBarBody>
-              </MessageBar>
+              <Banner kind="warn">
+                None of your Teams match a State, so there is nothing to realign here. Ask an administrator to add you to
+                your State&apos;s team.
+              </Banner>
             )}
 
             {fiscalYear != null && states.length > 0 && (
@@ -804,7 +872,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                   <Text>{selectedFiscalYear}</Text>
                 </div>
 
-                {/* Filters shared by both sides: [State] [Fund Center] */}
+                {/* Filter shared by both sides: [State] */}
                 <div className={styles.pickers}>
                   <div className={styles.pickerField}>
                     <Label weight="semibold">State</Label>
@@ -814,17 +882,14 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                       busy={statesLoading}
                       options={states}
                       selected={selectedState}
-                      onSelect={(s) => setStateId(s.id)}
-                    />
-                  </div>
-                  <div className={styles.pickerField}>
-                    <Label weight="semibold">Fund Center</Label>
-                    <SearchPicker
-                      placeholder="Type to search Fund Centers (optional)"
-                      selected={fundCenter}
-                      search={searchFcs}
-                      onSelect={setFundCenter}
-                      onClear={() => setFundCenter(null)}
+                      onSelect={(s) => {
+                        // Fund Centers belong to a State: a different State drops both picks.
+                        if (s.id !== stateId) {
+                          setDebitFundCenter(null);
+                          setCreditFundCenter(null);
+                        }
+                        setStateId(s.id);
+                      }}
                     />
                   </div>
                 </div>
@@ -835,6 +900,16 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                   {/* DEBIT */}
                   <div className={styles.side}>
                     <Text className={styles.sideTitle}>DEBIT</Text>
+                    <div className={styles.field}>
+                      <Label weight="semibold">Fund Center</Label>
+                      <SearchPicker
+                        placeholder="Type to search Fund Centers (optional)"
+                        selected={debitFundCenter}
+                        search={searchFcs}
+                        onSelect={setDebitFundCenter}
+                        onClear={() => setDebitFundCenter(null)}
+                      />
+                    </div>
                     <div className={styles.field}>
                       <Label weight="semibold">Prioritization</Label>
                       <SearchPicker
@@ -864,6 +939,16 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                   <div className={`${styles.side} ${styles.sideCredit}`}>
                     <Text className={styles.sideTitle}>CREDIT</Text>
                     <div className={styles.field}>
+                      <Label weight="semibold">Fund Center</Label>
+                      <SearchPicker
+                        placeholder="Type to search Fund Centers (optional)"
+                        selected={creditFundCenter}
+                        search={searchFcs}
+                        onSelect={setCreditFundCenter}
+                        onClear={() => setCreditFundCenter(null)}
+                      />
+                    </div>
+                    <div className={styles.field}>
                       <Label weight="semibold">Prioritization</Label>
                       <SearchPicker
                         placeholder={
@@ -880,6 +965,13 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                           setCreditPrioId(p.id);
                         }}
                       />
+                      {creditMultiRf && (
+                        <Banner kind="error">
+                          This Itemized Prioritization is split across more than one Requirement Funding, which
+                          realignments can&apos;t credit. Pick an Itemized Prioritization funded from a single
+                          Requirement Funding.
+                        </Banner>
+                      )}
                     </div>
                     <div className={styles.field}>
                       <Label weight="semibold">Requirement Funding</Label>
@@ -935,9 +1027,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                 </table>
               )}
               {overMove && (
-                <MessageBar intent="error">
-                  <MessageBarBody>A move amount exceeds the funding available on that junction.</MessageBarBody>
-                </MessageBar>
+                <Banner kind="error">
+                  A move amount exceeds the funding available on that junction.
+                </Banner>
               )}
               <Text>
                 Total to realign: <b>{money(moveTotal)}</b>
@@ -1002,9 +1094,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                     </table>
                   )}
                   {overReduce && (
-                    <MessageBar intent="error">
-                      <MessageBarBody>A reduction exceeds the funding on that Itemized Detail.</MessageBarBody>
-                    </MessageBar>
+                    <Banner kind="error">
+                      A reduction exceeds the funding on that Itemized Detail.
+                    </Banner>
                   )}
                   <div className={styles.balanceRow}>
                     <Text>
@@ -1107,9 +1199,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
               </Button>
               {saving && <Spinner size="tiny" />}
               {saveMsg && (
-                <MessageBar intent="success">
-                  <MessageBarBody>{saveMsg}</MessageBarBody>
-                </MessageBar>
+                <Banner kind="success">
+                  {saveMsg}
+                </Banner>
               )}
               {!balanced && needReductions && !saving && (
                 <Text>Reductions must equal the realignment total before saving.</Text>

@@ -113,8 +113,13 @@ export function SearchPicker<T extends PickerOpt>({
         setOpen(d.open);
         if (!d.open) setDirty(false);
       }}
-      onOptionSelect={(_, d) => {
+      onOptionSelect={(e, d) => {
         const picked = results.find((o) => o.id === d.optionValue);
+        // Typing text that no longer matches the selection makes Fluent clear it (fired from
+        // the input's change event, in the same keystroke as onChange). That is not a user
+        // pick or a clear: ignore it, otherwise setDirty(false) cancels the typed query and
+        // the search never runs. The selection stays until a new option is picked.
+        if (!picked && e.type === "change") return;
         setDirty(false);
         if (picked) onSelect(picked);
         else if (onClear && d.selectedOptions.length === 0) {

@@ -8,21 +8,21 @@ import {
   Divider,
   Label,
   mergeClasses,
-  MessageBar,
-  MessageBarBody,
   Spinner,
   Text,
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
+import { Banner } from "./Banner";
 import { AmountBox } from "./AmountBox";
 import { FigureCard } from "./FigureCard";
 import {
   EMPTY_RF_FILTER,
-  FUND,
+  FundOpt,
   OPR,
   RfFilter,
   rfFilterFragment,
   searchByName,
+  searchFunds,
 } from "./lookups";
 import {
   WebApi,
@@ -141,7 +141,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const [creditFilter, setCreditFilter] = React.useState<RfFilter>(EMPTY_RF_FILTER);
   const debitScope = debitFilter;
   const creditScope = creditFilter;
-  const fundPrefix = (f: RfFilter): string => (f.fund ? f.fund.name.trim().slice(0, FUND_PREFIX_LEN) : "");
+  const fundPrefix = (f: RfFilter): string => (f.fund ? f.fund.fundName.trim().slice(0, FUND_PREFIX_LEN) : "");
   const debitFundPrefix = fundPrefix(debitFilter);
   const creditFundPrefix = fundPrefix(creditFilter);
 
@@ -245,11 +245,20 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
     []
   );
   const searchRfs = React.useCallback(
-    async (q: string, excludeId: string, needsTdp: boolean, scope: RfFilter): Promise<RfOpt[]> => {
+    async (q: string, excludeId: string, needsTdp: boolean, scope: RfFilter, fundPrefixDefault = ""): Promise<RfOpt[]> => {
       // Fund / Distributing Official narrowing (null = it matches nothing).
       const scoped = await rfFilterFragment(webAPI, scope);
       if (scoped == null) return [];
       let filter = `statecode eq ${STATECODE_ACTIVE}${scoped}`;
+      // No Fund picked on this side: keep to Funds sharing the given prefix. RF names are
+      // "{OPR}-{Fund}-...", so with an official picked the name must start with "G1-2605";
+      // without one, "-2605" anywhere in the name is the best available match.
+      if (!scope.fund && fundPrefixDefault) {
+        const official = scope.official?.name.trim() ?? "";
+        filter += official
+          ? ` and startswith(book_name,${odataString(`${official}-${fundPrefixDefault}`)})`
+          : ` and contains(book_name,${odataString(`-${fundPrefixDefault}`)})`;
+      }
       if (fiscalYear != null) filter += ` and book_newfiscalyear eq ${fiscalYear}`;
       if (needsTdp) filter += " and book_newtdp gt 0";
       if (excludeId) filter += ` and book_requirementfundingid ne ${excludeId}`;
@@ -267,8 +276,9 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
     [searchRfs, creditRfId, debitScope]
   );
   const searchCreditRfs = React.useCallback(
-    (q: string) => searchRfs(q, debitRfId, false, creditScope),
-    [searchRfs, debitRfId, creditScope]
+    // A blank Credit Fund still has to match the Debit Fund's first 4 characters.
+    (q: string) => searchRfs(q, debitRfId, false, creditScope, debitFundPrefix),
+    [searchRfs, debitRfId, creditScope, debitFundPrefix]
   );
   const searchOfficials = React.useCallback(
     // One row per name: OPRs are per-State records, and the RF filter matches every OPR with the picked name.
@@ -281,14 +291,15 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
     },
     [webAPI]
   );
+  // Both Fund lists show the Fund Key and keep to the Realignment's fiscal year.
   const searchDebitFunds = React.useCallback(
-    (q: string) => searchByName(webAPI, FUND, "book_fundid", q, SEARCH_PAGE),
-    [webAPI]
+    (q: string) => searchFunds(webAPI, q, SEARCH_PAGE, fiscalYear),
+    [webAPI, fiscalYear]
   );
   // The Credit Fund must share the first 4 characters of the Debit Fund (e.g. 260510D27 -> "2605").
   const searchCreditFunds = React.useCallback(
-    (q: string) => searchByName(webAPI, FUND, "book_fundid", q, SEARCH_PAGE, debitFundPrefix),
-    [webAPI, debitFundPrefix]
+    (q: string) => searchFunds(webAPI, q, SEARCH_PAGE, fiscalYear, debitFundPrefix),
+    [webAPI, fiscalYear, debitFundPrefix]
   );
 
   // A saved selection (Edit pre-fill) is not in any search page: fetch it by id.
@@ -594,10 +605,10 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
             placeholder={otherPrefix ? `Fund: ${otherPrefix}-` : "Any (type to search)"}
             selected={f.fund}
             search={side === "debit" ? searchDebitFunds : searchCreditFunds}
-            onSelect={(o: PickerOpt) => {
+            onSelect={(o: FundOpt) => {
               set((x) => ({ ...x, fund: o }));
               // A newly picked Debit Fund that no longer matches the chosen Credit Fund drops it.
-              if (side === "debit" && creditFilter.fund && creditFundPrefix !== o.name.trim().slice(0, FUND_PREFIX_LEN))
+              if (side === "debit" && creditFilter.fund && creditFundPrefix !== o.fundName.trim().slice(0, FUND_PREFIX_LEN))
                 setCreditFilter((x) => ({ ...x, fund: null }));
             }}
             onClear={() => set((x) => ({ ...x, fund: null }))}
@@ -657,9 +668,9 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
         </>
       )}
       {saveMsg && (
-        <MessageBar intent="success">
-          <MessageBarBody>{saveMsg}</MessageBarBody>
-        </MessageBar>
+        <Banner kind="success">
+          {saveMsg}
+        </Banner>
       )}
       {isActive && (
         <div className={styles.footer}>
@@ -677,14 +688,14 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
       <div className={styles.root}>
         {loading && <Spinner label="Loading..." />}
         {error && (
-          <MessageBar intent="error">
-            <MessageBarBody>{error}</MessageBarBody>
-          </MessageBar>
+          <Banner kind="error">
+            {error}
+          </Banner>
         )}
         {!loading && !isActive && (
-          <MessageBar intent="warning">
-            <MessageBarBody>This Realignment has been processed and can no longer be edited.</MessageBarBody>
-          </MessageBar>
+          <Banner kind="warn">
+            This Realignment has been processed and can no longer be edited.
+          </Banner>
         )}
 
         {!loading && (mode === "view" || !isActive) && renderSummary()}
@@ -850,9 +861,9 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                         </tbody>
                       </table>
                       {overReduceLine && (
-                        <MessageBar intent="error">
-                          <MessageBarBody>A reduction exceeds the funding on that Requirement Detail.</MessageBarBody>
-                        </MessageBar>
+                        <Banner kind="error">
+                          A reduction exceeds the funding on that Requirement Detail.
+                        </Banner>
                       )}
                       <div className={styles.balanceRow}>
                         <Text>
