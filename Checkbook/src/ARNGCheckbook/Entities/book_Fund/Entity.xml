@@ -202,7 +202,7 @@
           <AppDefaultValue>-1</AppDefaultValue>
           <OptionSetName>book_fundedprogram</OptionSetName>
           <displaynames>
-            <displayname description="Funded Program" languagecode="1033" />
+            <displayname description="Deprecated - Funded Program" languagecode="1033" />
           </displaynames>
           <Descriptions>
             <Description description="Funded program for GFEBS" languagecode="1033" />

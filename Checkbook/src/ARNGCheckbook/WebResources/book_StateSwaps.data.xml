@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{5fce64fd-e8ce-f111-a059-70a8a5af378b}</WebResourceId>
+  <Name>book_StateSwaps</Name>
+  <DisplayName>State Swaps</DisplayName>
+  <Description>Book.StateSwap form library for the State Swap main form.</Description>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>1.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/book_StateSwaps5FCE64FD-E8CE-F111-A059-70A8A5AF378B</FileName>
+</WebResource>

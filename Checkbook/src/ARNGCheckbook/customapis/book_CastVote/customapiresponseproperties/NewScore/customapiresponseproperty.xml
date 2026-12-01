@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="NewScore">
+  <description default="Recomputed ticket score">
+    <label description="Recomputed ticket score" languagecode="1033" />
+  </description>
+  <displayname default="NewScore">
+    <label description="NewScore" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>NewScore</name>
+  <type>7</type>
+</customapiresponseproperty>

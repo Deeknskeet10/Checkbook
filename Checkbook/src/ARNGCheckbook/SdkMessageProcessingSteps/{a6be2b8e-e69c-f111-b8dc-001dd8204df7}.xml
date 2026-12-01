@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Materializes the single junction on a Prio created already funded at NPM Review</Description>
   <FilteringAttributes></FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

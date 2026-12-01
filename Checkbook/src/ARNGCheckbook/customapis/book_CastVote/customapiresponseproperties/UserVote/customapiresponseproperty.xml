@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="UserVote">
+  <description default="Caller resulting vote: -1, 0 or 1">
+    <label description="Caller resulting vote: -1, 0 or 1" languagecode="1033" />
+  </description>
+  <displayname default="UserVote">
+    <label description="UserVote" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>UserVote</name>
+  <type>7</type>
+</customapiresponseproperty>

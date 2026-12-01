@@ -38,11 +38,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{8c92d549-ff8a-4de6-a677-3f312ca676f3}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{d91f9685-8780-4b4c-92db-4a7409171bde}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="BOC" languagecode="1033" />
+                          <label description="Fiscal Year" languagecode="1033" />
                         </labels>
-                        <control id="book_newboc" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_newboc" disabled="false" />
+                        <control id="book_fiscalyear" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_fiscalyear" disabled="false" />
                       </cell>
                       <cell locklevel="0" id="{e1d4fe23-d878-4a54-ac3a-d79dfaa172ed}">
                         <labels>
@@ -56,11 +56,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{8ecbc918-788e-423c-9b8f-1eee706ddaaa}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{40383fe9-942d-43f3-8b88-8b93e0d5dc67}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Dollar Type" languagecode="1033" />
+                          <label description="Category" languagecode="1033" />
                         </labels>
-                        <control id="book_newdollartype" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_newdollartype" disabled="false" />
+                        <control id="book_category" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_category" disabled="false" />
                       </cell>
                       <cell locklevel="0" id="{1ed6332c-df00-4678-b6f6-493dfaab732f}">
                         <labels>
@@ -75,11 +75,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{efaaea02-2010-449a-9318-d9c30b4f3eba}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{8c92d549-ff8a-4de6-a677-3f312ca676f3}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Disbursing Official" languagecode="1033" />
+                          <label description="BOC" languagecode="1033" />
                         </labels>
-                        <control id="book_disbursingofficial" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_disbursingofficial" disabled="false" />
+                        <control id="book_newboc" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_newboc" disabled="false" />
                       </cell>
                       <cell id="{79ba5ecc-5513-4680-bb63-52065b79b694}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -95,11 +95,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{2f151380-1a2c-42c3-b522-f911d979b46f}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{8ecbc918-788e-423c-9b8f-1eee706ddaaa}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Owning Business Unit" languagecode="1033" />
+                          <label description="Dollar Type" languagecode="1033" />
                         </labels>
-                        <control id="owningbusinessunit" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="owningbusinessunit" disabled="false" />
+                        <control id="book_newdollartype" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_newdollartype" disabled="false" />
                       </cell>
                       <cell id="{b68605ef-ba75-4961-83d7-fb8d53301496}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -123,10 +123,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell locklevel="0" id="{e4857ee4-2e30-479d-96d6-c9963b93df91}">
+                      <cell id="{efaaea02-2010-449a-9318-d9c30b4f3eba}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="Disbursing Official" languagecode="1033" />
                         </labels>
+                        <control id="book_disbursingofficial" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_disbursingofficial" disabled="false" />
                       </cell>
                       <cell id="{63f6cb4b-053f-4a07-ae87-e92cda3a0f49}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -241,6 +242,12 @@
               <labels>
                 <label description="" languagecode="1033" />
               </labels>
+            </cell>
+            <cell id="{2f151380-1a2c-42c3-b522-f911d979b46f}" locklevel="0" colspan="1" rowspan="1">
+              <labels>
+                <label description="Owning Business Unit" languagecode="1033" />
+              </labels>
+              <control id="header_owningbusinessunit" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="owningbusinessunit" disabled="false" />
             </cell>
           </row>
         </rows>

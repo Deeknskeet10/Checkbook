@@ -12,7 +12,7 @@
             <label description="General" languagecode="1033" />
           </labels>
           <columns>
-            <column width="33%">
+            <column width="50%">
               <sections>
                 <section showlabel="true" showbar="false" IsUserDefined="0" id="{bae787b8-bc37-49c3-a401-b780ac020ed7}" columns="11" name="GFEBS Details">
                   <labels>
@@ -20,57 +20,25 @@
                   </labels>
                   <rows>
                     <row>
-                      <cell id="{ab03c366-1a05-45de-a0be-761cf4578951}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{63529cab-8e58-4092-b2f7-087edab1c17a}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="FMY" languagecode="1033" />
+                          <label description="Document Type" languagecode="1033" />
                         </labels>
-                        <control id="book_fmy" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_fmy" disabled="false" />
+                        <control id="book_documenttype" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_documenttype" disabled="false" />
                       </cell>
-                      <cell id="{16aa04d0-831c-4cdd-80a3-8a410bbf9578}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{eed8ee25-54e1-462d-a0b9-c863e5a38f1f}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="FMZ" languagecode="1033" />
+                          <label description="Document Number" languagecode="1033" />
                         </labels>
-                        <control id="book_fmz" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_fmz" disabled="false" />
-                      </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{42021013-c874-437b-b5ea-719840db578e}">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
-                      </cell>
-                      <cell id="{f9fa7b9c-39da-4076-a467-723bb8ec35af}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="PO" languagecode="1033" />
-                        </labels>
-                        <control id="book_po" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_po" disabled="false" />
+                        <control id="book_name" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_name" disabled="false" />
                       </cell>
                     </row>
                     <row>
-                      <cell id="{6b2082ec-f9b8-4f51-a0ba-6a57127719dc}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{e13a8613-6d73-4dac-9b85-61e239f35361}" locklevel="0" colspan="2" rowspan="1">
                         <labels>
-                          <label description="PR" languagecode="1033" />
+                          <label description="Description" languagecode="1033" />
                         </labels>
-                        <control id="book_pr" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_pr" disabled="false" />
-                      </cell>
-                      <cell id="{9efd81a7-1a7b-4afd-ba8a-0674d1b4e8c3}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="IO" languagecode="1033" />
-                        </labels>
-                        <control id="book_io" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_io" disabled="false" />
-                      </cell>
-                    </row>
-                    <row>
-                      <cell id="{7a04294f-2645-44e4-8bb5-397a67ac78cb}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="WBS" languagecode="1033" />
-                        </labels>
-                        <control id="book_wbs" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_wbs" disabled="false" />
-                      </cell>
-                      <cell locklevel="0" id="{951badcf-a201-4b7c-964a-6382e519bf4b}">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
+                        <control id="book_gfebsobsdocument" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_gfebsobsdocument" disabled="false" />
                       </cell>
                     </row>
                     <row>
@@ -80,7 +48,7 @@
                         </labels>
                         <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
                       </cell>
-                      <cell locklevel="0" id="{a76c804f-a6b9-4b2f-929b-9f0d1289b05d}">
+                      <cell locklevel="0" id="{3c52baf5-1ee8-49a1-a756-5c507260c3cf}">
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
@@ -88,6 +56,10 @@
                     </row>
                   </rows>
                 </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
                 <section name="null_section_4" id="54821804-fb81-45fe-91eb-0dc3f4ff8ec6" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
                   <labels>
                     <label description="Related Record" languagecode="1033" />
@@ -95,58 +67,21 @@
                   <rows>
                     <row />
                     <row>
-                      <cell id="{cd596df2-e0ec-481d-a3f7-6a1c45c0c77a}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{3daa41a2-1313-4e5e-8033-02babf1b6481}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Prioritization" languagecode="1033" />
+                          <label description="Prioritization Funding" languagecode="1033" />
                         </labels>
-                        <control id="book_prioritization" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritization" disabled="false" />
+                        <control id="book_prioritizationfunding" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritizationfunding" disabled="true" />
                       </cell>
                     </row>
                     <row>
-                      <cell id="{f593f379-874d-4094-bc5e-90258342578a}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{8fbaa45d-4235-4843-8f2d-f2a17b1eb31b}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Requirement" languagecode="1033" />
+                          <label description="Requirement Funding" languagecode="1033" />
                         </labels>
-                        <control id="book_requirement" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_requirement" disabled="false" />
+                        <control id="book_requirementfunding" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_requirementfunding" disabled="true" />
                       </cell>
                     </row>
-                  </rows>
-                </section>
-              </sections>
-            </column>
-            <column width="66%">
-              <sections>
-                <section showlabel="false" showbar="false" id="{a0fcc0f7-e32e-4df6-a433-b9f3b0beb748}" IsUserDefined="0" height="auto">
-                  <labels>
-                    <label description="Notes" languagecode="1033" />
-                  </labels>
-                  <rows>
-                    <row>
-                      <cell showlabel="false" rowspan="15" auto="false" id="{3348d2e7-127d-430e-bfc4-38c777e16f5a}">
-                        <labels>
-                          <label description="Note Text" languagecode="1033" />
-                        </labels>
-                        <control id="notescontrol" classid="{06375649-c143-495e-a496-c962e5b4488e}">
-                          <parameters>
-                            <DefaultTabId>NotesTab</DefaultTabId>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row />
-                    <row height="auto" />
                   </rows>
                 </section>
               </sections>

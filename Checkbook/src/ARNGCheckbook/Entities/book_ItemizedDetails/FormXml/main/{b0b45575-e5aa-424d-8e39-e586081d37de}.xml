@@ -108,7 +108,7 @@
                         <labels>
                           <label description="Funded Amount" languagecode="1033" />
                         </labels>
-                        <control id="book_fundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_fundedamount" disabled="false" />
+                        <control id="book_fundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_fundedamount" disabled="true" />
                       </cell>
                     </row>
                     <row>
@@ -116,7 +116,7 @@
                         <labels>
                           <label description="Requested Amount" languagecode="1033" />
                         </labels>
-                        <control id="book_requestedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_requestedamount" disabled="false" />
+                        <control id="book_requestedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_requestedamount" disabled="true" />
                       </cell>
                     </row>
                     <row>
@@ -124,7 +124,7 @@
                         <labels>
                           <label description="Validated Amount" languagecode="1033" />
                         </labels>
-                        <control id="book_validatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_validatedamount" disabled="false" />
+                        <control id="book_validatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_validatedamount" disabled="true" />
                       </cell>
                     </row>
                   </rows>

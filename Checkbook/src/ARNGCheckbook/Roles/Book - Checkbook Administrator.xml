@@ -19,6 +19,7 @@
     <RolePrivilege name="prvAppendadx_invitation" level="Global" />
     <RolePrivilege name="prvAppendadx_setting" level="Global" />
     <RolePrivilege name="prvAppendadx_webformsession" level="Global" />
+    <RolePrivilege name="prvAppendAgentActivity" level="Global" />
     <RolePrivilege name="prvAppendAICopilot" level="Global" />
     <RolePrivilege name="prvAppendaiinsightcard" level="Global" />
     <RolePrivilege name="prvAppendAIPlugin" level="Global" />
@@ -36,6 +37,7 @@
     <RolePrivilege name="prvAppendAIPluginTitle" level="Global" />
     <RolePrivilege name="prvAppendAIPluginUserSetting" level="Global" />
     <RolePrivilege name="prvAppendaiskillconfig" level="Global" />
+    <RolePrivilege name="prvAppendapmo_RVB" level="Global" />
     <RolePrivilege name="prvAppendappaction" level="Global" />
     <RolePrivilege name="prvAppendappactionmigration" level="Global" />
     <RolePrivilege name="prvAppendappactionrule" level="Global" />
@@ -91,6 +93,11 @@
     <RolePrivilege name="prvAppendbook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvAppendbook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvAppendbook_QuantityType" level="Global" />
+    <RolePrivilege name="prvAppendbook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAppendbook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvAppendbook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvAppendbook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvAppendbook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvAppendbook_Realignments" level="Global" />
     <RolePrivilege name="prvAppendbook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvAppendbook_RequirementDetailFunding" level="Global" />
@@ -102,13 +109,17 @@
     <RolePrivilege name="prvAppendbook_SpendPlan" level="Global" />
     <RolePrivilege name="prvAppendbook_State" level="Global" />
     <RolePrivilege name="prvAppendbook_StateSwap" level="Global" />
+    <RolePrivilege name="prvAppendbook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAppendbook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvAppendbook_SwapItem" level="Global" />
     <RolePrivilege name="prvAppendbook_TDC" level="Global" />
     <RolePrivilege name="prvAppendbook_Ticket" level="Global" />
     <RolePrivilege name="prvAppendbook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvAppendbook_Turnin" level="Global" />
     <RolePrivilege name="prvAppendbook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvAppendbook_TurnInDetailReduction" level="Global" />
     <RolePrivilege name="prvAppendbook_TurnInItems" level="Global" />
+    <RolePrivilege name="prvAppendbook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvAppendbook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvAppendbot" level="Global" />
     <RolePrivilege name="prvAppendbotcomponent" level="Global" />
@@ -424,6 +435,7 @@
     <RolePrivilege name="prvAppendsearchrelationshipsettings" level="Global" />
     <RolePrivilege name="prvAppendSearchResultsCache" level="Global" />
     <RolePrivilege name="prvAppendsearchtelemetry" level="Global" />
+    <RolePrivilege name="prvAppendSecurityIncident" level="Global" />
     <RolePrivilege name="prvAppendsensitivitylabel" level="Global" />
     <RolePrivilege name="prvAppendSettingDefinition" level="Global" />
     <RolePrivilege name="prvAppendSharedLinkSetting" level="Global" />
@@ -472,6 +484,7 @@
     <RolePrivilege name="prvAppendToadx_invitation" level="Global" />
     <RolePrivilege name="prvAppendToadx_setting" level="Global" />
     <RolePrivilege name="prvAppendToadx_webformsession" level="Global" />
+    <RolePrivilege name="prvAppendToAgentActivity" level="Global" />
     <RolePrivilege name="prvAppendToAICopilot" level="Global" />
     <RolePrivilege name="prvAppendToaiinsightcard" level="Global" />
     <RolePrivilege name="prvAppendToAIPlugin" level="Global" />
@@ -489,6 +502,8 @@
     <RolePrivilege name="prvAppendToAIPluginTitle" level="Global" />
     <RolePrivilege name="prvAppendToAIPluginUserSetting" level="Global" />
     <RolePrivilege name="prvAppendToaiskillconfig" level="Global" />
+    <RolePrivilege name="prvAppendToapmo_CAN" level="Basic" />
+    <RolePrivilege name="prvAppendToapmo_RVB" level="Global" />
     <RolePrivilege name="prvAppendToappaction" level="Global" />
     <RolePrivilege name="prvAppendToappactionmigration" level="Global" />
     <RolePrivilege name="prvAppendToappactionrule" level="Global" />
@@ -546,6 +561,11 @@
     <RolePrivilege name="prvAppendTobook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvAppendTobook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvAppendTobook_QuantityType" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvAppendTobook_Realignments" level="Global" />
     <RolePrivilege name="prvAppendTobook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvAppendTobook_RequirementDetailFunding" level="Global" />
@@ -557,13 +577,17 @@
     <RolePrivilege name="prvAppendTobook_SpendPlan" level="Global" />
     <RolePrivilege name="prvAppendTobook_State" level="Global" />
     <RolePrivilege name="prvAppendTobook_StateSwap" level="Global" />
+    <RolePrivilege name="prvAppendTobook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAppendTobook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvAppendTobook_SwapItem" level="Global" />
     <RolePrivilege name="prvAppendTobook_TDC" level="Global" />
     <RolePrivilege name="prvAppendTobook_Ticket" level="Global" />
     <RolePrivilege name="prvAppendTobook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvAppendTobook_Turnin" level="Global" />
     <RolePrivilege name="prvAppendTobook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvAppendTobook_TurnInDetailReduction" level="Global" />
     <RolePrivilege name="prvAppendTobook_TurnInItems" level="Global" />
+    <RolePrivilege name="prvAppendTobook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvAppendTobook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvAppendTobot" level="Global" />
     <RolePrivilege name="prvAppendTobotcomponent" level="Global" />
@@ -883,6 +907,7 @@
     <RolePrivilege name="prvAppendTosearchrelationshipsettings" level="Global" />
     <RolePrivilege name="prvAppendToSearchResultsCache" level="Global" />
     <RolePrivilege name="prvAppendTosearchtelemetry" level="Global" />
+    <RolePrivilege name="prvAppendToSecurityIncident" level="Global" />
     <RolePrivilege name="prvAppendTosensitivitylabel" level="Global" />
     <RolePrivilege name="prvAppendToSettingDefinition" level="Global" />
     <RolePrivilege name="prvAppendToSharedLinkSetting" level="Global" />
@@ -968,6 +993,7 @@
     <RolePrivilege name="prvAssignactivityfileattachment" level="Global" />
     <RolePrivilege name="prvAssignadx_invitation" level="Global" />
     <RolePrivilege name="prvAssignadx_setting" level="Global" />
+    <RolePrivilege name="prvAssignAgentActivity" level="Global" />
     <RolePrivilege name="prvAssignaiinsightcard" level="Global" />
     <RolePrivilege name="prvAssignAIPlugin" level="Global" />
     <RolePrivilege name="prvAssignAIPluginAuth" level="Global" />
@@ -1016,6 +1042,11 @@
     <RolePrivilege name="prvAssignbook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvAssignbook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvAssignbook_QuantityType" level="Global" />
+    <RolePrivilege name="prvAssignbook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAssignbook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvAssignbook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvAssignbook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvAssignbook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvAssignbook_Realignments" level="Global" />
     <RolePrivilege name="prvAssignbook_RequirementDetailFunding" level="Global" />
     <RolePrivilege name="prvAssignbook_RequirementDetails" level="Global" />
@@ -1025,11 +1056,15 @@
     <RolePrivilege name="prvAssignbook_SpendPlan" level="Global" />
     <RolePrivilege name="prvAssignbook_State" level="Global" />
     <RolePrivilege name="prvAssignbook_StateSwap" level="Global" />
+    <RolePrivilege name="prvAssignbook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAssignbook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvAssignbook_SwapItem" level="Global" />
     <RolePrivilege name="prvAssignbook_TDC" level="Global" />
     <RolePrivilege name="prvAssignbook_Ticket" level="Global" />
     <RolePrivilege name="prvAssignbook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvAssignbook_Turnin" level="Global" />
+    <RolePrivilege name="prvAssignbook_TurnInDetailReduction" level="Global" />
+    <RolePrivilege name="prvAssignbook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvAssignbook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvAssignbot" level="Global" />
     <RolePrivilege name="prvAssignbotcomponent" level="Global" />
@@ -1225,6 +1260,7 @@
     <RolePrivilege name="prvAssignretentionsuccessdetail" level="Global" />
     <RolePrivilege name="prvAssignRole" level="Global" />
     <RolePrivilege name="prvAssignRoutingRule" level="Global" />
+    <RolePrivilege name="prvAssignSecurityIncident" level="Global" />
     <RolePrivilege name="prvAssignSharePointDocument" level="Global" />
     <RolePrivilege name="prvAssignSharePointDocumentLocation" level="Global" />
     <RolePrivilege name="prvAssignSharePointSite" level="Global" />
@@ -1265,6 +1301,7 @@
     <RolePrivilege name="prvCreateadx_invitation" level="Global" />
     <RolePrivilege name="prvCreateadx_setting" level="Global" />
     <RolePrivilege name="prvCreateadx_webformsession" level="Global" />
+    <RolePrivilege name="prvCreateAgentActivity" level="Global" />
     <RolePrivilege name="prvCreateAICopilot" level="Global" />
     <RolePrivilege name="prvCreateaiinsightcard" level="Global" />
     <RolePrivilege name="prvCreateAIPlugin" level="Global" />
@@ -1341,6 +1378,11 @@
     <RolePrivilege name="prvCreatebook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvCreatebook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvCreatebook_QuantityType" level="Global" />
+    <RolePrivilege name="prvCreatebook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvCreatebook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvCreatebook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvCreatebook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvCreatebook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvCreatebook_Realignments" level="Global" />
     <RolePrivilege name="prvCreatebook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvCreatebook_RequirementDetailFunding" level="Global" />
@@ -1352,13 +1394,17 @@
     <RolePrivilege name="prvCreatebook_SpendPlan" level="Global" />
     <RolePrivilege name="prvCreatebook_State" level="Global" />
     <RolePrivilege name="prvCreatebook_StateSwap" level="Global" />
+    <RolePrivilege name="prvCreatebook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvCreatebook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvCreatebook_SwapItem" level="Global" />
     <RolePrivilege name="prvCreatebook_TDC" level="Global" />
     <RolePrivilege name="prvCreatebook_Ticket" level="Global" />
     <RolePrivilege name="prvCreatebook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvCreatebook_Turnin" level="Global" />
     <RolePrivilege name="prvCreatebook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvCreatebook_TurnInDetailReduction" level="Global" />
     <RolePrivilege name="prvCreatebook_TurnInItems" level="Global" />
+    <RolePrivilege name="prvCreatebook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvCreatebook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvCreatebot" level="Global" />
     <RolePrivilege name="prvCreatebotcomponent" level="Global" />
@@ -1683,6 +1729,7 @@
     <RolePrivilege name="prvCreatesearchrelationshipsettings" level="Global" />
     <RolePrivilege name="prvCreateSearchResultsCache" level="Global" />
     <RolePrivilege name="prvCreatesearchtelemetry" level="Global" />
+    <RolePrivilege name="prvCreateSecurityIncident" level="Global" />
     <RolePrivilege name="prvCreateSettingDefinition" level="Global" />
     <RolePrivilege name="prvCreateSharedLinkSetting" level="Global" />
     <RolePrivilege name="prvCreateSharePointData" level="Global" />
@@ -1760,6 +1807,7 @@
     <RolePrivilege name="prvDeleteadx_invitation" level="Global" />
     <RolePrivilege name="prvDeleteadx_setting" level="Global" />
     <RolePrivilege name="prvDeleteadx_webformsession" level="Global" />
+    <RolePrivilege name="prvDeleteAgentActivity" level="Global" />
     <RolePrivilege name="prvDeleteAICopilot" level="Global" />
     <RolePrivilege name="prvDeleteaiinsightcard" level="Global" />
     <RolePrivilege name="prvDeleteAIPlugin" level="Global" />
@@ -1831,6 +1879,11 @@
     <RolePrivilege name="prvDeletebook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvDeletebook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvDeletebook_QuantityType" level="Global" />
+    <RolePrivilege name="prvDeletebook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvDeletebook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvDeletebook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvDeletebook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvDeletebook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvDeletebook_Realignments" level="Global" />
     <RolePrivilege name="prvDeletebook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvDeletebook_RequirementDetailFunding" level="Global" />
@@ -1841,12 +1894,16 @@
     <RolePrivilege name="prvDeletebook_SpendPlan" level="Global" />
     <RolePrivilege name="prvDeletebook_State" level="Global" />
     <RolePrivilege name="prvDeletebook_StateSwap" level="Global" />
+    <RolePrivilege name="prvDeletebook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvDeletebook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvDeletebook_SwapItem" level="Global" />
     <RolePrivilege name="prvDeletebook_TDC" level="Global" />
     <RolePrivilege name="prvDeletebook_Ticket" level="Global" />
     <RolePrivilege name="prvDeletebook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvDeletebook_Turnin" level="Global" />
     <RolePrivilege name="prvDeletebook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvDeletebook_TurnInDetailReduction" level="Global" />
+    <RolePrivilege name="prvDeletebook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvDeletebook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvDeletebot" level="Global" />
     <RolePrivilege name="prvDeletebotcomponent" level="Global" />
@@ -2162,6 +2219,7 @@
     <RolePrivilege name="prvDeletesearchrelationshipsettings" level="Global" />
     <RolePrivilege name="prvDeleteSearchResultsCache" level="Global" />
     <RolePrivilege name="prvDeletesearchtelemetry" level="Global" />
+    <RolePrivilege name="prvDeleteSecurityIncident" level="Global" />
     <RolePrivilege name="prvDeleteSettingDefinition" level="Global" />
     <RolePrivilege name="prvDeleteSharedLinkSetting" level="Global" />
     <RolePrivilege name="prvDeleteSharePointData" level="Global" />
@@ -2260,6 +2318,7 @@
     <RolePrivilege name="prvReadadx_invitation" level="Global" />
     <RolePrivilege name="prvReadadx_setting" level="Global" />
     <RolePrivilege name="prvReadadx_webformsession" level="Global" />
+    <RolePrivilege name="prvReadAgentActivity" level="Global" />
     <RolePrivilege name="prvReadAICopilot" level="Global" />
     <RolePrivilege name="prvReadAIPlugin" level="Global" />
     <RolePrivilege name="prvReadAIPluginAuth" level="Global" />
@@ -2276,7 +2335,10 @@
     <RolePrivilege name="prvReadAIPluginTitle" level="Global" />
     <RolePrivilege name="prvReadAIPluginUserSetting" level="Global" />
     <RolePrivilege name="prvReadAnalyticalDataflowsData" level="Global" />
+    <RolePrivilege name="prvReadapmo_CAN" level="Global" />
+    <RolePrivilege name="prvReadapmo_Contract" level="Global" />
     <RolePrivilege name="prvReadapmo_Funding" level="Global" />
+    <RolePrivilege name="prvReadapmo_RVB" level="Global" />
     <RolePrivilege name="prvReadappaction" level="Global" />
     <RolePrivilege name="prvReadappactionmigration" level="Global" />
     <RolePrivilege name="prvReadappactionrule" level="Global" />
@@ -2338,6 +2400,11 @@
     <RolePrivilege name="prvReadbook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvReadbook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvReadbook_QuantityType" level="Global" />
+    <RolePrivilege name="prvReadbook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvReadbook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvReadbook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvReadbook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvReadbook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvReadbook_Realignments" level="Global" />
     <RolePrivilege name="prvReadbook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvReadbook_RequirementDetailFunding" level="Global" />
@@ -2349,13 +2416,17 @@
     <RolePrivilege name="prvReadbook_SpendPlan" level="Global" />
     <RolePrivilege name="prvReadbook_State" level="Global" />
     <RolePrivilege name="prvReadbook_StateSwap" level="Global" />
+    <RolePrivilege name="prvReadbook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvReadbook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvReadbook_SwapItem" level="Global" />
     <RolePrivilege name="prvReadbook_TDC" level="Global" />
     <RolePrivilege name="prvReadbook_Ticket" level="Global" />
     <RolePrivilege name="prvReadbook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvReadbook_Turnin" level="Global" />
     <RolePrivilege name="prvReadbook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvReadbook_TurnInDetailReduction" level="Global" />
     <RolePrivilege name="prvReadbook_TurnInItems" level="Global" />
+    <RolePrivilege name="prvReadbook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvReadbook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvReadbot" level="Global" />
     <RolePrivilege name="prvReadbotcomponent" level="Global" />
@@ -2700,6 +2771,7 @@
     <RolePrivilege name="prvReadsearchrelationshipsettings" level="Global" />
     <RolePrivilege name="prvReadSearchResultsCache" level="Global" />
     <RolePrivilege name="prvReadsearchtelemetry" level="Global" />
+    <RolePrivilege name="prvReadSecurityIncident" level="Global" />
     <RolePrivilege name="prvReadsensitivitylabel" level="Global" />
     <RolePrivilege name="prvReadServiceEndpoint" level="Global" />
     <RolePrivilege name="prvReadSettingDefinition" level="Global" />
@@ -2785,6 +2857,7 @@
     <RolePrivilege name="prvShareactivityfileattachment" level="Global" />
     <RolePrivilege name="prvShareadx_invitation" level="Global" />
     <RolePrivilege name="prvShareadx_setting" level="Global" />
+    <RolePrivilege name="prvShareAgentActivity" level="Global" />
     <RolePrivilege name="prvShareaiinsightcard" level="Global" />
     <RolePrivilege name="prvShareAIPlugin" level="Global" />
     <RolePrivilege name="prvShareAIPluginAuth" level="Global" />
@@ -2832,6 +2905,11 @@
     <RolePrivilege name="prvSharebook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvSharebook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvSharebook_QuantityType" level="Global" />
+    <RolePrivilege name="prvSharebook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvSharebook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvSharebook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvSharebook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvSharebook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvSharebook_Realignments" level="Global" />
     <RolePrivilege name="prvSharebook_RequirementDetailFunding" level="Global" />
     <RolePrivilege name="prvSharebook_RequirementDetails" level="Global" />
@@ -2841,11 +2919,15 @@
     <RolePrivilege name="prvSharebook_SpendPlan" level="Global" />
     <RolePrivilege name="prvSharebook_State" level="Global" />
     <RolePrivilege name="prvSharebook_StateSwap" level="Global" />
+    <RolePrivilege name="prvSharebook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvSharebook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvSharebook_SwapItem" level="Global" />
     <RolePrivilege name="prvSharebook_TDC" level="Global" />
     <RolePrivilege name="prvSharebook_Ticket" level="Global" />
     <RolePrivilege name="prvSharebook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvSharebook_Turnin" level="Global" />
+    <RolePrivilege name="prvSharebook_TurnInDetailReduction" level="Global" />
+    <RolePrivilege name="prvSharebook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvSharebook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvSharebot" level="Global" />
     <RolePrivilege name="prvSharebotcomponent" level="Global" />
@@ -3033,6 +3115,7 @@
     <RolePrivilege name="prvShareretentionoperation" level="Global" />
     <RolePrivilege name="prvShareretentionsuccessdetail" level="Global" />
     <RolePrivilege name="prvShareRoutingRule" level="Global" />
+    <RolePrivilege name="prvShareSecurityIncident" level="Global" />
     <RolePrivilege name="prvShareSharePointDocumentLocation" level="Global" />
     <RolePrivilege name="prvShareSharePointSite" level="Global" />
     <RolePrivilege name="prvSharesideloadedaiplugin" level="Global" />
@@ -3074,6 +3157,7 @@
     <RolePrivilege name="prvWriteadx_invitation" level="Global" />
     <RolePrivilege name="prvWriteadx_setting" level="Global" />
     <RolePrivilege name="prvWriteadx_webformsession" level="Global" />
+    <RolePrivilege name="prvWriteAgentActivity" level="Global" />
     <RolePrivilege name="prvWriteAICopilot" level="Global" />
     <RolePrivilege name="prvWriteaiinsightcard" level="Global" />
     <RolePrivilege name="prvWriteAIPlugin" level="Global" />
@@ -3150,6 +3234,11 @@
     <RolePrivilege name="prvWritebook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvWritebook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvWritebook_QuantityType" level="Global" />
+    <RolePrivilege name="prvWritebook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvWritebook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvWritebook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvWritebook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvWritebook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvWritebook_Realignments" level="Global" />
     <RolePrivilege name="prvWritebook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvWritebook_RequirementDetailFunding" level="Global" />
@@ -3161,13 +3250,17 @@
     <RolePrivilege name="prvWritebook_SpendPlan" level="Global" />
     <RolePrivilege name="prvWritebook_State" level="Global" />
     <RolePrivilege name="prvWritebook_StateSwap" level="Global" />
+    <RolePrivilege name="prvWritebook_SwapDetailIncrease" level="Global" />
+    <RolePrivilege name="prvWritebook_SwapDetailReduction" level="Global" />
     <RolePrivilege name="prvWritebook_SwapItem" level="Global" />
     <RolePrivilege name="prvWritebook_TDC" level="Global" />
     <RolePrivilege name="prvWritebook_Ticket" level="Global" />
     <RolePrivilege name="prvWritebook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvWritebook_Turnin" level="Global" />
     <RolePrivilege name="prvWritebook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvWritebook_TurnInDetailReduction" level="Global" />
     <RolePrivilege name="prvWritebook_TurnInItems" level="Global" />
+    <RolePrivilege name="prvWritebook_TurnInRdfReduction" level="Global" />
     <RolePrivilege name="prvWritebook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvWritebot" level="Global" />
     <RolePrivilege name="prvWritebotcomponent" level="Global" />
@@ -3488,6 +3581,7 @@
     <RolePrivilege name="prvWritesearchrelationshipsettings" level="Global" />
     <RolePrivilege name="prvWriteSearchResultsCache" level="Global" />
     <RolePrivilege name="prvWritesearchtelemetry" level="Global" />
+    <RolePrivilege name="prvWriteSecurityIncident" level="Global" />
     <RolePrivilege name="prvWriteSettingDefinition" level="Global" />
     <RolePrivilege name="prvWriteSharedLinkSetting" level="Global" />
     <RolePrivilege name="prvWriteSharePointData" level="Global" />

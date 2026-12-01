@@ -10,8 +10,10 @@
     <layoutxml>
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
         <row name="result" id="book_pointofcontactid">
-          <cell name="book_name" width="300" />
-          <cell name="createdon" width="125" />
+          <cell name="book_poc" width="100" />
+          <cell name="a_9107e07a3f7b4bce9cce4b08e5b9c222.title" width="107" />
+          <cell name="a_9107e07a3f7b4bce9cce4b08e5b9c222.internalemailaddress" width="163" />
+          <cell name="a_9107e07a3f7b4bce9cce4b08e5b9c222.address1_telephone1" width="149" />
         </row>
       </grid>
     </layoutxml>
@@ -20,12 +22,15 @@
       <fetch version="1.0" mapping="logical">
         <entity name="book_pointofcontact">
           <attribute name="book_pointofcontactid" />
-          <attribute name="book_name" />
-          <attribute name="createdon" />
-          <order attribute="book_name" descending="false" />
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
+          <attribute name="book_poc" />
+          <link-entity alias="a_9107e07a3f7b4bce9cce4b08e5b9c222" name="systemuser" to="book_poc" from="systemuserid" link-type="outer" visible="false">
+            <attribute name="address1_telephone1" />
+            <attribute name="internalemailaddress" />
+            <attribute name="title" />
+          </link-entity>
         </entity>
       </fetch>
     </fetchxml>

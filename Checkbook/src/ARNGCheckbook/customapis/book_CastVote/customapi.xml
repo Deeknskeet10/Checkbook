@@ -1,0 +1,18 @@
+<customapi uniquename="book_CastVote">
+  <allowedcustomprocessingsteptype>0</allowedcustomprocessingsteptype>
+  <bindingtype>0</bindingtype>
+  <description default="Toggles the caller vote on a ticket and recomputes its score">
+    <label description="Toggles the caller vote on a ticket and recomputes its score" languagecode="1033" />
+  </description>
+  <displayname default="Cast Vote">
+    <label description="Cast Vote" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isfunction>0</isfunction>
+  <isprivate>0</isprivate>
+  <name>book_CastVote</name>
+  <plugintypeid>
+    <plugintypeexportkey>e487c938-dcd0-f111-a059-70a8a5af378b</plugintypeexportkey>
+  </plugintypeid>
+  <workflowsdkstepenabled>0</workflowsdkstepenabled>
+</customapi>

@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Checkbook.Plugins.LOAs.LOANameSetter: Update of book_fundingline</Description>
   <FilteringAttributes>book_newboc,book_disbursingofficial,book_newdollartype,book_fund,book_mdep,book_pg,book_sag</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>
@@ -20,7 +19,7 @@
   <SdkMessageProcessingStepImages>
     <SdkMessageProcessingStepImage Name="PreImage">
       <SdkMessageProcessingStepImageId>{f0cd2c80-3c64-f111-a823-001dd8204df7}</SdkMessageProcessingStepImageId>
-      <Attributes>book_newboc,book_disbursingofficial,book_newdollartype,book_fiscalyear,book_fund,book_mdep,book_name,book_pg,book_sag</Attributes>
+      <Attributes>book_newboc,book_category,book_disbursingofficial,book_newdollartype,book_fiscalyear,book_fund,book_mdep,book_name,book_pg,book_sag</Attributes>
       <EntityAlias>PreImage</EntityAlias>
       <ImageType>0</ImageType>
       <MessagePropertyName>Target</MessagePropertyName>

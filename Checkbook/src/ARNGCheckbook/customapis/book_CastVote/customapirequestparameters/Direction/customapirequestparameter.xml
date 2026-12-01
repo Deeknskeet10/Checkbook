@@ -1,0 +1,12 @@
+<customapirequestparameter uniquename="Direction">
+  <description default="1 for upvote, -1 for downvote">
+    <label description="1 for upvote, -1 for downvote" languagecode="1033" />
+  </description>
+  <displayname default="Direction">
+    <label description="Direction" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isoptional>0</isoptional>
+  <name>Direction</name>
+  <type>7</type>
+</customapirequestparameter>

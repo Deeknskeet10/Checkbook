@@ -6,8 +6,7 @@
   <PrimaryEntity>book_swapitem</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Re-derive on any input change</Description>
-  <FilteringAttributes>book_newamount,book_creditprioritization,book_debitprioritization,book_stateswap</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <FilteringAttributes>book_newamount,book_creditprioritization,book_debitprioritization,book_stateswap,book_debitprioritizationfunding,book_creditprioritizationfunding</FilteringAttributes>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>
@@ -21,6 +20,14 @@
     <SdkMessageProcessingStepImage Name="PreImage">
       <SdkMessageProcessingStepImageId>{9fe6988e-7979-f111-ab0e-001dd8201529}</SdkMessageProcessingStepImageId>
       <Attributes>book_newamount,book_creditprioritization,book_debitprioritization,book_stateswap</Attributes>
+      <EntityAlias>PreImage</EntityAlias>
+      <ImageType>0</ImageType>
+      <MessagePropertyName>Target</MessagePropertyName>
+      <IsCustomizable>1</IsCustomizable>
+    </SdkMessageProcessingStepImage>
+    <SdkMessageProcessingStepImage Name="PreImage">
+      <SdkMessageProcessingStepImageId>{31bb5557-89cd-f111-a05a-70a8a5af378b}</SdkMessageProcessingStepImageId>
+      <Attributes>book_newamount,book_creditprioritization,book_debitprioritization,book_stateswap,book_debitprioritizationfunding,book_creditprioritizationfunding</Attributes>
       <EntityAlias>PreImage</EntityAlias>
       <ImageType>0</ImageType>
       <MessagePropertyName>Target</MessagePropertyName>

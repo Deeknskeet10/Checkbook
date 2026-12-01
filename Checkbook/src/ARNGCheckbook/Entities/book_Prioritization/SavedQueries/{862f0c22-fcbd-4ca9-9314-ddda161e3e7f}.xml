@@ -10,11 +10,26 @@
     <layoutxml>
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
         <row name="result" id="book_prioritizationid">
-          <cell name="book_statepriority" width="115" />
-          <cell name="a_9118126605904cd0a6797ea328c839e1.book_requirement" width="248" />
-          <cell name="book_state" width="118" />
-          <cell name="book_fundcenter" width="140" />
+          <cell name="book_newfiscalyear" width="103" />
+          <cell name="book_state" width="100" />
+          <cell name="a_f7347b5c74f24a90bda7a2d78f4a02bb.book_abbreviation" width="155" />
+          <cell name="book_fundcenter" width="110" />
+          <cell name="book_mdep" width="100" />
+          <cell name="book_fundingmode" width="123" />
+          <cell name="book_requirement" width="113" />
+          <cell name="book_statepriority" width="156" />
+          <cell name="book_quantities" width="100" />
+          <cell name="book_statutoryjustification" width="109" />
+          <cell name="book_approvalstatus" width="131" />
           <cell name="book_newrequestedamount" width="148" />
+          <cell name="book_validatedamount" width="143" />
+          <cell name="book_newfundedamounttdp" width="171" />
+          <cell name="createdby" width="104" />
+          <cell name="createdon" width="105" />
+          <cell name="book_ufrgenerated" width="129" />
+          <cell name="book_spendplangenerated" width="165" />
+          <cell name="ownerid" width="100" />
+          <cell name="book_acceptedactivity" width="142" />
         </row>
       </grid>
     </layoutxml>
@@ -26,13 +41,28 @@
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
-          <attribute name="book_fundcenter" />
+          <attribute name="book_newfiscalyear" />
           <attribute name="book_state" />
-          <attribute name="book_statepriority" />
-          <link-entity alias="a_9118126605904cd0a6797ea328c839e1" name="book_requirementfunding" to="book_requirementfunding" from="book_requirementfundingid" link-type="outer" visible="false">
-            <attribute name="book_requirement" />
+          <link-entity alias="a_f7347b5c74f24a90bda7a2d78f4a02bb" name="book_state" to="book_state" from="book_stateid" link-type="outer" visible="false">
+            <attribute name="book_abbreviation" />
           </link-entity>
+          <attribute name="book_fundcenter" />
+          <attribute name="book_mdep" />
+          <attribute name="book_fundingmode" />
+          <attribute name="book_requirement" />
+          <attribute name="book_statepriority" />
+          <attribute name="book_quantities" />
+          <attribute name="book_statutoryjustification" />
+          <attribute name="book_approvalstatus" />
           <attribute name="book_newrequestedamount" />
+          <attribute name="book_validatedamount" />
+          <attribute name="book_newfundedamounttdp" />
+          <attribute name="createdby" />
+          <attribute name="createdon" />
+          <attribute name="book_ufrgenerated" />
+          <attribute name="book_spendplangenerated" />
+          <attribute name="ownerid" />
+          <attribute name="book_acceptedactivity" />
         </entity>
       </fetch>
     </fetchxml>

@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SdkMessageProcessingStep Name="Checkbook.Plugins.Validation.SpendPlanImmutabilityGuard: Update of book_spendplan" SdkMessageProcessingStepId="{12cbe1c6-f6a6-f111-b8de-001dd8204df7}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SdkMessageId>20bebb1b-ea3e-db11-86a7-000a3a5473e8</SdkMessageId>
+  <PluginTypeName>Checkbook.Plugins.Validation.SpendPlanImmutabilityGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28</PluginTypeName>
+  <PluginTypeId>55741780-df8f-4500-94bf-b147de00ccbd</PluginTypeId>
+  <PrimaryEntity>book_spendplan</PrimaryEntity>
+  <AsyncAutoDelete>0</AsyncAutoDelete>
+  <Description>Blocks planning edits on closed-FY rows</Description>
+  <FilteringAttributes>book_newapril,book_newaugust,book_newdecember,book_newfebruary,book_newfiscalyear,book_fund,book_fundcenter,book_fundedamount,book_newjanuary,book_newjuly,book_newjune,book_newmarch,book_newmay,book_newnovember,book_newoctober,book_prioritizationfunding,book_requirementfunding,book_rowtype,book_sag,book_newseptember,book_state</FilteringAttributes>
+  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <InvocationSource>1</InvocationSource>
+  <Mode>0</Mode>
+  <Rank>1</Rank>
+  <EventHandlerTypeCode>4602</EventHandlerTypeCode>
+  <Stage>20</Stage>
+  <IsCustomizable>1</IsCustomizable>
+  <IsHidden>0</IsHidden>
+  <SupportedDeployment>0</SupportedDeployment>
+  <IntroducedVersion>1.0</IntroducedVersion>
+  <SdkMessageProcessingStepImages />
+</SdkMessageProcessingStep>

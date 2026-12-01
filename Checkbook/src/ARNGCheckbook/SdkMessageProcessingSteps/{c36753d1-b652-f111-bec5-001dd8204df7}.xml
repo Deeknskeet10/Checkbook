@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Validation of Realignment </Description>
   <FilteringAttributes>book_bedecision,book_samefundandsag,book_newstateapproved</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

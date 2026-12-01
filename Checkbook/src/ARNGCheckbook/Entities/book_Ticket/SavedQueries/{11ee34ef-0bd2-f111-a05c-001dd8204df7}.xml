@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{11ee34ef-0bd2-f111-a05c-001dd8204df7}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
+        <row name="result" id="book_ticketid">
+          <cell name="book_name" width="200" />
+          <cell name="book_ticketstatus" width="113" />
+          <cell name="book_tickettype" width="107" />
+          <cell name="book_score" width="100" />
+          <cell name="book_description" width="106" />
+          <cell name="book_individualassigned" width="154" />
+        </row>
+        <controlDescriptions>
+          <controlDescription>
+            <customControl id="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+              <parameters />
+            </customControl>
+            <customControl formFactor="0" name="book_ARNGCheckbook.TicketVotingGrid">
+              <parameters>
+                <data-set name="tickets">
+                  <ViewId>00000000-0000-0000-0000-000000000000</ViewId>
+                  <name>book_name</name>
+                  <ticketType>book_tickettype</ticketType>
+                  <ticketStatus>book_ticketstatus</ticketStatus>
+                  <score>book_score</score>
+                  <owner>createdby</owner>
+                </data-set>
+              </parameters>
+            </customControl>
+            <customControl formFactor="1" name="book_ARNGCheckbook.TicketVotingGrid">
+              <parameters>
+                <data-set name="tickets">
+                  <ViewId>00000000-0000-0000-0000-000000000000</ViewId>
+                  <name>book_name</name>
+                  <ticketType>book_tickettype</ticketType>
+                  <ticketStatus>book_ticketstatus</ticketStatus>
+                  <score>book_score</score>
+                  <owner>createdby</owner>
+                </data-set>
+              </parameters>
+            </customControl>
+            <customControl formFactor="2" name="book_ARNGCheckbook.TicketVotingGrid">
+              <parameters>
+                <data-set name="tickets">
+                  <ViewId>00000000-0000-0000-0000-000000000000</ViewId>
+                  <name>book_name</name>
+                  <ticketType>book_tickettype</ticketType>
+                  <ticketStatus>book_ticketstatus</ticketStatus>
+                  <score>book_score</score>
+                  <owner>createdby</owner>
+                </data-set>
+              </parameters>
+            </customControl>
+          </controlDescription>
+        </controlDescriptions>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" output-format="xml-platform" mapping="logical">
+        <entity name="book_ticket">
+          <attribute name="book_name" />
+          <attribute name="book_ticketid" />
+          <attribute name="book_ticketstatus" />
+          <attribute name="book_tickettype" />
+          <attribute name="book_score" />
+          <attribute name="book_description" />
+          <attribute name="book_individualassigned" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.11.0.129</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Ticket Board" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

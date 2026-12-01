@@ -12,7 +12,7 @@
             <label description="General" languagecode="1033" />
           </labels>
           <columns>
-            <column width="33%">
+            <column width="45%">
               <sections>
                 <section showlabel="true" showbar="false" IsUserDefined="0" id="{27d4406f-aa9a-4e86-9290-71e0a53a5263}" columns="1" name="tab_general_sec_general">
                   <labels>
@@ -107,11 +107,10 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{2962738c-f17b-4b89-bf7c-34ce979233b2}" locklevel="0" colspan="1" rowspan="1">
+                      <cell locklevel="0" id="{c0406afa-ec7e-401a-bce5-7c796d26bba3}">
                         <labels>
-                          <label description="Withholding" languagecode="1033" />
+                          <label description="" languagecode="1033" />
                         </labels>
-                        <control id="book_newwithholding" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newwithholding" disabled="false" />
                       </cell>
                       <cell id="{074976f1-8117-48ee-b338-d52c06c3230f}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -121,18 +120,24 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{19ea5330-ad59-46e0-b868-79facbba6c80}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{2962738c-f17b-4b89-bf7c-34ce979233b2}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Requested Amount" languagecode="1033" />
+                          <label description="Withholding" languagecode="1033" />
                         </labels>
-                        <control id="book_requestedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_requestedamount" disabled="false" />
+                        <control id="book_newwithholding" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newwithholding" disabled="false" />
                       </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{88d7955c-ce2a-4fb1-a199-9da2db7a0a79}">
+                      <cell locklevel="0" id="{fb0af863-d5b3-48fd-8324-4311063f759c}">
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0b958b12-6454-4faa-9aea-1dcde6842dd5}" locklevel="0" colspan="1" rowspan="1" visible="false">
+                        <labels>
+                          <label description="Withholding Reason" languagecode="1033" />
+                        </labels>
+                        <control id="book_newwithholdingreason" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_newwithholdingreason" disabled="false" />
                       </cell>
                       <cell id="{e354ec97-99c5-4f4a-8ba0-b4d3559792f4}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -142,10 +147,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell locklevel="0" id="{42cf7509-d5fc-479e-bec0-fb52685d0411}">
+                      <cell id="{7172416e-3e45-4b86-b237-1ccb01a7972d}" locklevel="0" colspan="1" rowspan="1" visible="false">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="Withhold Justification" languagecode="1033" />
                         </labels>
+                        <control id="book_withholdjustification" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_withholdjustification" disabled="false" />
                       </cell>
                       <cell id="{92f5412a-f1b5-42aa-a2b1-e347fffaf465}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -155,10 +161,11 @@
                       </cell>
                     </row>
                     <row>
-                      <cell locklevel="0" id="{ccf2f787-1152-409e-aed3-cb6eedb46f96}">
+                      <cell id="{19ea5330-ad59-46e0-b868-79facbba6c80}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="Requested Amount" languagecode="1033" />
                         </labels>
+                        <control id="book_requestedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_requestedamount" disabled="false" />
                       </cell>
                       <cell id="{752345d0-6392-4644-a104-b3160e122948}" userspacer="true" showlabel="false" colspan="1" rowspan="1">
                         <labels>
@@ -170,7 +177,7 @@
                 </section>
               </sections>
             </column>
-            <column width="66%">
+            <column width="55%">
               <sections>
                 <section name="tab_general_section_5" id="2045038f-c78b-4104-ae6a-1d7f9c7776a6" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="111" labelwidth="115">
                   <labels>
@@ -201,12 +208,6 @@
                         </labels>
                         <control id="book_ape" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_ape" disabled="false" />
                       </cell>
-                      <cell id="{3de2a9bc-8c48-4963-a619-edfe0e087fbd}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="WBS Number" languagecode="1033" />
-                        </labels>
-                        <control id="book_wbsnumber" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_wbsnumber" disabled="false" />
-                      </cell>
                       <cell id="{d74fe1cc-4a96-4695-b8fb-13fc62b4a4bf}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
                           <label description="RVB Number" languagecode="1033" />
@@ -216,81 +217,29 @@
                     </row>
                   </rows>
                 </section>
-                <section rowheight="25" name="ref_pan_929c9d6b-ec6a-4ab6-a8d3-857fc6988d0a_section_" id="1cf134bf-1ee2-432b-b026-df1d0a662fae" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                <section name="tab_general_section_5" id="6018be90-b28c-44a2-9862-675b07515519" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
                   <labels>
-                    <label description="Related Records" languagecode="1033" />
+                    <label description="GFEBS Documents" languagecode="1033" />
                   </labels>
                   <rows>
                     <row />
                     <row>
-                      <cell locklevel="0" id="{8f14faa5-e93e-489f-b91b-9d3bf046e4a9}" rowspan="4" colspan="1" auto="true">
+                      <cell locklevel="0" id="{628696e6-a9f9-4ce7-9f0e-86e3dabd50ff}" rowspan="4" colspan="1" auto="false" showlabel="false">
                         <labels>
-                          <label description="Prioritizations" languagecode="1033" />
+                          <label description="New SG control 1791250331392" languagecode="1033" />
                         </labels>
-                        <control indicationOfSubgrid="true" id="prioritizations" classid="{02D4264B-47E2-4B4C-AA95-F439F3F4D458}">
+                        <control indicationOfSubgrid="true" id="Subgrid_new_2" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
                           <parameters>
                             <RecordsPerPage>4</RecordsPerPage>
-                            <AutoExpand>Auto</AutoExpand>
+                            <AutoExpand>Fixed</AutoExpand>
                             <EnableQuickFind>false</EnableQuickFind>
                             <EnableViewPicker>false</EnableViewPicker>
                             <EnableChartPicker>true</EnableChartPicker>
                             <ChartGridMode>All</ChartGridMode>
-                            <RelationshipName>book_prioritization_RequirementFunding_book_requirementfunding</RelationshipName>
-                            <TargetEntityType>book_prioritization</TargetEntityType>
-                            <ViewId>{A7E73ED2-6F0B-F011-BAE2-001DD8056EC8}</ViewId>
-                            <ViewIds>{27BE16BA-190B-F011-BAE2-001DD8056EC8},{862F0C22-FCBD-4CA9-9314-DDDA161E3E7F},{A7E73ED2-6F0B-F011-BAE2-001DD8056EC8}</ViewIds>
-                            <VisualizationId>{DEA16BA0-CD47-F011-877A-001DD805A06B}</VisualizationId>
-                            <ReferencePanelSubgridIconUrl>msf_icon_funding16</ReferencePanelSubgridIconUrl>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row />
-                    <row />
-                    <row />
-                    <row>
-                      <cell locklevel="0" id="{7b1c41b0-82c5-497f-884a-a26090cfe497}" rowspan="4" colspan="1" auto="true">
-                        <labels>
-                          <label description="Prioritizations" languagecode="1033" />
-                        </labels>
-                        <control indicationOfSubgrid="true" id="spendplans" classid="{02D4264B-47E2-4B4C-AA95-F439F3F4D458}">
-                          <parameters>
-                            <RecordsPerPage>4</RecordsPerPage>
-                            <AutoExpand>Auto</AutoExpand>
-                            <EnableQuickFind>false</EnableQuickFind>
-                            <EnableViewPicker>false</EnableViewPicker>
-                            <EnableChartPicker>true</EnableChartPicker>
-                            <ChartGridMode>All</ChartGridMode>
-                            <RelationshipName>book_spendplan_RequirementFunding_book_requirementfunding</RelationshipName>
-                            <TargetEntityType>book_spendplan</TargetEntityType>
-                            <ViewId>{1B3416C6-AA9E-4D90-B7D7-7E0007B28BA5}</ViewId>
-                            <ViewIds>{1B3416C6-AA9E-4D90-B7D7-7E0007B28BA5}</ViewIds>
-                            <ReferencePanelSubgridIconUrl>book_allocation</ReferencePanelSubgridIconUrl>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row />
-                    <row />
-                    <row />
-                    <row>
-                      <cell locklevel="0" id="{60a3d2b5-d6ee-4d52-ae17-2164c44907da}" rowspan="4" colspan="1" auto="true">
-                        <labels>
-                          <label description="Prioritizations" languagecode="1033" />
-                        </labels>
-                        <control indicationOfSubgrid="true" id="ufrs" classid="{02D4264B-47E2-4B4C-AA95-F439F3F4D458}">
-                          <parameters>
-                            <RecordsPerPage>4</RecordsPerPage>
-                            <AutoExpand>Auto</AutoExpand>
-                            <EnableQuickFind>false</EnableQuickFind>
-                            <EnableViewPicker>false</EnableViewPicker>
-                            <EnableChartPicker>true</EnableChartPicker>
-                            <ChartGridMode>All</ChartGridMode>
-                            <RelationshipName>book_unfundedrequests_RequirementFunding_book_requirementfunding</RelationshipName>
-                            <TargetEntityType>book_unfundedrequests</TargetEntityType>
-                            <ViewId>{2AFF7553-36CF-42F2-BEB9-B3BF2D22AD67}</ViewId>
-                            <ViewIds>{2AFF7553-36CF-42F2-BEB9-B3BF2D22AD67}</ViewIds>
-                            <ReferencePanelSubgridIconUrl>book_fund</ReferencePanelSubgridIconUrl>
+                            <RelationshipName>book_gfebsobsdoc_RequirementFunding_book_requirementfunding</RelationshipName>
+                            <TargetEntityType>book_gfebsobsdoc</TargetEntityType>
+                            <ViewId>{6E012F75-E351-4B77-937F-FACB8E0791CF}</ViewId>
+                            <ViewIds>{6E012F75-E351-4B77-937F-FACB8E0791CF}</ViewIds>
                           </parameters>
                         </control>
                       </cell>

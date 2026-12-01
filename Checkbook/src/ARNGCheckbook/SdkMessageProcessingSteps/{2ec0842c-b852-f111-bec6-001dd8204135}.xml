@@ -6,8 +6,7 @@
   <PrimaryEntity>book_requirementfunding</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Creation of an RF</Description>
-  <FilteringAttributes>book_newfundedamount,book_lineofaccounting,book_newtdp</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <FilteringAttributes></FilteringAttributes>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

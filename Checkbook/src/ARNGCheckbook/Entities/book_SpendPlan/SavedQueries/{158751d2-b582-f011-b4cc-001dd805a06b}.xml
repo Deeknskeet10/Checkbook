@@ -11,22 +11,22 @@
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
         <row name="result" id="book_spendplanid">
           <cell name="book_requirementfunding" width="163" />
-          <cell name="book_october" width="100" />
-          <cell name="book_november" width="100" />
-          <cell name="book_december" width="100" />
-          <cell name="book_january" width="100" />
-          <cell name="book_february" width="100" />
-          <cell name="book_march" width="100" />
-          <cell name="book_april" width="100" />
-          <cell name="book_may" width="100" />
-          <cell name="book_june" width="100" />
-          <cell name="book_july" width="100" />
-          <cell name="book_august" width="100" />
-          <cell name="book_september" width="100" />
-          <cell name="book_spendplantotal" width="136" />
           <cell name="book_newtotaltdp" width="108" />
           <cell name="book_availableamount" width="143" />
+          <cell name="book_newoctober" width="100" />
+          <cell name="book_newnovember" width="100" />
+          <cell name="book_newdecember" width="100" />
+          <cell name="book_newjanuary" width="100" />
+          <cell name="book_newfebruary" width="100" />
+          <cell name="book_newmarch" width="100" />
+          <cell name="book_newapril" width="100" />
+          <cell name="book_newmay" width="100" />
+          <cell name="book_newjune" width="100" />
+          <cell name="book_newjuly" width="100" />
+          <cell name="book_newaugust" width="100" />
+          <cell name="book_newseptember" width="100" />
           <cell name="book_withholding" width="111" />
+          <cell name="book_newspendplantotal" width="136" />
         </row>
       </grid>
     </layoutxml>
@@ -35,18 +35,6 @@
       <fetch version="1.0" mapping="logical" distinct="true">
         <entity name="book_spendplan">
           <attribute name="book_spendplanid" />
-          <attribute name="book_may" />
-          <attribute name="book_march" />
-          <attribute name="book_june" />
-          <attribute name="book_july" />
-          <attribute name="book_january" />
-          <attribute name="book_february" />
-          <attribute name="book_december" />
-          <attribute name="book_april" />
-          <attribute name="book_august" />
-          <attribute name="book_november" />
-          <attribute name="book_october" />
-          <attribute name="book_september" />
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
             <condition attribute="book_spendplantype" operator="eq" value="Requirement" />
@@ -54,8 +42,20 @@
           <attribute name="book_requirementfunding" />
           <attribute name="book_withholding" />
           <attribute name="book_availableamount" />
-          <attribute name="book_spendplantotal" />
           <attribute name="book_newtotaltdp" />
+          <attribute name="book_newoctober" />
+          <attribute name="book_newnovember" />
+          <attribute name="book_newdecember" />
+          <attribute name="book_newjanuary" />
+          <attribute name="book_newfebruary" />
+          <attribute name="book_newmarch" />
+          <attribute name="book_newapril" />
+          <attribute name="book_newmay" />
+          <attribute name="book_newjune" />
+          <attribute name="book_newjuly" />
+          <attribute name="book_newaugust" />
+          <attribute name="book_newseptember" />
+          <attribute name="book_newspendplantotal" />
         </entity>
       </fetch>
     </fetchxml>

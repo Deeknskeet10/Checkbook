@@ -10,23 +10,29 @@
     <layoutxml>
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
         <row name="result" id="book_spendplanid">
-          <cell name="book_requirementfunding" width="163" />
-          <cell name="book_prioritization" width="114" />
-          <cell name="book_october" width="100" />
-          <cell name="book_november" width="100" />
-          <cell name="book_december" width="100" />
-          <cell name="book_january" width="100" />
-          <cell name="book_february" width="100" />
-          <cell name="book_march" width="100" />
-          <cell name="book_april" width="100" />
-          <cell name="book_may" width="100" />
-          <cell name="book_june" width="100" />
-          <cell name="book_july" width="100" />
-          <cell name="book_august" width="100" />
-          <cell name="book_september" width="100" />
-          <cell name="book_spendplantotal" width="136" />
+          <cell name="a_ec46c83199964403965300810ce0b137.book_newfiscalyear" width="190" />
+          <cell name="a_ec46c83199964403965300810ce0b137.book_state" width="155" />
+          <cell name="a_ec46c83199964403965300810ce0b137.book_requirement" width="200" />
+          <cell name="a_ec46c83199964403965300810ce0b137.book_fundcenter" width="197" />
+          <cell name="a_ec46c83199964403965300810ce0b137.book_mdep" width="166" />
+          <cell name="book_lineofaccountingloa" width="192" />
+          <cell name="a_58e6352e00a643cbbab7a5657595d8f6.book_pg" width="222" />
+          <cell name="a_58e6352e00a643cbbab7a5657595d8f6.book_category" width="256" />
+          <cell name="book_newoctober" width="100" />
+          <cell name="book_newnovember" width="100" />
+          <cell name="book_newdecember" width="100" />
+          <cell name="book_newjanuary" width="100" />
+          <cell name="book_newfebruary" width="100" />
+          <cell name="book_newmarch" width="100" />
+          <cell name="book_newapril" width="100" />
+          <cell name="book_newmay" width="100" />
+          <cell name="book_newjune" width="100" />
+          <cell name="book_newjuly" width="100" />
+          <cell name="book_newaugust" width="100" />
+          <cell name="book_newseptember" width="100" />
           <cell name="book_newtotaltdp" width="108" />
           <cell name="book_availableamount" width="143" />
+          <cell name="book_prioritization" width="114" />
         </row>
       </grid>
     </layoutxml>
@@ -35,27 +41,37 @@
       <fetch version="1.0" mapping="logical" distinct="true">
         <entity name="book_spendplan">
           <attribute name="book_spendplanid" />
-          <attribute name="book_may" />
-          <attribute name="book_march" />
-          <attribute name="book_june" />
-          <attribute name="book_july" />
-          <attribute name="book_january" />
-          <attribute name="book_february" />
-          <attribute name="book_december" />
-          <attribute name="book_april" />
-          <attribute name="book_august" />
-          <attribute name="book_november" />
-          <attribute name="book_october" />
-          <attribute name="book_september" />
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
             <condition attribute="book_spendplantype" operator="eq" value="Prioritization" />
           </filter>
           <attribute name="book_prioritization" />
-          <attribute name="book_requirementfunding" />
-          <attribute name="book_spendplantotal" />
-          <attribute name="book_availableamount" />
+          <attribute name="book_newoctober" />
+          <attribute name="book_newnovember" />
+          <attribute name="book_newdecember" />
+          <attribute name="book_newjanuary" />
+          <attribute name="book_newfebruary" />
+          <attribute name="book_newmarch" />
+          <attribute name="book_newapril" />
+          <attribute name="book_newmay" />
+          <attribute name="book_newjune" />
+          <attribute name="book_newjuly" />
+          <attribute name="book_newaugust" />
+          <attribute name="book_newseptember" />
           <attribute name="book_newtotaltdp" />
+          <attribute name="book_availableamount" />
+          <link-entity alias="a_ec46c83199964403965300810ce0b137" name="book_prioritization" to="book_prioritization" from="book_prioritizationid" link-type="outer" visible="false">
+            <attribute name="book_newfiscalyear" />
+            <attribute name="book_requirement" />
+            <attribute name="book_state" />
+            <attribute name="book_fundcenter" />
+            <attribute name="book_mdep" />
+          </link-entity>
+          <attribute name="book_lineofaccountingloa" />
+          <link-entity alias="a_58e6352e00a643cbbab7a5657595d8f6" name="book_fundingline" to="book_lineofaccountingloa" from="book_fundinglineid" link-type="outer" visible="false">
+            <attribute name="book_category" />
+            <attribute name="book_pg" />
+          </link-entity>
         </entity>
       </fetch>
     </fetchxml>

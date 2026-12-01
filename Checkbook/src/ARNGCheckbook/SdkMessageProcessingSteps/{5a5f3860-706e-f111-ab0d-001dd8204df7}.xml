@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Rejects new Prio if its Requirement already has active RD-direct funding.</Description>
   <FilteringAttributes></FilteringAttributes>
-  <ImpersonatingUserIdName>NIKITA SADE</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

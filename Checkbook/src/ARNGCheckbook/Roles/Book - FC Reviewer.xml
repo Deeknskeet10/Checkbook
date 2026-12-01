@@ -24,9 +24,15 @@
     <RolePrivilege name="prvAppendbook_ObligationAuthority" level="Local" />
     <RolePrivilege name="prvAppendbook_ObligationPeriods" level="Global" />
     <RolePrivilege name="prvAppendbook_PG" level="Global" />
-    <RolePrivilege name="prvAppendbook_PointofContact" level="Global" />
+    <RolePrivilege name="prvAppendbook_PointofContact" level="Local" />
     <RolePrivilege name="prvAppendbook_Prioritization" level="Local" />
+    <RolePrivilege name="prvAppendbook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvAppendbook_QuantityType" level="Global" />
+    <RolePrivilege name="prvAppendbook_RealignmentDetailIncrease" level="Local" />
+    <RolePrivilege name="prvAppendbook_RealignmentDetailReduction" level="Local" />
+    <RolePrivilege name="prvAppendbook_RealignmentItem" level="Local" />
+    <RolePrivilege name="prvAppendbook_RealignmentRdfIncrease" level="Local" />
+    <RolePrivilege name="prvAppendbook_RealignmentRdfReduction" level="Local" />
     <RolePrivilege name="prvAppendbook_Realignments" level="Local" />
     <RolePrivilege name="prvAppendbook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvAppendbook_RequirementDetails" level="Global" />
@@ -38,7 +44,9 @@
     <RolePrivilege name="prvAppendbook_Ticket" level="Global" />
     <RolePrivilege name="prvAppendbook_Turnin" level="Local" />
     <RolePrivilege name="prvAppendbook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvAppendbook_TurnInDetailReduction" level="Deep" />
     <RolePrivilege name="prvAppendbook_TurnInItems" level="Deep" />
+    <RolePrivilege name="prvAppendbook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvAppendbook_UnfundedRequests" level="Local" />
     <RolePrivilege name="prvAppendCanvasApp" level="Global" />
     <RolePrivilege name="prvAppendCanvasAppExtendedMetadata" level="Global" />
@@ -74,9 +82,15 @@
     <RolePrivilege name="prvAppendTobook_ObligationAuthority" level="Local" />
     <RolePrivilege name="prvAppendTobook_ObligationPeriods" level="Global" />
     <RolePrivilege name="prvAppendTobook_PG" level="Global" />
-    <RolePrivilege name="prvAppendTobook_PointofContact" level="Global" />
+    <RolePrivilege name="prvAppendTobook_PointofContact" level="Local" />
     <RolePrivilege name="prvAppendTobook_Prioritization" level="Local" />
+    <RolePrivilege name="prvAppendTobook_PrioritizationFunding" level="Global" />
     <RolePrivilege name="prvAppendTobook_QuantityType" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentDetailIncrease" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentDetailReduction" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentItem" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentRdfIncrease" level="Global" />
+    <RolePrivilege name="prvAppendTobook_RealignmentRdfReduction" level="Global" />
     <RolePrivilege name="prvAppendTobook_Realignments" level="Global" />
     <RolePrivilege name="prvAppendTobook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvAppendTobook_RequirementFunding" level="Global" />
@@ -87,7 +101,9 @@
     <RolePrivilege name="prvAppendTobook_Ticket" level="Global" />
     <RolePrivilege name="prvAppendTobook_Turnin" level="Local" />
     <RolePrivilege name="prvAppendTobook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvAppendTobook_TurnInDetailReduction" level="Deep" />
     <RolePrivilege name="prvAppendTobook_TurnInItems" level="Deep" />
+    <RolePrivilege name="prvAppendTobook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvAppendTobook_UnfundedRequests" level="Local" />
     <RolePrivilege name="prvAppendToCanvasApp" level="Global" />
     <RolePrivilege name="prvAppendToCanvasAppExtendedMetadata" level="Global" />
@@ -119,10 +135,17 @@
     <RolePrivilege name="prvAssignbook_ObligationAuthority" level="Local" />
     <RolePrivilege name="prvAssignbook_PointofContact" level="Local" />
     <RolePrivilege name="prvAssignbook_Prioritization" level="Local" />
+    <RolePrivilege name="prvAssignbook_RealignmentDetailIncrease" level="Local" />
+    <RolePrivilege name="prvAssignbook_RealignmentDetailReduction" level="Local" />
+    <RolePrivilege name="prvAssignbook_RealignmentItem" level="Local" />
+    <RolePrivilege name="prvAssignbook_RealignmentRdfIncrease" level="Local" />
+    <RolePrivilege name="prvAssignbook_RealignmentRdfReduction" level="Local" />
     <RolePrivilege name="prvAssignbook_Realignments" level="Local" />
     <RolePrivilege name="prvAssignbook_SpendPlan" level="Local" />
     <RolePrivilege name="prvAssignbook_Ticket" level="Local" />
     <RolePrivilege name="prvAssignbook_Turnin" level="Local" />
+    <RolePrivilege name="prvAssignbook_TurnInDetailReduction" level="Deep" />
+    <RolePrivilege name="prvAssignbook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvAssignbook_UnfundedRequests" level="Local" />
     <RolePrivilege name="prvAssignEmailSignature" level="Local" />
     <RolePrivilege name="prvAssignEmailTemplate" level="Local" />
@@ -145,6 +168,11 @@
     <RolePrivilege name="prvCreatebook_ItemizedDetails" level="Local" />
     <RolePrivilege name="prvCreatebook_ObligationAuthority" level="Local" />
     <RolePrivilege name="prvCreatebook_PointofContact" level="Local" />
+    <RolePrivilege name="prvCreatebook_RealignmentDetailIncrease" level="Local" />
+    <RolePrivilege name="prvCreatebook_RealignmentDetailReduction" level="Local" />
+    <RolePrivilege name="prvCreatebook_RealignmentItem" level="Local" />
+    <RolePrivilege name="prvCreatebook_RealignmentRdfIncrease" level="Local" />
+    <RolePrivilege name="prvCreatebook_RealignmentRdfReduction" level="Local" />
     <RolePrivilege name="prvCreatebook_Realignments" level="Local" />
     <RolePrivilege name="prvCreatebook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvCreatebook_SpendPlan" level="Local" />
@@ -152,7 +180,9 @@
     <RolePrivilege name="prvCreatebook_TicketEndorsement" level="Basic" />
     <RolePrivilege name="prvCreatebook_Turnin" level="Local" />
     <RolePrivilege name="prvCreatebook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvCreatebook_TurnInDetailReduction" level="Deep" />
     <RolePrivilege name="prvCreatebook_TurnInItems" level="Deep" />
+    <RolePrivilege name="prvCreatebook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvCreateCanvasApp" level="Global" />
     <RolePrivilege name="prvCreateCanvasAppExtendedMetadata" level="Global" />
     <RolePrivilege name="prvCreateEmailSignature" level="Basic" />
@@ -245,6 +275,11 @@
     <RolePrivilege name="prvReadbook_PrioritizationFunding" level="Local" />
     <RolePrivilege name="prvReadbook_PriorityBIN" level="Global" />
     <RolePrivilege name="prvReadbook_QuantityType" level="Global" />
+    <RolePrivilege name="prvReadbook_RealignmentDetailIncrease" level="Local" />
+    <RolePrivilege name="prvReadbook_RealignmentDetailReduction" level="Local" />
+    <RolePrivilege name="prvReadbook_RealignmentItem" level="Local" />
+    <RolePrivilege name="prvReadbook_RealignmentRdfIncrease" level="Local" />
+    <RolePrivilege name="prvReadbook_RealignmentRdfReduction" level="Local" />
     <RolePrivilege name="prvReadbook_Realignments" level="Local" />
     <RolePrivilege name="prvReadbook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvReadbook_RequirementDetailFunding" level="Global" />
@@ -259,7 +294,9 @@
     <RolePrivilege name="prvReadbook_TicketEndorsement" level="Global" />
     <RolePrivilege name="prvReadbook_Turnin" level="Local" />
     <RolePrivilege name="prvReadbook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvReadbook_TurnInDetailReduction" level="Deep" />
     <RolePrivilege name="prvReadbook_TurnInItems" level="Deep" />
+    <RolePrivilege name="prvReadbook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvReadbook_UnfundedRequests" level="Global" />
     <RolePrivilege name="prvReadBusinessUnit" level="Global" />
     <RolePrivilege name="prvReadCanvasApp" level="Global" />
@@ -325,10 +362,17 @@
     <RolePrivilege name="prvSharebook_ItemizedDetails" level="Local" />
     <RolePrivilege name="prvSharebook_ObligationAuthority" level="Local" />
     <RolePrivilege name="prvSharebook_PointofContact" level="Local" />
+    <RolePrivilege name="prvSharebook_RealignmentDetailIncrease" level="Local" />
+    <RolePrivilege name="prvSharebook_RealignmentDetailReduction" level="Local" />
+    <RolePrivilege name="prvSharebook_RealignmentItem" level="Local" />
+    <RolePrivilege name="prvSharebook_RealignmentRdfIncrease" level="Local" />
+    <RolePrivilege name="prvSharebook_RealignmentRdfReduction" level="Local" />
     <RolePrivilege name="prvSharebook_Realignments" level="Local" />
     <RolePrivilege name="prvSharebook_SpendPlan" level="Local" />
     <RolePrivilege name="prvSharebook_Ticket" level="Local" />
     <RolePrivilege name="prvSharebook_Turnin" level="Local" />
+    <RolePrivilege name="prvSharebook_TurnInDetailReduction" level="Deep" />
+    <RolePrivilege name="prvSharebook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvShareEmailTemplate" level="Local" />
     <RolePrivilege name="prvShareMailMergeTemplate" level="Global" />
     <RolePrivilege name="prvShareNote" level="Basic" />
@@ -349,6 +393,11 @@
     <RolePrivilege name="prvWritebook_ObligationAuthority" level="Local" />
     <RolePrivilege name="prvWritebook_PointofContact" level="Local" />
     <RolePrivilege name="prvWritebook_Prioritization" level="Local" />
+    <RolePrivilege name="prvWritebook_RealignmentDetailIncrease" level="Local" />
+    <RolePrivilege name="prvWritebook_RealignmentDetailReduction" level="Local" />
+    <RolePrivilege name="prvWritebook_RealignmentItem" level="Local" />
+    <RolePrivilege name="prvWritebook_RealignmentRdfIncrease" level="Local" />
+    <RolePrivilege name="prvWritebook_RealignmentRdfReduction" level="Local" />
     <RolePrivilege name="prvWritebook_Realignments" level="Local" />
     <RolePrivilege name="prvWritebook_realignmentsreview" level="Global" />
     <RolePrivilege name="prvWritebook_SpendPlan" level="Local" />
@@ -356,7 +405,9 @@
     <RolePrivilege name="prvWritebook_TicketEndorsement" level="Basic" />
     <RolePrivilege name="prvWritebook_Turnin" level="Local" />
     <RolePrivilege name="prvWritebook_turninapprovalprocess" level="Global" />
+    <RolePrivilege name="prvWritebook_TurnInDetailReduction" level="Deep" />
     <RolePrivilege name="prvWritebook_TurnInItems" level="Deep" />
+    <RolePrivilege name="prvWritebook_TurnInRdfReduction" level="Deep" />
     <RolePrivilege name="prvWritebook_UnfundedRequests" level="Local" />
     <RolePrivilege name="prvWriteCanvasApp" level="Global" />
     <RolePrivilege name="prvWriteCanvasAppExtendedMetadata" level="Global" />

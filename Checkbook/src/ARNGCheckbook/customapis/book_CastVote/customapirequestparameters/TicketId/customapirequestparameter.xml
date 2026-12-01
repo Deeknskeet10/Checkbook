@@ -1,0 +1,12 @@
+<customapirequestparameter uniquename="TicketId">
+  <description default="GUID of the book_ticket being voted on">
+    <label description="GUID of the book_ticket being voted on" languagecode="1033" />
+  </description>
+  <displayname default="TicketId">
+    <label description="TicketId" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isoptional>0</isoptional>
+  <name>TicketId</name>
+  <type>10</type>
+</customapirequestparameter>

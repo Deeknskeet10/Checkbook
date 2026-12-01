@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Cascades FC to Linked Prioritizations</Description>
   <FilteringAttributes>book_national,book_fundcenter</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

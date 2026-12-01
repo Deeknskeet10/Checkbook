@@ -21,6 +21,7 @@
     <AppModuleComponent type="1" schemaName="book_requirementfunding" />
     <AppModuleComponent type="1" schemaName="book_requirements" />
     <AppModuleComponent type="1" schemaName="book_tdc" />
+    <AppModuleComponent type="1" schemaName="book_ticket" />
     <AppModuleComponent type="1" schemaName="book_unfundedrequests" />
     <AppModuleComponent type="26" id="{7450f7f8-01c4-49ec-88d3-37f2a79b144f}" />
     <AppModuleComponent type="26" id="{f30285b5-8ea8-4ff7-b465-548084b1830c}" />

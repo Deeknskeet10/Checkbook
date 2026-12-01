@@ -6,8 +6,7 @@
   <PrimaryEntity>book_fundingtrack</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Update Funding Track</Description>
-  <FilteringAttributes>book_boc,book_disbursingofficial,book_dollartype,book_fund,book_mdep,book_pg,book_sag</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <FilteringAttributes>book_disbursingofficial,book_fund,book_boc,book_dollartype,book_pg,book_sag,book_mdep,book_category</FilteringAttributes>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>
@@ -22,6 +21,14 @@
       <SdkMessageProcessingStepImageId>{4b3a7809-5760-f111-a823-001dd8204df7}</SdkMessageProcessingStepImageId>
       <Attributes>book_ape,book_boc,book_disbursingofficial,book_dollartype,book_lineofaccountingloa,book_mdep,owningbusinessunit,book_pg,book_sag</Attributes>
       <EntityAlias>ftPre</EntityAlias>
+      <ImageType>0</ImageType>
+      <MessagePropertyName>Target</MessagePropertyName>
+      <IsCustomizable>1</IsCustomizable>
+    </SdkMessageProcessingStepImage>
+    <SdkMessageProcessingStepImage Name="PreImage">
+      <SdkMessageProcessingStepImageId>{8daa50cc-ffce-f111-a059-70a8a5af378b}</SdkMessageProcessingStepImageId>
+      <Attributes>book_disbursingofficial,book_fund,book_boc,book_dollartype,book_pg,book_sag,book_mdep,book_category,book_ape,book_lineofaccountingloa,owningbusinessunit</Attributes>
+      <EntityAlias>PreImage</EntityAlias>
       <ImageType>0</ImageType>
       <MessagePropertyName>Target</MessagePropertyName>
       <IsCustomizable>1</IsCustomizable>

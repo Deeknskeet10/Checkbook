@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_pagevalidatefund_d0f43</Name>
-  <AppVersion>2026-05-05T15:05:35Z</AppVersion>
+  <AppVersion>2026-12-01T01:33:45Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26042.14.0</CreatedByClientVersion>
   <MinClientVersion>3.26042.14.0</MinClientVersion>
@@ -11,7 +11,7 @@
   <BackgroundColor>RGBA(0,176,240,1)</BackgroundColor>
   <DisplayName>Page - Validate &amp; Fund</DisplayName>
   <Description>Enables Funding data entry for Requirements and associated Prioritizations within the ARNG Checkbook.</Description>
-  <CommitMessage xsi:nil="true"></CommitMessage>
+  <CommitMessage></CommitMessage>
   <Publisher></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
   <ConnectionReferences>{}</ConnectionReferences>
@@ -24,7 +24,7 @@
   <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
-  <CdsDependencies>{"cdsdependencies":[{"logicalname":"book_prioritization","componenttype":1},{"logicalname":"book_state","componenttype":1},{"logicalname":"book_fundcenter","componenttype":1},{"logicalname":"book_requirementfunding","componenttype":1}]}</CdsDependencies>
+  <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_prioritization"},{"componenttype":1,"logicalname":"book_state"},{"componenttype":1,"logicalname":"book_fundcenter"},{"componenttype":1,"logicalname":"book_requirementfunding"}]}</CdsDependencies>
   <IsCustomizable>1</IsCustomizable>
   <BackgroundImageUri>/CanvasApps/book_pagevalidatefund_d0f43_BackgroundImageUri</BackgroundImageUri>
   <DocumentUri>/CanvasApps/book_pagevalidatefund_d0f43_DocumentUri.msapp</DocumentUri>

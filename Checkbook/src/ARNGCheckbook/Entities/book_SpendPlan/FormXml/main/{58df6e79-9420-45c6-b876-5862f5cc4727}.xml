@@ -24,7 +24,7 @@
                         <labels>
                           <label description="Prioritization" languagecode="1033" />
                         </labels>
-                        <control id="book_prioritization" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritization" disabled="false" />
+                        <control id="book_prioritization" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritization" disabled="true" />
                       </cell>
                       <cell locklevel="0" id="{e8322114-a782-4b64-977b-d22b85b47575}" colspan="1" rowspan="1">
                         <labels>
@@ -43,7 +43,7 @@
                         <labels>
                           <label description="Requirement Funding" languagecode="1033" />
                         </labels>
-                        <control id="book_requirementfunding" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_requirementfunding" disabled="false" />
+                        <control id="book_requirementfunding" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_requirementfunding" disabled="true" />
                       </cell>
                       <cell id="{946a100d-8eb1-4a79-9f68-a74bb151ebc1}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -57,7 +57,7 @@
                         <labels>
                           <label description="Unfunded Request" languagecode="1033" />
                         </labels>
-                        <control id="book_unfundedrequest" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_unfundedrequest" disabled="false" />
+                        <control id="book_unfundedrequest" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_unfundedrequest" disabled="true" />
                       </cell>
                       <cell locklevel="0" id="{057a4056-f6a8-4096-8d6d-0dbb0d6ff77b}">
                         <labels>
@@ -70,7 +70,7 @@
                         <labels>
                           <label description="Unfunded Request (Parent)" languagecode="1033" />
                         </labels>
-                        <control id="book_unfundedrequestparent" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_unfundedrequestparent" disabled="false" />
+                        <control id="book_unfundedrequestparent" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_unfundedrequestparent" disabled="true" />
                       </cell>
                       <cell locklevel="0" id="{d15d00b6-940b-45b4-a38f-8b29d0266e56}">
                         <labels>
@@ -86,103 +86,100 @@
                   </labels>
                   <rows>
                     <row>
-                      <cell id="{a823fe8a-f697-45c8-99a3-d57ca323b227}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{027698bc-fad7-45d0-894d-8df569aea30d}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - October" languagecode="1033" />
+                          <label description="October" languagecode="1033" />
                         </labels>
-                        <control id="book_october" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_october" disabled="false" />
+                        <control id="book_newoctober" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newoctober" disabled="true" />
                       </cell>
-                      <cell id="{0f518cc9-2d0e-440a-be71-79328c3d64e1}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{42d23aa1-c543-49d8-b265-4cf63e37b4a0}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - November" languagecode="1033" />
+                          <label description="November" languagecode="1033" />
                         </labels>
-                        <control id="book_november" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_november" disabled="false" />
+                        <control id="book_newnovember" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newnovember" disabled="true" />
                       </cell>
-                      <cell id="{ddf9cbb4-969a-449c-8a27-1097c44549b8}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{fb8b3c38-977b-4c97-91bb-10d7cfde84a6}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - December" languagecode="1033" />
+                          <label description="December" languagecode="1033" />
                         </labels>
-                        <control id="book_december" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_december" disabled="false" />
-                      </cell>
-                    </row>
-                    <row>
-                      <cell id="{d92294b9-584e-445f-8c44-3ca39bd5ad48}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Deprecated - January" languagecode="1033" />
-                        </labels>
-                        <control id="book_january" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_january" disabled="false" />
-                      </cell>
-                      <cell id="{18db5ec1-79fc-4227-b1b9-caa634629878}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Deprecated - February" languagecode="1033" />
-                        </labels>
-                        <control id="book_february" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_february" disabled="false" />
-                      </cell>
-                      <cell id="{786fad10-a3e0-4b80-9e19-819cf1a83602}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Deprecated - March" languagecode="1033" />
-                        </labels>
-                        <control id="book_march" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_march" disabled="false" />
+                        <control id="book_newdecember" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newdecember" disabled="true" />
                       </cell>
                     </row>
                     <row>
-                      <cell id="{e570235f-dc61-412a-a55e-9ce4ea055452}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{50732098-f1c9-4d1a-8af0-f6d5fcca2721}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - April" languagecode="1033" />
+                          <label description="January" languagecode="1033" />
                         </labels>
-                        <control id="book_april" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_april" disabled="false" />
+                        <control id="book_newjanuary" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newjanuary" disabled="true" />
                       </cell>
-                      <cell id="{1181e308-152f-4420-8ebe-c935beb262be}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{cd440f9c-aa61-4115-8791-e0c000968e62}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - May" languagecode="1033" />
+                          <label description="February" languagecode="1033" />
                         </labels>
-                        <control id="book_may" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_may" disabled="false" />
+                        <control id="book_newfebruary" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newfebruary" disabled="true" />
                       </cell>
-                      <cell id="{4caea5de-c675-4fad-8c6a-9d4c03a58a6b}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{d3609e5a-e839-4cab-9d4d-c6ff4350a590}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - June" languagecode="1033" />
+                          <label description="March" languagecode="1033" />
                         </labels>
-                        <control id="book_june" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_june" disabled="false" />
-                      </cell>
-                    </row>
-                    <row>
-                      <cell id="{d4a76cdc-1d3f-454f-8e7a-3dbe36a747a3}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Deprecated - July" languagecode="1033" />
-                        </labels>
-                        <control id="book_july" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_july" disabled="false" />
-                      </cell>
-                      <cell id="{a212f444-a78d-42b7-a106-4cd26cdc0fcd}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Deprecated - August" languagecode="1033" />
-                        </labels>
-                        <control id="book_august" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_august" disabled="false" />
-                      </cell>
-                      <cell id="{a3c227ee-1bae-4a9a-bb88-a06c1b11a52c}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Deprecated - September" languagecode="1033" />
-                        </labels>
-                        <control id="book_september" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_september" disabled="false" />
+                        <control id="book_newmarch" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newmarch" disabled="true" />
                       </cell>
                     </row>
                     <row>
-                      <cell id="{10a2703a-7fd2-40c7-abb4-81e5d011b441}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{3521cb75-e873-4672-8821-901e96376771}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Deprecated - Spend Plan Total" languagecode="1033" />
+                          <label description="April" languagecode="1033" />
                         </labels>
-                        <control id="book_spendplantotal" classid="{0D2C745A-E5A8-4C8F-BA63-C6D3BB604660}" datafieldname="book_spendplantotal" disabled="false" />
+                        <control id="book_newapril" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newapril" disabled="true" />
                       </cell>
-                      <cell locklevel="0" id="{7530acaa-d2ad-4dfd-8b15-43b367a06858}">
+                      <cell id="{b692d136-b43f-4e1e-96da-eac9a4f06132}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="May" languagecode="1033" />
                         </labels>
+                        <control id="book_newmay" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newmay" disabled="true" />
                       </cell>
-                      <cell locklevel="0" id="{d87ce324-d565-4bc6-8874-8b90ca1297e8}">
+                      <cell id="{46afbca5-bc7c-42fc-a99c-681d2e3b4d17}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="June" languagecode="1033" />
                         </labels>
+                        <control id="book_newjune" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newjune" disabled="true" />
                       </cell>
                     </row>
+                    <row>
+                      <cell id="{7158cc27-0251-4ac9-a039-1206f90dbad6}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="July" languagecode="1033" />
+                        </labels>
+                        <control id="book_newjuly" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newjuly" disabled="true" />
+                      </cell>
+                      <cell id="{9712a7de-5714-4403-a166-d7905b275297}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="August" languagecode="1033" />
+                        </labels>
+                        <control id="book_newaugust" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newaugust" disabled="true" />
+                      </cell>
+                      <cell id="{b2fba5c9-45d0-466e-bb7f-8040b208c75b}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="September" languagecode="1033" />
+                        </labels>
+                        <control id="book_newseptember" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newseptember" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{87e0225d-c005-4fb6-a719-463272ac64e9}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Spend Plan Total" languagecode="1033" />
+                        </labels>
+                        <control id="book_newspendplantotal" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newspendplantotal" disabled="false" />
+                      </cell>
+                      <cell id="{0288b526-8dcd-4022-85bc-4f792b8a3bb7}" locklevel="0" colspan="2" rowspan="4">
+                        <labels>
+                          <label description="Spend Plan Comments" languagecode="1033" />
+                        </labels>
+                        <control id="book_spendplancomments" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_spendplancomments" disabled="true" />
+                      </cell>
+                    </row>
+                    <row />
                     <row>
                       <cell id="{6a7c5912-0f55-4794-8aa0-75239aaa2ebb}" locklevel="0" colspan="1" rowspan="1" visible="false">
                         <labels>
@@ -190,30 +187,16 @@
                         </labels>
                         <control id="book_newtotaltdp" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newtotaltdp" disabled="false" />
                       </cell>
-                      <cell id="{0288b526-8dcd-4022-85bc-4f792b8a3bb7}" locklevel="0" colspan="2" rowspan="4">
-                        <labels>
-                          <label description="Spend Plan Comments" languagecode="1033" />
-                        </labels>
-                        <control id="book_spendplancomments" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_spendplancomments" disabled="false" />
-                      </cell>
                     </row>
-                    <row />
                     <row>
-                      <cell locklevel="0" id="{61597a68-5702-40aa-8f91-cc092b1ba48c}">
+                      <cell locklevel="0" id="{a5f9c82c-db8e-4b1a-a709-48eb2a974e58}">
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
                       </cell>
                     </row>
                     <row>
-                      <cell id="{528e5edb-987d-6cc0-d257-93d5d3950358}" showlabel="false">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
-                      </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{81fc4a3c-1177-462c-a286-ec2657f17edc}">
+                      <cell locklevel="0" id="{1e53215c-f6b8-477b-880b-221a960666ac}">
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
@@ -224,7 +207,7 @@
                         </labels>
                         <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
                       </cell>
-                      <cell locklevel="0" id="{168b2807-4efd-4b08-b8f1-9d453effe9de}">
+                      <cell locklevel="0" id="{a05c9c13-78da-4ed7-9aeb-75c1ac050e81}">
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
@@ -271,7 +254,7 @@
               <labels>
                 <label description="Owning Business Unit" languagecode="1033" />
               </labels>
-              <control id="header_owningbusinessunit" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="owningbusinessunit" disabled="false" />
+              <control id="header_owningbusinessunit" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="owningbusinessunit" disabled="true" />
             </cell>
             <cell id="{92a718b6-cbb7-480e-9b3f-924deaacbd95}" locklevel="0" colspan="1" rowspan="1">
               <labels>

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_pagespendplanufr_01af9</Name>
-  <AppVersion>2026-05-05T15:11:15Z</AppVersion>
+  <AppVersion>2026-12-01T01:33:41Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26042.14.0</CreatedByClientVersion>
   <MinClientVersion>3.26042.14.0</MinClientVersion>
@@ -11,7 +11,7 @@
   <BackgroundColor>RGBA(0,176,240,1)</BackgroundColor>
   <DisplayName>Page - Spend Plan</DisplayName>
   <Description>Allows entry of Spend Plan data to attach to the respective Record</Description>
-  <CommitMessage xsi:nil="true"></CommitMessage>
+  <CommitMessage></CommitMessage>
   <Publisher></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
   <ConnectionReferences>{}</ConnectionReferences>
@@ -24,7 +24,7 @@
   <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
-  <CdsDependencies>{"cdsdependencies":[{"logicalname":"book_unfundedrequests","componenttype":1},{"logicalname":"book_prioritization","componenttype":1},{"logicalname":"book_spendplan","componenttype":1}]}</CdsDependencies>
+  <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_unfundedrequests"},{"componenttype":1,"logicalname":"book_prioritization"},{"componenttype":1,"logicalname":"book_spendplan"}]}</CdsDependencies>
   <IsCustomizable>1</IsCustomizable>
   <BackgroundImageUri>/CanvasApps/book_pagespendplanufr_01af9_BackgroundImageUri</BackgroundImageUri>
   <DocumentUri>/CanvasApps/book_pagespendplanufr_01af9_DocumentUri.msapp</DocumentUri>

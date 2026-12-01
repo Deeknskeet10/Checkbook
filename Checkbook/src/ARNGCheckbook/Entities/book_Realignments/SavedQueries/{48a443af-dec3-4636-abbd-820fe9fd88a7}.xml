@@ -5,7 +5,7 @@
     <CanBeDeleted>0</CanBeDeleted>
     <isquickfindquery>0</isquickfindquery>
     <isprivate>0</isprivate>
-    <isdefault>1</isdefault>
+    <isdefault>0</isdefault>
     <savedqueryid>{48a443af-dec3-4636-abbd-820fe9fd88a7}</savedqueryid>
     <layoutxml>
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
@@ -20,23 +20,23 @@
     </layoutxml>
     <querytype>0</querytype>
     <fetchxml>
-      <fetch version="1.0" mapping="logical">
+      <fetch version="1.0" mapping="logical" distinct="true">
         <entity name="book_realignments">
           <attribute name="book_realignmentsid" />
+          <attribute name="book_newdebitedloa" />
+          <attribute name="book_newcreditedloa" />
+          <attribute name="book_remarks" />
+          <attribute name="book_newamount" />
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
-          <attribute name="book_newdebitedloa" />
-          <attribute name="book_newcreditedloa" />
           <attribute name="book_fiscalyear" />
-          <attribute name="book_remarks" />
-          <attribute name="book_newamount" />
         </entity>
       </fetch>
     </fetchxml>
     <IntroducedVersion>1.0.0.3</IntroducedVersion>
     <LocalizedNames>
-      <LocalizedName description="Active Realignments" languagecode="1033" />
+      <LocalizedName description="2026 Realignments" languagecode="1033" />
     </LocalizedNames>
   </savedquery>
 </savedqueries>

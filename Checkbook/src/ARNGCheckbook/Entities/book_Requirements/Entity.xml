@@ -1156,6 +1156,46 @@
             <Description description="Yearly recertification of Requirement" languagecode="1033" />
           </Descriptions>
         </attribute>
+        <attribute PhysicalName="book_Reqkey">
+          <Type>nvarchar</Type>
+          <Name>book_reqkey</Name>
+          <LogicalName>book_reqkey</LogicalName>
+          <RequiredLevel>none</RequiredLevel>
+          <DisplayMask>ValidForAdvancedFind|ValidForForm|ValidForGrid</DisplayMask>
+          <ImeMode>auto</ImeMode>
+          <ValidForUpdateApi>1</ValidForUpdateApi>
+          <ValidForReadApi>1</ValidForReadApi>
+          <ValidForCreateApi>1</ValidForCreateApi>
+          <IsCustomField>1</IsCustomField>
+          <IsAuditEnabled>1</IsAuditEnabled>
+          <IsSecured>0</IsSecured>
+          <IntroducedVersion>1.0.0.5</IntroducedVersion>
+          <IsCustomizable>1</IsCustomizable>
+          <IsRenameable>1</IsRenameable>
+          <CanModifySearchSettings>1</CanModifySearchSettings>
+          <CanModifyRequirementLevelSettings>1</CanModifyRequirementLevelSettings>
+          <CanModifyAdditionalSettings>1</CanModifyAdditionalSettings>
+          <SourceType>0</SourceType>
+          <IsGlobalFilterEnabled>0</IsGlobalFilterEnabled>
+          <IsSortableEnabled>0</IsSortableEnabled>
+          <CanModifyGlobalFilterSettings>1</CanModifyGlobalFilterSettings>
+          <CanModifyIsSortableSettings>1</CanModifyIsSortableSettings>
+          <IsDataSourceSecret>0</IsDataSourceSecret>
+          <AutoNumberFormat></AutoNumberFormat>
+          <IsSearchable>0</IsSearchable>
+          <IsFilterable>0</IsFilterable>
+          <IsRetrievable>0</IsRetrievable>
+          <IsLocalizable>0</IsLocalizable>
+          <Format>text</Format>
+          <MaxLength>200</MaxLength>
+          <Length>400</Length>
+          <displaynames>
+            <displayname description="Req key" languagecode="1033" />
+          </displaynames>
+          <Descriptions>
+            <Description description="Production Data Key" languagecode="1033" />
+          </Descriptions>
+        </attribute>
         <attribute PhysicalName="book_RequirementApproved">
           <Type>bit</Type>
           <Name>book_requirementapproved</Name>
@@ -2304,6 +2344,18 @@
         </attribute>
       </attributes>
       <EntityKeys>
+        <EntityKey>
+          <Name>book_ReqKey</Name>
+          <LogicalName>book_reqkey</LogicalName>
+          <IntroducedVersion>1.0.0.5</IntroducedVersion>
+          <IsCustomizable>0</IsCustomizable>
+          <EntityKeyAttributes>
+            <AttributeName>book_reqkey</AttributeName>
+          </EntityKeyAttributes>
+          <displaynames>
+            <displayname description="ReqKey" languagecode="1033" />
+          </displaynames>
+        </EntityKey>
         <EntityKey>
           <Name>book_uniqueReq</Name>
           <LogicalName>book_uniquereq</LogicalName>

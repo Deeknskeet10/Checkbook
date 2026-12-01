@@ -805,6 +805,20 @@
           </Descriptions>
         </attribute>
       </attributes>
+      <EntityKeys>
+        <EntityKey>
+          <Name>book_StateKey</Name>
+          <LogicalName>book_statekey</LogicalName>
+          <IntroducedVersion>1.0.0.3</IntroducedVersion>
+          <IsCustomizable>0</IsCustomizable>
+          <EntityKeyAttributes>
+            <AttributeName>book_name</AttributeName>
+          </EntityKeyAttributes>
+          <displaynames>
+            <displayname description="StateKey" languagecode="1033" />
+          </displaynames>
+        </EntityKey>
+      </EntityKeys>
       <EntitySetName>book_states</EntitySetName>
       <IsDuplicateCheckSupported>1</IsDuplicateCheckSupported>
       <IsBusinessProcessEnabled>0</IsBusinessProcessEnabled>

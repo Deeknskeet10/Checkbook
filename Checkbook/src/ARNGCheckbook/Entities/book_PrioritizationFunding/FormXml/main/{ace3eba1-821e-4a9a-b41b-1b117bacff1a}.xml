@@ -5,22 +5,22 @@
     <IntroducedVersion>1.11.0.62</IntroducedVersion>
     <FormPresentation>1</FormPresentation>
     <FormActivationState>1</FormActivationState>
-    <form>
+    <form headerdensity="HighWithControls">
       <tabs>
         <tab verticallayout="true" id="{51eec9b2-4535-4d6e-b286-4450cd50ce41}" IsUserDefined="1">
           <labels>
             <label description="General" languagecode="1033" />
           </labels>
           <columns>
-            <column width="100%">
+            <column width="50%">
               <sections>
-                <section showlabel="false" showbar="false" IsUserDefined="0" id="{4ae8b825-b13c-4141-8a79-1367200e7c32}">
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{4ae8b825-b13c-4141-8a79-1367200e7c32}">
                   <labels>
                     <label description="General" languagecode="1033" />
                   </labels>
                   <rows>
                     <row>
-                      <cell id="{a768e0ef-b687-45b5-802f-0ee9a347ebf1}">
+                      <cell id="{a768e0ef-b687-45b5-802f-0ee9a347ebf1}" visible="false">
                         <labels>
                           <label description="Name" languagecode="1033" />
                         </labels>
@@ -28,13 +28,121 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{b4513ac3-d96c-48be-9119-766d0868d0a7}">
+                      <cell id="{b4513ac3-d96c-48be-9119-766d0868d0a7}" visible="false">
                         <labels>
                           <label description="Owner" languagecode="1033" />
                         </labels>
                         <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
                       </cell>
                     </row>
+                    <row>
+                      <cell id="{465cc216-8d8a-45d1-8d2a-ab9b6e8a552a}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Prioritization" languagecode="1033" />
+                        </labels>
+                        <control id="book_prioritization" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritization" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{805f5c2c-4372-4478-804f-802740e5aa43}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Requirement Funding" languagecode="1033" />
+                        </labels>
+                        <control id="book_requirementfunding" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_requirementfunding" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c3427d76-7c3f-4d8e-9ed7-b6984b33eec8}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Line of Accounting" languagecode="1033" />
+                        </labels>
+                        <control id="book_lineofaccounting" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_lineofaccounting" disabled="true" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_4" id="aec13b21-c497-4afa-a354-2928d856ad2b" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell id="{9df7f73b-1ce9-4d78-b26e-1e69653fb021}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Centrally Managed" languagecode="1033" />
+                        </labels>
+                        <control id="book_centrallymanaged" classid="{67FAC785-CD58-4F9F-ABB3-4B7DDC6ED5ED}" datafieldname="book_centrallymanaged" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ef8c405d-b268-4335-a1d4-89665af30d8f}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Spend Plan Mode" languagecode="1033" />
+                        </labels>
+                        <control id="book_spendplanmode" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_spendplanmode" disabled="true" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
+                <section name="_section_18" id="508cca52-f497-40a2-8b16-f3ddb3ab70a7" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Funding" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell id="{5853f5e0-5415-4fc7-b0a6-83ac1995ff39}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Validated Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_validatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_validatedamount" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8ed4ac2e-f18c-4527-acd8-8fc7a2e2a39f}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Funded Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_fundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_fundedamount" disabled="true" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_5" id="df9d689e-02e2-46cc-bb69-5bdb7821418e" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="GFEBS Documents" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{c72484fb-3120-43f3-91c4-5d8c5aa5e4ce}" rowspan="4" colspan="1" auto="false" showlabel="false">
+                        <labels>
+                          <label description="New SG control 1791249599468" languagecode="1033" />
+                        </labels>
+                        <control indicationOfSubgrid="true" id="Subgrid_new_1" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+                          <parameters>
+                            <RecordsPerPage>4</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableChartPicker>true</EnableChartPicker>
+                            <ChartGridMode>All</ChartGridMode>
+                            <RelationshipName>book_gfebsobsdoc_PrioritizationFunding_book_prioritizationfunding</RelationshipName>
+                            <TargetEntityType>book_gfebsobsdoc</TargetEntityType>
+                            <ViewId>{6e012f75-e351-4b77-937f-facb8e0791cf}</ViewId>
+                            <ViewIds>{6e012f75-e351-4b77-937f-facb8e0791cf}</ViewIds>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
                   </rows>
                 </section>
               </sections>
@@ -42,6 +150,63 @@
           </columns>
         </tab>
       </tabs>
+      <header id="{ee09dd0f-d19f-4772-a33c-6cb9551b767e}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{c1e27be4-e0b6-4697-a1cb-55eb571a5127}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{5df89801-dc03-4915-bf8b-9b50eda57d54}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{5a09ecfb-842e-46a0-a382-923c56e0f69b}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{cedffa0d-8ae4-4fe9-901c-97c17784c015}" locklevel="0" colspan="1" rowspan="1">
+              <labels>
+                <label description="Owning Business Unit" languagecode="1033" />
+              </labels>
+              <control id="header_owningbusinessunit" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="owningbusinessunit" disabled="true" />
+            </cell>
+            <cell id="{f7b37b15-11c2-4f2e-b2fe-ce71132378dc}" locklevel="0" colspan="1" rowspan="1">
+              <labels>
+                <label description="Status" languagecode="1033" />
+              </labels>
+              <control id="header_statecode" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="statecode" disabled="false" />
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <footer id="{4a15fbb5-7b29-4253-b871-460a17de980d}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{ff73a6ea-8de1-4f13-b791-1142cee98f6a}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{78503821-2caa-4ffa-aa3e-b4167606a009}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{f235f594-6ae1-4a5a-989b-0e2c336df6e4}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </footer>
+      <DisplayConditions Order="0" FallbackForm="true">
+        <Everyone />
+      </DisplayConditions>
     </form>
     <IsCustomizable>1</IsCustomizable>
     <CanBeDeleted>1</CanBeDeleted>

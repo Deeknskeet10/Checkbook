@@ -11,11 +11,12 @@
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
         <row name="result" id="book_fundid">
           <cell name="book_name" width="300" />
+          <cell name="book_fundkey" width="100" />
           <cell name="book_appropriation" width="120" />
           <cell name="book_boc" width="100" />
           <cell name="book_fiscalyear" width="103" />
           <cell name="book_dollartypefundedprogram" width="214" />
-          <cell name="book_fundedprogram" width="134" />
+          <cell name="book_newfundedprogram" width="134" />
         </row>
       </grid>
     </layoutxml>
@@ -32,8 +33,9 @@
           <attribute name="book_appropriation" />
           <attribute name="book_boc" />
           <attribute name="book_fiscalyear" />
-          <attribute name="book_fundedprogram" />
           <attribute name="book_dollartypefundedprogram" />
+          <attribute name="book_newfundedprogram" />
+          <attribute name="book_fundkey" />
         </entity>
       </fetch>
     </fetchxml>

@@ -10,8 +10,9 @@
     <layoutxml>
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
         <row name="result" id="book_gfebsobsdocid">
+          <cell name="book_documenttype" width="130" />
+          <cell name="book_name" width="148" />
           <cell name="book_gfebsobsdocument" width="177" />
-          <cell name="createdon" width="105" />
         </row>
       </grid>
     </layoutxml>
@@ -24,8 +25,8 @@
             <condition attribute="statecode" operator="eq" value="0" />
           </filter>
           <attribute name="book_gfebsobsdocument" />
-          <attribute name="createdon" />
-          <order attribute="createdon" descending="true" />
+          <attribute name="book_name" />
+          <attribute name="book_documenttype" />
         </entity>
       </fetch>
     </fetchxml>

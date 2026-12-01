@@ -8,6 +8,9 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Admin.ToggleFundedAmountLockPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="27363dc2-e732-468f-be43-b6521c49dc88" Name="Checkbook.Plugins.Admin.ToggleFundedAmountLockPlugin">
       <FriendlyName>5b79ebdb-02e4-4aa7-ad38-e73bc2fecee7</FriendlyName>
     </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Admin.ToggleSpendPlanLockPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="c501444c-e4d0-f111-a059-70a8a5af378b" Name="Checkbook.Plugins.Admin.ToggleSpendPlanLockPlugin">
+      <FriendlyName>ToggleSpendPlanLockPlugin</FriendlyName>
+    </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Distributions.GenerateDistributionsPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="ea917e45-df5f-4383-8518-f92de86feb2d" Name="Checkbook.Plugins.Distributions.GenerateDistributionsPlugin">
       <FriendlyName>ba6d68fd-afe8-483a-8395-dd6bececda84</FriendlyName>
     </PluginType>
@@ -16,9 +19,6 @@
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Helpers.RequirementFundingLoaCascade, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b86673e9-d0d6-4de6-ac6e-3aad0b99f52e" Name="Checkbook.Plugins.Helpers.RequirementFundingLoaCascade">
       <FriendlyName>d6a7503e-23ca-4e74-9de3-88cb7a4a9747</FriendlyName>
-    </PluginType>
-    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Items.ItemizedDetailsReconciler, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="bfdd6bc3-4538-47c0-9f45-6151ec1c2611" Name="Checkbook.Plugins.Items.ItemizedDetailsReconciler">
-      <FriendlyName>887a6ee6-03d6-49cc-81ed-b3c17df90dec</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Items.ItemizedDetailsSynchronizer, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="12e117ff-a378-45ce-8da8-ac99878544a1" Name="Checkbook.Plugins.Items.ItemizedDetailsSynchronizer">
       <FriendlyName>7e1b35ac-fd65-4522-90de-09900f45ce9f</FriendlyName>
@@ -44,8 +44,17 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Naming.PrioritizationNameSetter, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="bac81ca8-f4d6-4e9f-9670-4a85c2845d18" Name="Checkbook.Plugins.Naming.PrioritizationNameSetter">
       <FriendlyName>f7f419cf-4845-4106-8cf8-298f781b6f4e</FriendlyName>
     </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Realignments.RealignmentItemDerivedFields, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="45debb6f-7fc1-f111-aaaf-70a8a5af378b" Name="Checkbook.Plugins.Realignments.RealignmentItemDerivedFields">
+      <FriendlyName>RealignmentItemDerivedFields</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Realignments.RealignmentNameSetter, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="2df0e3b5-59c7-4835-95a6-2418b9a42fe5" Name="Checkbook.Plugins.Realignments.RealignmentNameSetter">
+      <FriendlyName>d86b7fb8-0702-4f21-9629-44db435825c2</FriendlyName>
+    </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Realignments.RealignmentProcessor, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="71f0b70d-8500-40c0-92d4-71d2d1aca395" Name="Checkbook.Plugins.Realignments.RealignmentProcessor">
       <FriendlyName>de31531e-2392-4c61-8310-2cf9e930b58b</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Realignments.RealignmentRollup, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="2809ff85-7fc1-f111-aaaf-70a8a5af378b" Name="Checkbook.Plugins.Realignments.RealignmentRollup">
+      <FriendlyName>RealignmentRollup</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Realignments.SetSameFundSagFlagPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="4b527417-5cc4-41b4-b559-81e5e45b0657" Name="Checkbook.Plugins.Realignments.SetSameFundSagFlagPlugin">
       <FriendlyName>f218308a-d6f4-4312-a979-6d0a6104584f</FriendlyName>
@@ -104,11 +113,17 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.StateSwaps.SwapItemDerivedFieldsPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="ed6e5fa0-73cf-4fea-9f5e-702f2450006e" Name="Checkbook.Plugins.StateSwaps.SwapItemDerivedFieldsPlugin">
       <FriendlyName>d6477c1a-b56c-4ffc-907b-e0fda58c50e9</FriendlyName>
     </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.StateSwaps.SwapLineLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b5f3ed3d-89cd-f111-a05a-70a8a5af378b" Name="Checkbook.Plugins.StateSwaps.SwapLineLock">
+      <FriendlyName>SwapLineLock</FriendlyName>
+    </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.StateSwaps.SwapRollupPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="ea79f414-cce9-4e15-bb90-738a16f34157" Name="Checkbook.Plugins.StateSwaps.SwapRollupPlugin">
       <FriendlyName>112fab58-5893-408f-9d74-fa9961d8c032</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.StateSwaps.SwapValidator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b5d57115-aff4-4e85-97f2-ec67df50e243" Name="Checkbook.Plugins.StateSwaps.SwapValidator">
       <FriendlyName>4ed5bb06-47e4-4ff4-a982-38288c9c0a1c</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Tickets.CastVotePlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="e487c938-dcd0-f111-a059-70a8a5af378b" Name="Checkbook.Plugins.Tickets.CastVotePlugin">
+      <FriendlyName>CastVotePlugin</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.TurnIns.TurnInAmountCalculator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="60867abb-04d9-4082-ba3f-7f35352e0ccb" Name="Checkbook.Plugins.TurnIns.TurnInAmountCalculator">
       <FriendlyName>9c67e0a5-1ac1-4d9f-ac9d-f40c04fc2e9f</FriendlyName>
@@ -118,6 +133,15 @@
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.TurnIns.TurnInDeactivator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="ccf97717-3a0d-47fc-827b-9ef705d0788c" Name="Checkbook.Plugins.TurnIns.TurnInDeactivator">
       <FriendlyName>321c2b6c-f39d-44ce-afc3-de20ab605048</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.TurnIns.TurnInItemAmountCalculator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="799c3d6d-d9c8-f111-aaad-70a8a5af378b" Name="Checkbook.Plugins.TurnIns.TurnInItemAmountCalculator">
+      <FriendlyName>TurnInItemAmountCalculator</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.TurnIns.TurnInItemRollup, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="7f9c3d6d-d9c8-f111-aaad-70a8a5af378b" Name="Checkbook.Plugins.TurnIns.TurnInItemRollup">
+      <FriendlyName>TurnInItemRollup</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.TurnIns.TurnInLineLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="2b349b5d-8bc9-f111-aaad-70a8a5af378b" Name="Checkbook.Plugins.TurnIns.TurnInLineLock">
+      <FriendlyName>TurnInLineLock</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.TurnIns.TurnInRequiresBEApprovalRecalc, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="3c4b4d15-2b5a-4c25-bf42-06ad9f7dd87c" Name="Checkbook.Plugins.TurnIns.TurnInRequiresBEApprovalRecalc">
       <FriendlyName>4ada325a-ffa7-47db-ade8-64f70e1aa489</FriendlyName>
@@ -131,11 +155,20 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.FundingEventValidator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b13cbb27-ff4e-46ae-969b-e3bbff49c771" Name="Checkbook.Plugins.Validation.FundingEventValidator">
       <FriendlyName>07dfba4d-a81d-4323-b2ab-c31ca8231e8b</FriendlyName>
     </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.FundingRequiresRequirementFundingGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="ed96db7b-97c1-f111-aaaf-70a8a5af378b" Name="Checkbook.Plugins.Validation.FundingRequiresRequirementFundingGuard">
+      <FriendlyName>FundingRequiresRequirementFundingGuard</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.ItemizedDetailFundedAmountLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="8c19da0f-b1c1-f111-aaaf-70a8a5af378b" Name="Checkbook.Plugins.Validation.ItemizedDetailFundedAmountLock">
+      <FriendlyName>ItemizedDetailFundedAmountLock</FriendlyName>
+    </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.PrioritizationFundedAmountLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="7ddfb64c-028c-48c1-91eb-86e0a6504d82" Name="Checkbook.Plugins.Validation.PrioritizationFundedAmountLock">
       <FriendlyName>7d6fe8aa-8bac-4aff-91b2-8249b9aa8412</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.PrioritizationFundingApprovalGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="e722e6c2-0d32-4ec5-8077-7d3ceb99df46" Name="Checkbook.Plugins.Validation.PrioritizationFundingApprovalGuard">
       <FriendlyName>e9c6cefc-792b-4b2a-a631-913e63ea6bd0</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.PrioritizationFundingFundedAmountLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="cda1a82d-53fa-42c7-bbbc-bb5f2f9a0ac7" Name="Checkbook.Plugins.Validation.PrioritizationFundingFundedAmountLock">
+      <FriendlyName>PrioritizationFundingFundedAmountLock</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.PrioritizationFundingGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b00b10c3-60e8-45e8-99d3-07683b91e927" Name="Checkbook.Plugins.Validation.PrioritizationFundingGuard">
       <FriendlyName>bc3c7b5e-839d-4968-ab32-8e33537cb16d</FriendlyName>
@@ -152,20 +185,26 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.RequirementBreakoutConsistencyGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="8738e445-dea0-44d3-a4a3-67e092a4678c" Name="Checkbook.Plugins.Validation.RequirementBreakoutConsistencyGuard">
       <FriendlyName>f24ad9c5-7f8b-46bf-a8f1-d36489303732</FriendlyName>
     </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.RequirementDetailFundingFundedAmountLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b8a472fe-c2b6-4924-981b-37e51ea20a0d" Name="Checkbook.Plugins.Validation.RequirementDetailFundingFundedAmountLock">
+      <FriendlyName>RequirementDetailFundingFundedAmountLock</FriendlyName>
+    </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.RequirementDetailFundingGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="19c525b1-12a5-4d1e-ae5f-c1b54e481826" Name="Checkbook.Plugins.Validation.RequirementDetailFundingGuard">
       <FriendlyName>a1f31a34-9dbc-4fcf-b378-32748c93f455</FriendlyName>
     </PluginType>
-    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.RequirementFundingFundedAmountLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="fa69eb44-d6c7-41d2-871a-db7e5ce5cc7a" Name="Checkbook.Plugins.Validation.RequirementFundingFundedAmountLock">
-      <FriendlyName>e32f68af-a1ee-4ab1-8862-7ce2b4239a52</FriendlyName>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.RequirementFundingFundedAmountLock, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="c3b909fb-6cad-433f-9465-487ecb6b36e0" Name="Checkbook.Plugins.Validation.RequirementFundingFundedAmountLock">
+      <FriendlyName>RequirementFundingFundedAmountLock</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.RequirementFundingTDPValidator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="879601d7-38a3-4fcc-9e14-95d5c663c716" Name="Checkbook.Plugins.Validation.RequirementFundingTDPValidator">
       <FriendlyName>7e121e8c-6e01-4ff5-ad32-19c54aef273c</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.SpendPlanEditLockGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="2e02444c-e4d0-f111-a059-70a8a5af378b" Name="Checkbook.Plugins.Validation.SpendPlanEditLockGuard">
+      <FriendlyName>SpendPlanEditLockGuard</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.SpendPlanImmutabilityGuard, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="55741780-df8f-4500-94bf-b147de00ccbd" Name="Checkbook.Plugins.Validation.SpendPlanImmutabilityGuard">
       <FriendlyName>1123e27b-8a7e-4f37-8d6d-e2f066df989d</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Validation.SpendPlanValidator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="f9a73f32-8e2c-41ae-9586-7e3968bf19d6" Name="Checkbook.Plugins.Validation.SpendPlanValidator">
-      <FriendlyName>dd79c29c-b82f-45ec-9b81-ee3962d108ca</FriendlyName>
+      <FriendlyName>SpendPlanValidator</FriendlyName>
     </PluginType>
   </PluginTypes>
 </PluginAssembly>

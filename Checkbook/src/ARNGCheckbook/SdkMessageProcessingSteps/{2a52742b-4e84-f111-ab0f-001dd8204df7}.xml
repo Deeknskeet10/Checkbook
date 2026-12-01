@@ -6,7 +6,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Prevent users from Deactivating</Description>
   <FilteringAttributes></FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>0</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

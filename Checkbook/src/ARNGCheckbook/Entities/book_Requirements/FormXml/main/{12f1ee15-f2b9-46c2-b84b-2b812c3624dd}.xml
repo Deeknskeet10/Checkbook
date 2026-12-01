@@ -56,7 +56,13 @@
                         <labels>
                           <label description="Priority BIN" languagecode="1033" />
                         </labels>
-                        <control id="book_prioritybin" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritybin" disabled="false" />
+                        <control id="book_prioritybin" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_prioritybin" disabled="false">
+                          <parameters>
+                            <DefaultViewId>{19AA304F-147B-4B94-B24E-CA63961D9476}</DefaultViewId>
+                            <AvailableViewIds>{F6BAEB9D-D221-4226-AF0A-3093ECABD562},{0773956F-40B7-4F40-8F29-E9F3FFC85F86},{19AA304F-147B-4B94-B24E-CA63961D9476},{AC0A2882-9924-F111-8341-001DD8204135}</AvailableViewIds>
+                            <DisableViewPicker>true</DisableViewPicker>
+                          </parameters>
+                        </control>
                       </cell>
                     </row>
                     <row>
@@ -451,58 +457,9 @@
             </column>
           </columns>
         </tab>
-        <tab name="tab_3" id="5184de8c-90dc-4439-97e0-66d2ffb3b562" IsUserDefined="0" locklevel="0" showlabel="true">
-          <labels>
-            <label description="Policies &amp; Regulations" languagecode="1033" />
-          </labels>
-          <columns>
-            <column width="100%">
-              <sections>
-                <section name="tab_3_section_1" id="1cfbafa2-1c43-4dd0-9ae4-37ff0aaefa6e" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
-                  <labels>
-                    <label description="New Section" languagecode="1033" />
-                  </labels>
-                  <rows>
-                    <row>
-                      <cell id="{bdfbbaf0-3d7a-44ab-a52d-86f8f3c225d2}" showlabel="false">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
-                      </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{85b200df-d8d2-4525-8a51-7a35e19036cb}" rowspan="4" colspan="1" auto="false">
-                        <labels>
-                          <label description="Documents" languagecode="1033" />
-                        </labels>
-                        <control indicationOfSubgrid="true" id="Subgrid_new_2" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
-                          <parameters>
-                            <RecordsPerPage>4</RecordsPerPage>
-                            <AutoExpand>Fixed</AutoExpand>
-                            <EnableQuickFind>false</EnableQuickFind>
-                            <EnableViewPicker>false</EnableViewPicker>
-                            <EnableChartPicker>true</EnableChartPicker>
-                            <ChartGridMode>All</ChartGridMode>
-                            <RelationshipName>book_requirements_SharePointDocuments</RelationshipName>
-                            <TargetEntityType>sharepointdocument</TargetEntityType>
-                            <ViewId>{A5B008AC-07D9-4554-8509-2C05767BFF51}</ViewId>
-                            <ViewIds>{A5B008AC-07D9-4554-8509-2C05767BFF51}</ViewIds>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row />
-                    <row />
-                    <row />
-                  </rows>
-                </section>
-              </sections>
-            </column>
-          </columns>
-        </tab>
         <tab name="tab_admin" id="eb4442f5-2950-488e-b388-ddb232c4312c" IsUserDefined="0" locklevel="0" showlabel="true">
           <labels>
-            <label description="Administration" languagecode="1033" />
+            <label description="Admin &amp; POC" languagecode="1033" />
           </labels>
           <columns>
             <column width="100%">
@@ -553,6 +510,87 @@
                         </labels>
                       </cell>
                     </row>
+                  </rows>
+                </section>
+                <section name="tab_admin_section_3" id="07584e8f-7581-4ca3-b73d-35311c69ce64" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Point of Contacts" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{91921947-cc3a-4fa9-a815-d1c1d9843bd3}" rowspan="4" colspan="1" auto="false" showlabel="false">
+                        <labels>
+                          <label description="New SG control 1791816171879" languagecode="1033" />
+                        </labels>
+                        <control indicationOfSubgrid="true" id="Subgrid_new_8" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+                          <parameters>
+                            <RecordsPerPage>4</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableChartPicker>true</EnableChartPicker>
+                            <ChartGridMode>All</ChartGridMode>
+                            <RelationshipName>book_pointofcontact_Requirement_book_requirements</RelationshipName>
+                            <TargetEntityType>book_pointofcontact</TargetEntityType>
+                            <ViewId>{64848649-C3C4-403E-B11A-96FF9FB81705}</ViewId>
+                            <ViewIds>{64848649-C3C4-403E-B11A-96FF9FB81705}</ViewIds>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="tab_3" id="5184de8c-90dc-4439-97e0-66d2ffb3b562" IsUserDefined="0" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Policies &amp; Regulations" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="tab_3_section_1" id="1cfbafa2-1c43-4dd0-9ae4-37ff0aaefa6e" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{bdfbbaf0-3d7a-44ab-a52d-86f8f3c225d2}" showlabel="false">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{85b200df-d8d2-4525-8a51-7a35e19036cb}" rowspan="4" colspan="1" auto="false">
+                        <labels>
+                          <label description="Documents" languagecode="1033" />
+                        </labels>
+                        <control indicationOfSubgrid="true" id="Subgrid_new_2" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+                          <parameters>
+                            <RecordsPerPage>4</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableChartPicker>true</EnableChartPicker>
+                            <ChartGridMode>All</ChartGridMode>
+                            <RelationshipName>book_requirements_SharePointDocuments</RelationshipName>
+                            <TargetEntityType>sharepointdocument</TargetEntityType>
+                            <ViewId>{A5B008AC-07D9-4554-8509-2C05767BFF51}</ViewId>
+                            <ViewIds>{A5B008AC-07D9-4554-8509-2C05767BFF51}</ViewIds>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
                   </rows>
                 </section>
               </sections>

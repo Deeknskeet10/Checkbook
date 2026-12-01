@@ -6,8 +6,7 @@
   <PrimaryEntity>book_requirementfunding</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Creation of Requirement Funding</Description>
-  <FilteringAttributes>traversedpath,book_ape,createdby,createdonbehalfby,createdon,transactioncurrencyid,exchangerate,book_newfiscalyear,book_newfundedamount,book_fundingvalidated,importsequencenumber,book_lineofaccounting,book_lockfunding,book_mdep,modifiedby,modifiedonbehalfby,modifiedon,book_name,book_orderloa,ownerid,owningbusinessunit,owningteam,owninguser,book_prioritizationinstructions,book_priority,overriddencreatedon,book_requestedamount,book_requestedamount_date,book_requestedamount_state,book_requirement,book_requirementfundingid,book_reviewstatus,book_rvbnumber,book_spendplangenerated,statecode,statuscode,book_newtdp,timezoneruleversionnumber,book_ufrgenerated,book_newunfundedamount,utcconversiontimezonecode,book_newvalidatedamount,book_wbsnumber,book_newwithholding,book_withholdingreason</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <FilteringAttributes></FilteringAttributes>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

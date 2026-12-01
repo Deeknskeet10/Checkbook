@@ -1,2 +1,7 @@
+book_creditedprioritizationpg: =book_CreditedPrioritization.book_FundCenter.book_name
+book_creditedrequirementpg: =book_newCreditedRequirement.book_LineofAccounting.book_Fund.book_name
+book_debitedprioritizationpg: =book_DebitedPrioritization.book_FundCenter.book_name
+book_debitedrequirementpg: =book_newDebitedRequirement.book_LineofAccounting.book_Fund.book_name
+book_fiscalversion: =If(book_fiscalyear = [@global_goal_fiscalyear].'2026', "FY2026", If(book_newfiscalyear = [@global_goal_fiscalyear].'2027' And IsBlank(book_fiscalyear), "FY2027", Blank()))
 book_fiscalyear: =If(!IsBlank(book_newDebitedRequirement), book_newDebitedRequirement.book_newfiscalyear, book_newCreditedRequirement.book_newfiscalyear)
 book_realignmenttype: =If(IsBlank(book_DebitedPrioritization), "Requirement", "Prioritization")

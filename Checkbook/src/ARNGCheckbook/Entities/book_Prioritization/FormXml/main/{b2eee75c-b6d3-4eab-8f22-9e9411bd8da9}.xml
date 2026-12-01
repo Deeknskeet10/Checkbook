@@ -54,19 +54,6 @@
                       </cell>
                     </row>
                     <row>
-                      <cell locklevel="0" id="{d26e30ec-84db-4ea7-92d3-41df327e757f}" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="New QV control 1782138356287" languagecode="1033" />
-                        </labels>
-                        <control id="QuickviewControl1782138356287" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="book_requirement">
-                          <parameters>
-                            <DisplayAsCustomer360Tile>false</DisplayAsCustomer360Tile>
-                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_requirements"&gt;37250519-aead-4fc1-ae67-35a0af35e4d5&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row>
                       <cell id="{5021352e-2579-4394-8fea-910a3fc8c6c2}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
                           <label description="Requirement" languagecode="1033" />
@@ -79,52 +66,6 @@
                             <DisableViewPicker>true</DisableViewPicker>
                           </parameters>
                         </control>
-                      </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{6efad674-89e4-4bc3-8fe9-c931a755d554}" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="New QV control 1764715231553" languagecode="1033" />
-                        </labels>
-                        <control id="QuickviewControl1764715231553" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="book_requirementfunding">
-                          <parameters>
-                            <DisplayAsCustomer360Tile>false</DisplayAsCustomer360Tile>
-                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_requirementfunding"&gt;a008a03e-c1cf-f011-bbd3-001dd8059413&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
-                          </parameters>
-                        </control>
-                      </cell>
-                      <cell locklevel="0" id="{181e5fe0-35cd-49d6-ac34-2d726c24eb54}" rowspan="4" colspan="1" auto="true" showlabel="true">
-                        <labels>
-                          <label description="GFEBS OBS Documents" languagecode="1033" />
-                        </labels>
-                        <control indicationOfSubgrid="true" id="Subgrid_new_1" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
-                          <parameters>
-                            <RecordsPerPage>4</RecordsPerPage>
-                            <AutoExpand>Auto</AutoExpand>
-                            <EnableQuickFind>false</EnableQuickFind>
-                            <EnableViewPicker>false</EnableViewPicker>
-                            <EnableChartPicker>true</EnableChartPicker>
-                            <ChartGridMode>All</ChartGridMode>
-                            <RelationshipName>book_gfebsobsdoc_Prioritization_book_prioritization</RelationshipName>
-                            <TargetEntityType>book_gfebsobsdoc</TargetEntityType>
-                            <ViewId>{6E012F75-E351-4B77-937F-FACB8E0791CF}</ViewId>
-                            <ViewIds>{6E012F75-E351-4B77-937F-FACB8E0791CF}</ViewIds>
-                          </parameters>
-                        </control>
-                      </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{8a46a0bc-823d-488e-90c9-b0d121c8780d}">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
-                      </cell>
-                    </row>
-                    <row>
-                      <cell locklevel="0" id="{e6720d80-ec14-4397-a735-4512453841a0}">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
                       </cell>
                     </row>
                     <row>
@@ -190,10 +131,46 @@
                         </labels>
                         <control id="book_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="book_name" />
                       </cell>
-                      <cell locklevel="0" id="{18184d05-2788-4450-b3c6-df42746aa91c}">
+                      <cell id="{b8b1923a-9104-4a4f-ba38-d5af94d985da}" userspacer="true" showlabel="false" colspan="1" rowspan="1">
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{6ccf392a-89bc-46ba-acf2-bfaa3c6784ef}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{d26e30ec-84db-4ea7-92d3-41df327e757f}" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="New QV control 1782138356287" languagecode="1033" />
+                        </labels>
+                        <control id="QuickviewControl1782138356287" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="book_requirement">
+                          <parameters>
+                            <DisplayAsCustomer360Tile>false</DisplayAsCustomer360Tile>
+                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_requirements"&gt;37250519-aead-4fc1-ae67-35a0af35e4d5&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{0782a8ef-5c67-4bb6-97c2-e93952ecef78}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{6efad674-89e4-4bc3-8fe9-c931a755d554}" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="New QV control 1764715231553" languagecode="1033" />
+                        </labels>
+                        <control id="QuickviewControl1764715231553" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="book_requirementfunding">
+                          <parameters>
+                            <DisplayAsCustomer360Tile>false</DisplayAsCustomer360Tile>
+                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_requirementfunding"&gt;a008a03e-c1cf-f011-bbd3-001dd8059413&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
+                          </parameters>
+                        </control>
                       </cell>
                     </row>
                   </rows>
@@ -290,7 +267,7 @@
                     </row>
                   </rows>
                 </section>
-                <section name="tab_general_section_6" id="90ca9e9f-413a-49b0-b627-15922f5afb4a" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                <section name="tab_general_section_6" id="90ca9e9f-413a-49b0-b627-15922f5afb4a" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115" visible="false">
                   <labels>
                     <label description="GFEBS Data - To Be Deprecated" languagecode="1033" />
                   </labels>
@@ -380,12 +357,44 @@
         </tab>
         <tab name="tab_admin" id="719b7c15-23a7-4132-bf98-59fe836204d0" IsUserDefined="0" locklevel="0" showlabel="true">
           <labels>
-            <label description="Administration" languagecode="1033" />
+            <label description="Admin &amp; POCs" languagecode="1033" />
           </labels>
           <columns>
             <column width="100%">
               <sections>
-                <section name="tab_admin_sec_admin" id="90b593e0-f8c5-496b-af87-ba168f7d7d47" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                <section name="tab_admin_section_3" id="f3c22112-bce6-41db-94a5-b6e27e782be8" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Point of Contacts" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{f73828ca-1d20-4a08-a232-d3a9adde1da9}" rowspan="4" colspan="1" auto="false" showlabel="false">
+                        <labels>
+                          <label description="New SG control 1791817059179" languagecode="1033" />
+                        </labels>
+                        <control indicationOfSubgrid="true" id="Subgrid_new_1" classid="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
+                          <parameters>
+                            <RecordsPerPage>4</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableChartPicker>true</EnableChartPicker>
+                            <ChartGridMode>All</ChartGridMode>
+                            <RelationshipName>book_pointofcontact_Prioritization_book_prioritization</RelationshipName>
+                            <TargetEntityType>book_pointofcontact</TargetEntityType>
+                            <ViewId>{64848649-C3C4-403E-B11A-96FF9FB81705}</ViewId>
+                            <ViewIds>{64848649-C3C4-403E-B11A-96FF9FB81705}</ViewIds>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="tab_admin_sec_admin" id="90b593e0-f8c5-496b-af87-ba168f7d7d47" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
                   <labels>
                     <label description="Administration" languagecode="1033" />
                   </labels>

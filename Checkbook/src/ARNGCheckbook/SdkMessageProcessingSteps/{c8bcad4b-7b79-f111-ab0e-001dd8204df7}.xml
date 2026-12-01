@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Rank 10 — runs before SwapValidator (rank 20). Requires PreImage</Description>
   <FilteringAttributes>book_denied,book_stateaapproved,book_statebapproved</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>10</Rank>

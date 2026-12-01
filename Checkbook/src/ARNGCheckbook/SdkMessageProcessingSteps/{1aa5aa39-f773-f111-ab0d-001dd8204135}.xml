@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Update of Prioritization Name</Description>
   <FilteringAttributes>book_newfiscalyear,book_fundcenter,book_statepriority,book_requirement,book_requirementfunding,book_state</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

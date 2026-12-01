@@ -6,8 +6,7 @@
   <PrimaryEntity>book_prioritization</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Create of Prirotiation</Description>
-  <FilteringAttributes>book_newfundedamounttdp,book_validatedamount</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <FilteringAttributes></FilteringAttributes>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

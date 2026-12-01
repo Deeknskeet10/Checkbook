@@ -56,7 +56,7 @@
                     <row>
                       <cell id="{9121bc70-6b97-4aef-b31c-1658d34ba178}" showlabel="true" locklevel="0">
                         <labels>
-                          <label description="Name" languagecode="1033" />
+                          <label description="Document Number" languagecode="1033" />
                         </labels>
                         <control id="book_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="book_name" disabled="false" />
                       </cell>

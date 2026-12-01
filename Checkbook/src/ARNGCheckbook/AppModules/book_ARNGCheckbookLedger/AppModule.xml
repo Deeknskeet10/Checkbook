@@ -20,6 +20,8 @@
     <AppModuleComponent type="1" schemaName="book_stateswap" />
     <AppModuleComponent type="1" schemaName="book_turnin" />
     <AppModuleComponent type="1" schemaName="book_turninitems" />
+    <AppModuleComponent type="26" id="{14fe19eb-c02d-4cda-8ec9-0c5fed054896}" />
+    <AppModuleComponent type="26" id="{a4bdc924-cd19-41c0-99a3-77e9463dcb54}" />
     <AppModuleComponent type="60" id="{af33228b-9095-f011-b4cc-001dd8059413}" />
     <AppModuleComponent type="60" id="{f60e2f4a-73e9-4583-9449-a4d3fe04fa68}" />
     <AppModuleComponent type="62" schemaName="book_ARNGCheckbookLedger" />

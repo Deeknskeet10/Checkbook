@@ -185,6 +185,21 @@
                     <row />
                   </rows>
                 </section>
+                <section name="swap_builder_section" id="5c2b8e10-6a1d-4f3e-9b72-3e4d1a7c9f01" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Swap Legs" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{5c2b8e10-6a1d-4f3e-9b72-3e4d1a7c9f02}" locklevel="0" colspan="1" rowspan="1" showlabel="false">
+                        <labels>
+                          <label description="Swap Legs" languagecode="1033" />
+                        </labels>
+                        <control id="book_totalsentbya_builder" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_totalsentbya" disabled="false" uniqueid="{5c2b8e10-6a1d-4f3e-9b72-3e4d1a7c9f03}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
                 <section name="null_section_4" id="d6ad3f9a-b3b9-4b36-bca8-0df2f45327f3" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
                   <labels>
                     <label description="State Approvals" languagecode="1033" />
@@ -318,10 +333,35 @@
           </row>
         </rows>
       </footer>
+      <formLibraries>
+        <Library name="book_StateSwaps" libraryUniqueId="{5c2b8e10-6a1d-4f3e-9b72-3e4d1a7c9f04}" />
+      </formLibraries>
       <DisplayConditions Order="0" FallbackForm="true">
         <Everyone />
       </DisplayConditions>
       <controlDescriptions>
+        <controlDescription forControl="{5c2b8e10-6a1d-4f3e-9b72-3e4d1a7c9f03}">
+          <customControl id="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}">
+            <parameters>
+              <datafieldname>book_totalsentbya</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.SwapBuilder">
+            <parameters>
+              <amount type="Decimal">book_totalsentbya</amount>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.SwapBuilder">
+            <parameters>
+              <amount type="Decimal">book_totalsentbya</amount>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.SwapBuilder">
+            <parameters>
+              <amount type="Decimal">book_totalsentbya</amount>
+            </parameters>
+          </customControl>
+        </controlDescription>
         <controlDescription forControl="{db6d6c7b-5763-485f-ad59-fa34d5d78eb0}">
           <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
             <parameters>
@@ -345,6 +385,13 @@
           </customControl>
         </controlDescription>
       </controlDescriptions>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Book.StateSwap.onLoad" libraryName="book_StateSwaps" handlerUniqueId="{5c2b8e10-6a1d-4f3e-9b72-3e4d1a7c9f05}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
     </form>
     <IsCustomizable>1</IsCustomizable>
     <CanBeDeleted>1</CanBeDeleted>

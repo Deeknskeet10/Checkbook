@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{c0c3ed7c-5bcd-f111-a05c-001dd8204135}" Name="Requirement Funding - Show Withhold Justification" Description="When &quot;Other&quot; is selected on Withhold Reason, allow for commentary section" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <XamlFileName>/Workflows/RequirementFunding-ShowWithholdJustification-C0C3ED7C-5BCD-F111-A05C-001DD8204135.xaml</XamlFileName>
+  <Type>1</Type>
+  <Subprocess>0</Subprocess>
+  <Category>2</Category>
+  <Mode>1</Mode>
+  <Scope>4</Scope>
+  <OnDemand>0</OnDemand>
+  <TriggerOnCreate>0</TriggerOnCreate>
+  <TriggerOnDelete>0</TriggerOnDelete>
+  <AsyncAutodelete>0</AsyncAutodelete>
+  <SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure>
+  <StateCode>0</StateCode>
+  <StatusCode>1</StatusCode>
+  <RunAs>1</RunAs>
+  <IsTransacted>1</IsTransacted>
+  <IntroducedVersion>1.11.0.127</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <BusinessProcessType>0</BusinessProcessType>
+  <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
+  <ProcessTriggerScope>2</ProcessTriggerScope>
+  <ModernFlowType>0</ModernFlowType>
+  <PrimaryEntity>book_RequirementFunding</PrimaryEntity>
+  <LocalizedNames>
+    <LocalizedName languagecode="1033" description="Requirement Funding - Show Withhold Justification" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description languagecode="1033" description="When &quot;Other&quot; is selected on Withhold Reason, allow for commentary section" />
+  </Descriptions>
+</Workflow>

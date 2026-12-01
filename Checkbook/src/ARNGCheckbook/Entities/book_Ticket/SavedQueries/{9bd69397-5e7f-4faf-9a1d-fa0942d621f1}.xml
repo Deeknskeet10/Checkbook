@@ -5,7 +5,7 @@
     <CanBeDeleted>0</CanBeDeleted>
     <isquickfindquery>0</isquickfindquery>
     <isprivate>0</isprivate>
-    <isdefault>1</isdefault>
+    <isdefault>0</isdefault>
     <savedqueryid>{9bd69397-5e7f-4faf-9a1d-fa0942d621f1}</savedqueryid>
     <layoutxml>
       <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">

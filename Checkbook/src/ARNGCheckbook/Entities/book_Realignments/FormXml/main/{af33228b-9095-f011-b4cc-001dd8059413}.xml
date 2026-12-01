@@ -14,42 +14,69 @@
           <columns>
             <column width="100%">
               <sections>
-                <section name="funding_details" id="8e32b106-2a18-4248-8bec-3358e8fdfa37" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                <section name="approval_section" id="5d0c1a52-7e0b-4f0e-9a57-1c7c5a3f9b01" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
                   <labels>
-                    <label description="Funding Details" languagecode="1033" />
+                    <label description="Approval" languagecode="1033" />
                   </labels>
                   <rows>
-                    <row />
                     <row>
-                      <cell locklevel="0" id="{97e7056b-af79-4552-9e3b-326c3772ae64}">
+                      <cell id="{5d0c1a52-7e0b-4f0e-9a57-1c7c5a3f9b02}" locklevel="0" colspan="1" rowspan="1" showlabel="false">
                         <labels>
-                          <label description="" languagecode="1033" />
+                          <label description="Approval" languagecode="1033" />
                         </labels>
-                      </cell>
-                      <cell id="{8ff23e87-1b76-4b19-b747-4e4170c7a09c}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Amount" languagecode="1033" />
-                        </labels>
-                        <control id="book_newamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_newamount" disabled="false" />
-                      </cell>
-                    </row>
-                    <row>
-                      <cell id="{56266964-ba27-47bf-a2d5-7c15194fe616}" locklevel="0" colspan="1" rowspan="1">
-                        <labels>
-                          <label description="Fund" languagecode="1033" />
-                        </labels>
-                        <control id="book_fund" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_fund" disabled="false">
-                          <parameters>
-                            <DefaultViewId>{92F3FDD7-A740-F111-88B4-001DD8204135}</DefaultViewId>
-                            <AvailableViewIds>{CC1195DF-8FCB-4CD4-9AED-5CE169707D59},{CF50470F-FB36-401C-823A-1FEC6A82A4B6},{FD800FFE-E2EF-456A-AA1A-78CE7D4C37FA},{92F3FDD7-A740-F111-88B4-001DD8204135}</AvailableViewIds>
-                            <DisableViewPicker>true</DisableViewPicker>
-                          </parameters>
-                        </control>
+                        <control id="book_name1" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_name" disabled="false" uniqueid="{5d0c1a52-7e0b-4f0e-9a57-1c7c5a3f9b03}" />
                       </cell>
                     </row>
                   </rows>
                 </section>
-                <section name="Realignment Details_section_6" id="58867bc5-72f4-4c31-abac-3153c9f8c13e" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                <section name="Realignment Details_section_8" id="1066a6f4-ef72-4f1f-b3d8-2bf83bc715e7" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Fiscal Year" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell id="{c808b795-9e8e-45f6-9ae2-44a6f959c740}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Fiscal Year (new)" languagecode="1033" />
+                        </labels>
+                        <control id="book_newfiscalyear" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_newfiscalyear" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="funding_details" id="8e32b106-2a18-4248-8bec-3358e8fdfa37" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Realignment Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{af4303a3-1fc3-471a-a754-35bdce9d1a95}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row></row>
+                  </rows>
+                </section>
+                <section name="builder_section" id="5d0c1a52-7e0b-4f0e-9a57-1c7c5a3f9b04" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Realignment Items" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{8ff23e87-1b76-4b19-b747-4e4170c7a09c}" locklevel="0" colspan="1" rowspan="1" showlabel="false">
+                        <labels>
+                          <label description="Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_newamount" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_newamount" disabled="false" uniqueid="{ef61a589-50e4-42d8-9539-486a3f240c19}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="Realignment Details_section_6" id="58867bc5-72f4-4c31-abac-3153c9f8c13e" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115" visible="false">
                   <labels>
                     <label description="Line of Accounting" languagecode="1033" />
                   </labels>
@@ -124,7 +151,7 @@
                     </row>
                   </rows>
                 </section>
-                <section showlabel="true" showbar="false" IsUserDefined="0" id="{e6705da4-ffa7-4d36-8017-5f3687623210}" columns="11" labelid="{005dc61e-e956-4305-9dcb-1d2c7b54dde9}" name="Realignment Details_sec_requirement">
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{e6705da4-ffa7-4d36-8017-5f3687623210}" columns="11" labelid="{005dc61e-e956-4305-9dcb-1d2c7b54dde9}" name="Realignment Details_sec_requirement" visible="false">
                   <labels>
                     <label description="Requirement" languagecode="1033" />
                   </labels>
@@ -212,7 +239,7 @@
                     </row>
                   </rows>
                 </section>
-                <section name="prioritization_section" id="b480ab7f-ae73-4a18-9933-46cfe71c2d2a" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                <section name="prioritization_section" id="b480ab7f-ae73-4a18-9933-46cfe71c2d2a" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115" visible="false">
                   <labels>
                     <label description="Prioritization" languagecode="1033" />
                   </labels>
@@ -478,6 +505,12 @@
                 <label description="" languagecode="1033" />
               </labels>
             </cell>
+            <cell id="{00d36e8c-e966-4d30-a56d-e6c3319b17ab}" locklevel="0" colspan="1" rowspan="1">
+              <labels>
+                <label description="Name" languagecode="1033" />
+              </labels>
+              <control id="header_book_name" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="book_name" disabled="false" uniqueid="{4fcbbef1-3d89-4a47-aca0-ba93e51694cb}" />
+            </cell>
             <cell id="{81701a59-9c8d-41ed-bc36-eaf0625aa5de}" locklevel="0" colspan="1" rowspan="1">
               <labels>
                 <label description="Payee Concurrence" languagecode="1033" />
@@ -536,7 +569,52 @@
         <Role Id="{627090ff-40a3-4053-8790-584edc5be201}" />
         <Role Id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
       </DisplayConditions>
-      <controlDescriptions />
+      <controlDescriptions>
+        <controlDescription forControl="{5d0c1a52-7e0b-4f0e-9a57-1c7c5a3f9b03}">
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.RealignmentApprovalProcess">
+            <parameters>
+              <realignmentName type="SingleLine.Text">book_name</realignmentName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.RealignmentApprovalProcess">
+            <parameters>
+              <realignmentName type="SingleLine.Text">book_name</realignmentName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.RealignmentApprovalProcess">
+            <parameters>
+              <realignmentName type="SingleLine.Text">book_name</realignmentName>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{ef61a589-50e4-42d8-9539-486a3f240c19}">
+          <customControl id="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}">
+            <parameters>
+              <datafieldname>book_newamount</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.RealignmentBuilder">
+            <parameters>
+              <amount type="Decimal">book_newamount</amount>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.RealignmentBuilder">
+            <parameters>
+              <amount type="Decimal">book_newamount</amount>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.RealignmentBuilder">
+            <parameters>
+              <amount type="Decimal">book_newamount</amount>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
       <formLibraries>
         <Library name="book_hidePriRealignments" libraryUniqueId="{816ba311-79f6-4aa9-8405-d1a84dc595a3}" />
         <Library name="book_realignmentFormProgression" libraryUniqueId="{33506e29-7ffe-47be-adc0-a50c1214a072}" />

@@ -1,0 +1,514 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "book_sharedcommondataserviceforapps_7f5af"
+        },
+        "runtimeSource": "embedded"
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        }
+      },
+      "triggers": {
+        "Realignments_Updated": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "book_realignments",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "book_creditedprioritization, book_newcreditedrequirement, book_debitedprioritization, book_newdebitedrequirement, book_newfiscalyear",
+              "subscriptionRequest/filterexpression": "book_fiscalversion ne null"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "metadata": {
+            "operationMetadataId": "3f1bf013-71c3-45f4-b7d3-34a6d890d545"
+          }
+        }
+      },
+      "actions": {
+        "InvalidateIfAllNull": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/_book_creditedprioritization_value']",
+                  "@null"
+                ]
+              },
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/_book_newcreditedrequirement_value']",
+                  "@null"
+                ]
+              },
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/_book_debitedprioritization_value']",
+                  "@null"
+                ]
+              },
+              {
+                "equals": [
+                  "@triggerOutputs()?['body/_book_newdebitedrequirement_value']",
+                  "@null"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "NewOrInvalid": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "parameters": {
+                  "entityName": "book_realignmentses",
+                  "recordId": "@triggerOutputs()?['body/book_realignmentsid']",
+                  "item/book_name": "@{triggerOutputs()?['body/book_newfiscalyear']}-(New)-(@{outputs('GetRealignment')?['body/owninguser/fullname']})"
+                },
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "connectionName": "shared_commondataserviceforapps"
+                }
+              },
+              "metadata": {
+                "operationMetadataId": "394fea1e-d728-459c-95a7-56650493a2e8"
+              }
+            },
+            "Terminate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              },
+              "runAfter": {
+                "NewOrInvalid": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "50a29e6d-7118-44c4-b890-f813cf50dbe0"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "IsOPRorState": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cf4559b6-5ce2-4937-ae81-3ca29a1b9ae1"
+          }
+        },
+        "GetRealignment": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "book_realignmentses",
+              "recordId": "@triggerOutputs()?['body/book_realignmentsid']",
+              "$expand": "owninguser($select=fullname)"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {}
+        },
+        "varCreditPrio": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "CreditPrio",
+                "type": "string",
+                "value": "(NA)"
+              }
+            ]
+          },
+          "runAfter": {
+            "varMonth": [
+              "SUCCEEDED"
+            ]
+          }
+        },
+        "varDebitPrio": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "DebitPrio",
+                "type": "string",
+                "value": "(NA)"
+              }
+            ]
+          },
+          "runAfter": {
+            "varCreditPrio": [
+              "Succeeded"
+            ]
+          }
+        },
+        "varDebitRF": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "DebitRF",
+                "type": "string",
+                "value": "(NA)"
+              }
+            ]
+          },
+          "runAfter": {
+            "varDebitPrio": [
+              "Succeeded"
+            ]
+          }
+        },
+        "varCreditRF": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "CreditRF",
+                "type": "string",
+                "value": "(NA)"
+              }
+            ]
+          },
+          "runAfter": {
+            "varDebitRF": [
+              "Succeeded"
+            ]
+          }
+        },
+        "ComposeName": {
+          "type": "Compose",
+          "inputs": "@{variables('FiscalYear')}-@{variables('Mode')}-@{variables('Month')}-Debit@{variables('DebitPrio')}@{variables('DebitRF')}-Credit@{variables('CreditPrio')}@{variables('CreditRF')}",
+          "runAfter": {
+            "Is_This_State": [
+              "Succeeded"
+            ]
+          }
+        },
+        "varFiscalYear": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FiscalYear",
+                "type": "string",
+                "value": "@body('GetRealignment')?['book_newfiscalyear@OData.Community.Display.V1.FormattedValue']"
+              }
+            ]
+          },
+          "runAfter": {
+            "GetRealignment": [
+              "Succeeded"
+            ]
+          }
+        },
+        "FinalUpdate": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "parameters": {
+              "entityName": "book_realignmentses",
+              "recordId": "@triggerOutputs()?['body/book_realignmentsid']",
+              "item/book_name": "@outputs('ComposeName')"
+            },
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "UpdateOnlyRecord",
+              "connectionName": "shared_commondataserviceforapps"
+            }
+          },
+          "runAfter": {
+            "ComposeName": [
+              "Succeeded"
+            ]
+          }
+        },
+        "varMode": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Mode",
+                "type": "string"
+              }
+            ]
+          },
+          "runAfter": {
+            "varCreditRF": [
+              "Succeeded"
+            ]
+          }
+        },
+        "IsOPRorState": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@outputs('GetRealignment')?['body/book_realignmententrymode']",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "ModeState": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "Mode",
+                "value": "(State)"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "ModeOPR": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "Mode",
+                  "value": "(OPR)"
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "varMode": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Is_This_State": {
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@outputs('GetRealignment')?['body/book_realignmententrymode']",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "HasPrioCred": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@and(\r\n  contains(\r\n    outputs('GetRealignment')?['body'],\r\n    'book_debitedrequirementpg'\r\n  ),\r\n  not(empty(trim(coalesce(outputs('GetRealignment')?['body/book_debitedrequirementpg']))))\r\n)",
+                      "@true"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "setCreditPrio": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "DebitPrio",
+                    "value": "-@{outputs('GetRealignment')?['body/book_creditedprioritizationpg']}"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "clearDebitRF": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "HasPrioDeb": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@and(\r\n  contains(\r\n    outputs('GetRealignment')?['body'],\r\n    'book_debitedprioritizationpg'\r\n  ),\r\n  not(empty(trim(coalesce(outputs('GetRealignment')?['body/book_debitedprioritizationpg']))))\r\n)",
+                      "@true"
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "setDebitPrio": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "DebitPrio",
+                    "value": "-@{outputs('GetRealignment')?['body/_book_debitedprioritization_value']}"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "clearDebitRF": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "clearCreditRF": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "CreditRF",
+                "value": "@string('')"
+              }
+            },
+            "clearDebitRF": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "DebitRF",
+                "value": "@string('')"
+              },
+              "runAfter": {
+                "clearCreditRF": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "HasRfCred": {
+                "type": "If",
+                "expression": {
+                  "and": [
+                    {
+                      "equals": [
+                        "@and(\r\n  contains(\r\n    outputs('GetRealignment')?['body'],\r\n    'book_creditedrequirementpg'\r\n  ),\r\n  not(empty(trim(coalesce(outputs('GetRealignment')?['body/book_creditedrequirementpg']))))\r\n)",
+                        "@true"
+                      ]
+                    }
+                  ]
+                },
+                "actions": {
+                  "setCreditRF": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "CreditRF",
+                      "value": "-@{outputs('GetRealignment')?['body/book_creditedrequirementpg']}"
+                    }
+                  }
+                },
+                "else": {
+                  "actions": {}
+                },
+                "runAfter": {
+                  "clearDebitPrio": [
+                    "Succeeded"
+                  ]
+                }
+              },
+              "HasRfDeb": {
+                "type": "If",
+                "expression": {
+                  "and": [
+                    {
+                      "equals": [
+                        "@and(\r\n  contains(\r\n    outputs('GetRealignment')?['body'],\r\n    'book_debitedrequirementpg'\r\n  ),\r\n  not(empty(trim(coalesce(outputs('GetRealignment')?['body/book_debitedrequirementpg']))))\r\n)",
+                        "@true"
+                      ]
+                    }
+                  ]
+                },
+                "actions": {
+                  "setDebitRF": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "DebitRF",
+                      "value": "-@{outputs('GetRealignment')?['body/book_debitedrequirementpg']}"
+                    }
+                  }
+                },
+                "else": {
+                  "actions": {}
+                },
+                "runAfter": {
+                  "clearDebitPrio": [
+                    "Succeeded"
+                  ]
+                }
+              },
+              "clearCreditPrio": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "CreditPrio",
+                  "value": "@string('')"
+                }
+              },
+              "clearDebitPrio": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "DebitRF",
+                  "value": "@string('')"
+                },
+                "runAfter": {
+                  "clearCreditPrio": [
+                    "Succeeded"
+                  ]
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "InvalidateIfAllNull": [
+              "Succeeded"
+            ]
+          }
+        },
+        "varMonth": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Month",
+                "type": "string",
+                "value": "@{formatDateTime(outputs('GetRealignment')?['body/createdon'], 'MM')}-@{formatDateTime(outputs('GetRealignment')?['body/createdon'], 'MMMM')}"
+              }
+            ]
+          },
+          "runAfter": {
+            "varFiscalYear": [
+              "Succeeded"
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

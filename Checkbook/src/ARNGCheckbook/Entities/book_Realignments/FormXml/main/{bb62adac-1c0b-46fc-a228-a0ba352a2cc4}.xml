@@ -204,6 +204,12 @@
                 <label description="" languagecode="1033" />
               </labels>
             </cell>
+            <cell id="{2279217b-d382-48db-bb12-ce97ab82311a}" locklevel="0" colspan="1" rowspan="1">
+              <labels>
+                <label description="Name" languagecode="1033" />
+              </labels>
+              <control id="header_book_name" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_name" disabled="false" uniqueid="{4ab1da86-5b1f-4274-b1a1-e3b027ce3e7d}" />
+            </cell>
           </row>
         </rows>
       </header>
@@ -231,6 +237,30 @@
       <DisplayConditions Order="3" FallbackForm="false">
         <Everyone />
       </DisplayConditions>
+      <controlDescriptions>
+        <controlDescription forControl="{4ab1da86-5b1f-4274-b1a1-e3b027ce3e7d}">
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.RealignmentApprovalProcess">
+            <parameters>
+              <realignmentName type="SingleLine.Text">book_name</realignmentName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.RealignmentApprovalProcess">
+            <parameters>
+              <realignmentName type="SingleLine.Text">book_name</realignmentName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.RealignmentApprovalProcess">
+            <parameters>
+              <realignmentName type="SingleLine.Text">book_name</realignmentName>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
     </form>
     <IsCustomizable>1</IsCustomizable>
     <CanBeDeleted>1</CanBeDeleted>

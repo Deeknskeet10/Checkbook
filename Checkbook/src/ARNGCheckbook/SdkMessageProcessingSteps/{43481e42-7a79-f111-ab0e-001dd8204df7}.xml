@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Only fires on approval / denial transitions.</Description>
   <FilteringAttributes>book_beapproved,book_denied,book_stateaapproved,book_statebapproved</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>20</Rank>

@@ -30,7 +30,7 @@
                     </row>
                   </rows>
                 </section>
-                <section showlabel="true" showbar="false" IsUserDefined="0" id="{470a18c5-6a1c-49aa-9ed3-cfa231d21559}" name="pri_section" columns="11">
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{470a18c5-6a1c-49aa-9ed3-cfa231d21559}" name="pri_section" columns="11" celllabelposition="Top">
                   <labels>
                     <label description="Reduction Details" languagecode="1033" />
                   </labels>
@@ -44,7 +44,7 @@
                       </cell>
                       <cell id="{422d1142-174d-4b6a-8321-0dc9021fe45b}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Turn-In Details" languagecode="1033" />
+                          <label description="Description" languagecode="1033" />
                         </labels>
                         <control id="book_turnindetails" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_turnindetails" disabled="false" />
                       </cell>
@@ -92,6 +92,21 @@
                         <labels>
                           <label description="" languagecode="1033" />
                         </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="turnin_builder_section" id="7a3e51c0-2f4d-4b8e-9c61-0d2b6e8f4a01" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="Turn-In Lines" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7a3e51c0-2f4d-4b8e-9c61-0d2b6e8f4a02}" locklevel="0" colspan="1" rowspan="1" showlabel="false">
+                        <labels>
+                          <label description="Turn-In Lines" languagecode="1033" />
+                        </labels>
+                        <control id="book_newamount_builder" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_newamount" disabled="false" uniqueid="{7a3e51c0-2f4d-4b8e-9c61-0d2b6e8f4a03}" />
                       </cell>
                     </row>
                   </rows>
@@ -348,6 +363,28 @@
         <Everyone />
       </DisplayConditions>
       <controlDescriptions>
+        <controlDescription forControl="{7a3e51c0-2f4d-4b8e-9c61-0d2b6e8f4a03}">
+          <customControl id="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}">
+            <parameters>
+              <datafieldname>book_newamount</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.TurnInBuilder">
+            <parameters>
+              <amount type="Decimal">book_newamount</amount>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.TurnInBuilder">
+            <parameters>
+              <amount type="Decimal">book_newamount</amount>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.TurnInBuilder">
+            <parameters>
+              <amount type="Decimal">book_newamount</amount>
+            </parameters>
+          </customControl>
+        </controlDescription>
         <controlDescription forControl="{071b5e4b-d4a5-4b67-93db-19b1dd446136}">
           <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
             <parameters>

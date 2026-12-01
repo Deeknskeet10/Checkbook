@@ -7,7 +7,7 @@
   <Mode>0</Mode>
   <Scope>4</Scope>
   <OnDemand>0</OnDemand>
-  <TriggerOnUpdateAttributeList>statecode,book_requirement,book_lineofaccounting</TriggerOnUpdateAttributeList>
+  <TriggerOnUpdateAttributeList>statecode,book_requirementupdatedon,book_requirement,book_lineofaccounting</TriggerOnUpdateAttributeList>
   <TriggerOnCreate>1</TriggerOnCreate>
   <TriggerOnDelete>0</TriggerOnDelete>
   <AsyncAutodelete>1</AsyncAutodelete>

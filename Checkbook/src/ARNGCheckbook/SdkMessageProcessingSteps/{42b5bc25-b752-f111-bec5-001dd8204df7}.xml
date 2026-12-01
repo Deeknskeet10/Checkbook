@@ -7,7 +7,6 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Update of a Realignment - Update Same SAG and Fund</Description>
   <FilteringAttributes>book_newcreditedloa,book_creditedprioritization,book_newcreditedrequirement,book_newdebitedloa,book_debitedprioritization,book_newdebitedrequirement</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

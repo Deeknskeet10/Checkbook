@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_arngcheckbookdefaultcommandlibrary_035ae</Name>
-  <AppVersion>2026-03-06T13:32:04Z</AppVersion>
+  <AppVersion>2026-12-01T01:33:34Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26014.7.0</CreatedByClientVersion>
   <MinClientVersion>0.0.0.0</MinClientVersion>
@@ -10,7 +10,7 @@
   <GalleryItemId xsi:nil="true"></GalleryItemId>
   <BackgroundColor>RGBA(251,101,60,1)</BackgroundColor>
   <DisplayName>ARNGCheckbook_DefaultCommandLibrary</DisplayName>
-  <Description xsi:nil="true"></Description>
+  <Description></Description>
   <CommitMessage>Saved by Command designer.</CommitMessage>
   <Publisher></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
@@ -24,7 +24,7 @@
   <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
-  <CdsDependencies>{"cdsdependencies":[{"logicalname":"book_prioritization","componenttype":1},{"logicalname":"book_requirements","componenttype":1},{"logicalname":"book_unfundedrequests","componenttype":1},{"logicalname":"book_requirementfunding","componenttype":1},{"logicalname":"book_requirementfundingvalidatefunding","componenttype":1}]}</CdsDependencies>
+  <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_prioritization"},{"componenttype":1,"logicalname":"book_requirements"},{"componenttype":1,"logicalname":"book_unfundedrequests"},{"componenttype":1,"logicalname":"book_requirementfunding"},{"componenttype":1,"logicalname":"book_requirementfundingvalidatefunding"}]}</CdsDependencies>
   <IsCustomizable>1</IsCustomizable>
   <BackgroundImageUri>/CanvasApps/book_arngcheckbookdefaultcommandlibrary_035ae_BackgroundImageUri</BackgroundImageUri>
   <DocumentUri>/CanvasApps/book_arngcheckbookdefaultcommandlibrary_035ae_DocumentUri.msapp</DocumentUri>
