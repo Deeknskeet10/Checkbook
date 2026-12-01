@@ -89,7 +89,41 @@ $uiFont    = New-Object Drawing.Font("Segoe UI", 9.5)
 $uiBold    = New-Object Drawing.Font("Segoe UI", 9.5, [Drawing.FontStyle]::Bold)
 $headFont  = New-Object Drawing.Font("Segoe UI", 8, [Drawing.FontStyle]::Bold)
 
-$form = New-Object Windows.Forms.Form
+# If the host script is stopped (e.g. Stop in VS Code) while the window is still
+# open, every PowerShell event handler throws PipelineStoppedException. That used
+# to pop a .NET crash dialog and make the window unclosable. SafeForm swallows it
+# on close, and the ThreadException hook closes the window instead of showing it.
+if (-not ('SafeForm' -as [type])) {
+  Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing, System.Management.Automation -TypeDefinition @'
+using System;
+using System.Windows.Forms;
+using System.Management.Automation;
+
+public class SafeForm : Form {
+  protected override void OnFormClosing(FormClosingEventArgs e) {
+    try { base.OnFormClosing(e); }
+    catch (PipelineStoppedException) { e.Cancel = false; }
+    catch (Exception) { e.Cancel = false; }
+  }
+}
+
+public static class SafeUi {
+  public static void Install() {
+    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+    Application.ThreadException += delegate(object s, System.Threading.ThreadExceptionEventArgs a) {
+      if (a.Exception is PipelineStoppedException) {
+        foreach (Form f in new System.Collections.ArrayList(Application.OpenForms)) {
+          try { f.Close(); } catch (Exception) { }
+        }
+      }
+    };
+  }
+}
+'@
+}
+[SafeUi]::Install()
+
+$form = New-Object SafeForm
 $form.Text = "Checkbook — Build Extensions"
 $form.Font = $uiFont
 $form.BackColor = [Drawing.Color]::White
@@ -307,6 +341,7 @@ $form.add_FormClosing({
 
 $script:building = $false
 $script:proc = $null
+$script:solBackup = $null; $script:solBackupVer = $null
 $script:outFile = $null; $script:errFile = $null
 $script:outPos = 0L; $script:errPos = 0L
 
@@ -342,7 +377,18 @@ $timer.add_Tick({
     $btnBuild.Enabled = $true; $btnReload.Enabled = $true; $grid.Enabled = $true
     $btnBuild.Text = "Build"
     if ($code -eq 0) { Set-Status "Build succeeded  ·  solutions/ARNGCheckbookExtensions.zip" $okText }
-    else { Set-Status "Build failed (exit code $code) — see the log" $errText }
+    else {
+      $msg = "Build failed (exit code $code) — see the log"
+      if ($null -ne $script:solBackup) {
+        try {
+          [IO.File]::WriteAllBytes($solutionXml, $script:solBackup)
+          Write-Log "Build failed — solution version reverted to v$($script:solBackupVer)."
+          $msg = "Build failed (exit code $code) — solution reverted to v$($script:solBackupVer)"
+        } catch { Write-Log "Could not revert Solution.xml: $($_.Exception.Message)" }
+      }
+      Set-Status $msg $errText
+    }
+    $script:solBackup = $null
     $solLabel.Text = "Solution ARNGCheckbookExtensions  ·  v$(Get-SolutionVersion)  (Build bumps the last number)"
     Remove-Item $script:outFile, $script:errFile -ErrorAction SilentlyContinue
   }
@@ -359,6 +405,9 @@ $btnBuild.add_Click({
 
   $script:outFile = [IO.Path]::GetTempFileName(); $script:errFile = [IO.Path]::GetTempFileName()
   $script:outPos = 0L; $script:errPos = 0L
+  # Snapshot Solution.xml so a failed build (which has already bumped it) can be undone.
+  $script:solBackup = if (Test-Path $solutionXml) { [IO.File]::ReadAllBytes($solutionXml) } else { $null }
+  $script:solBackupVer = Get-SolutionVersion
   Write-Log ("─" * 60)
   Write-Log "Running build-extensions.ps1  ($(Get-Date -Format 'HH:mm:ss'))"
   $script:proc = Start-Process -FilePath "powershell.exe" `
