@@ -64,7 +64,8 @@ Done:
 - [x] §8 "Waiting for data" grey panel: "Save the Realignment first to build its items."
 - [x] §6 inputs: pickers (Combobox / Dropdown) and Requirement-name filters use the editable style; listbox capped at 200px with wrapping options.
 - [x] §6.2 money boxes for Move amount, Reduce by, Increase by and OPR Amount (`AmountBox` over shared `MoneyInput`, 128px like the grids).
-- [x] Shared `designSystem.tsx` copied in (identical to ItemizedDetailsGrid's).
+- [x] Shared `designSystem.tsx` copied in (identical to ItemizedDetailsGrid's; this copy adds the TDC / MDEP / Fund / PG / SAG chip hues and a `color` prop on `SaveIcon`).
+- [x] State builder re-laid out as Debit | Credit: pickers row, centred "Amount to move" card, then figure cards + Itemized Detail table per side. Chips use `<Label: value>`; the detail tables dropped the checkbox column (every row editable), are capped at 500px with a sticky header, and use §7 header/row styling. Save button is the TurnInBuilder subtle style plus the new global `.larger-10` class (+10% text and icon) in `css/RealignmentBuilder.css`.
 
 Still to do against §12:
 - [ ] Wrap in `checkbookTheme` (currently `webLightTheme`).
@@ -87,7 +88,7 @@ Still to do against §12:
 | ⬜ PendingRealignmentsQueue | |
 | ⬜ PrioritizationSpendPlanGrid | One input already has the editable fill; nothing else. |
 | ⬜ PrioritizationsForRequirement | |
-| ⬜ RealignmentApprovalProcess | Waiting panel already matches §8. Deny-reason box got the §6 editable style alongside RealignmentBuilder work (related control on the same form, under the exception). |
+| ⬜ RealignmentApprovalProcess | New §8 Approval process stepper (v0.1.8), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.9), red Confirm denial (v0.1.10), Deny dialog behaviour per §9 "Dialog styling" (v0.1.11), alongside RealignmentBuilder under the related-control exception; the rest of the control is not upgraded. Waiting panel already matches §8. Deny-reason box got the §6 editable style alongside RealignmentBuilder work (related control on the same form, under the exception). |
 | ⬜ RealignmentsFlow | |
 | ⬜ RequirementDetailFundingGrid | One input already has the editable fill; nothing else. |
 | ⬜ RequirementDetailsRank | |
@@ -99,7 +100,7 @@ Still to do against §12:
 | ⬜ StateSwapApprovalProcess | |
 | ⬜ SwapBuilder | |
 | ⬜ TicketVotingGrid | |
-| ⬜ TurnInApprovalProcess | |
+| ⬜ TurnInApprovalProcess | New §8 Approval process stepper (v0.1.7), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.8), then a Deny confirm dialog that saves `book_denialreason` (v0.1.9), red Confirm denial (v0.1.10), requested with RealignmentApprovalProcess; related to TurnInBuilder (same form). The rest of the control is not upgraded. |
 | ⬜ UnfundedRequestsRank | |
 | ⬜ ValidateAndFundGrid | Has its own older local `MoneyInput`; replace with the shared §6.2 one. |
 | ⬜ ValidateAndFundRequirementDetailsGrid | Has its own older local `MoneyInput`; replace with the shared §6.2 one. |

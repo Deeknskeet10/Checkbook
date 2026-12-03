@@ -44,6 +44,9 @@
     --cb-brand-pressed:   #1560bd;
     --cb-brand-tint:      #e8f2ff;  /* colorBrandBackground2 — Qty Type chip */
     --cb-brand-tint-line: #b3d4ff;  /* colorBrandBackground2Pressed */
+    --cb-brand-light:     #78b6ff;  /* completed approval step fill */
+    --cb-brand-dark:      #104079;  /* text/icon on brand-light (4.9:1) */
+    --cb-step-idle:       #f0f0f0;  /* colorNeutralBackground4: inactive approval step */
     --cb-link:            #5b9bd5;  /* Load more */
     --cb-link-hover:      #2e5f8a;
 
@@ -149,6 +152,10 @@
   .cb-btn-primary   { background: var(--cb-brand); color: #fff; font-weight: 600; padding: 6px 16px; }
   .cb-btn-primary:hover  { background: var(--cb-brand-hover); }
   .cb-btn-primary:active { background: #1560bd; }
+  /* Destructive dialog confirm (e.g. Confirm denial): solid red, white label + icon */
+  .cb-btn-primary.cb-btn-confirm-danger        { background: var(--cb-danger); color: #fff; }
+  .cb-btn-primary.cb-btn-confirm-danger:hover  { background: #861219; }
+  .cb-btn-primary.cb-btn-confirm-danger:active { background: #6e0f15; }
   .cb-btn-secondary { background: #fff; border: 1px solid var(--cb-border-strong); font-weight: 600; padding: 5px 16px; }
   .cb-btn-secondary:hover { background: var(--cb-hover); }
 
@@ -434,6 +441,34 @@
   }
   .cb-checkbox input:disabled, .cb-radio input:disabled, .cb-switch input:disabled { cursor: not-allowed; }
   .cb-checkbox:hover input:disabled:not(:checked), .cb-radio:hover input:disabled:not(:checked) { border-color: var(--cb-control-line); }
+
+  /* ── Approval process stepper ─────────────────────────────────
+     No gap between steps: each step after the first overlaps the previous point by 14px.
+     First step: left corners 8px. Last step: no right point, right corners 8px.
+     Done: the whole row is replaced by .cb-steps-done. */
+  .cb-steps { display: flex; align-items: stretch; min-height: 40px; gap: 0; }
+  .cb-step {
+    display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0;
+    padding: 6px 24px 6px 20px; margin-left: -14px;
+    font-weight: 600; background: var(--cb-step-idle); color: var(--cb-text-muted);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+  }
+  .cb-step svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .cb-step:first-child {
+    margin-left: 0; border-radius: 8px 0 0 8px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+  }
+  .cb-step:last-child {
+    border-radius: 0 8px 8px 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%);
+  }
+  .cb-step:only-child { margin-left: 0; border-radius: 8px; clip-path: none; }
+  .cb-step.is-current { background: var(--cb-brand); color: #fff; }
+  .cb-step.is-complete { background: var(--cb-brand-light); color: var(--cb-brand-dark); }
+  .cb-steps-done {
+    display: flex; align-items: center; justify-content: center; min-height: 40px;
+    border-radius: 8px; background: var(--cb-brand); color: #fff; font-weight: 600;
+  }
 </style>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
@@ -626,6 +661,9 @@
   <div class="sw"><i style="background:#d1d1d1"></i><div><b>Border strong</b><code>--cb-border-strong · #d1d1d1</code></div></div>
   <div class="sw"><i style="background:#b2c3f4"></i><div><b>Input hover border</b><code>--cb-input-hover · #b2c3f4</code></div></div>
   <div class="sw"><i style="background:#2086ff"></i><div><b>Brand / focus</b><code>--cb-brand · #2086ff</code></div></div>
+  <div class="sw"><i style="background:#78b6ff"></i><div><b>Brand light</b><code>--cb-brand-light · #78b6ff</code></div></div>
+  <div class="sw"><i style="background:#104079"></i><div><b>Brand dark</b><code>--cb-brand-dark · #104079</code></div></div>
+  <div class="sw"><i style="background:#f0f0f0"></i><div><b>Inactive step</b><code>--cb-step-idle · #f0f0f0</code></div></div>
 </div>
 
 <h3>Action &amp; semantic</h3>
@@ -752,6 +790,7 @@
   <tr><td>Destructive</td><td>Delete / Remove / Clear</td><td>Same as action, but the label is <code>--cb-danger</code> <code>#9f151e</code> with a red trash icon. Always opens a confirm dialog.</td></tr>
   <tr><td>Icon-only</td><td>Per-row actions, close, inline edit</td><td><code>subtle</code>, no label, 32×32 hit area, <b>required</b> <code>aria-label</code> + <code>&lt;Tooltip relationship="label"&gt;</code> (HTML: <code>title</code>)</td></tr>
   <tr><td>Primary</td><td>Dialog confirm only</td><td>Fluent <code>appearance="primary"</code>. At most one per dialog, placed last (right).</td></tr>
+  <tr><td>Destructive confirm</td><td>A dialog confirm that destroys or closes something (Confirm denial)</td><td>Solid <code>#9f151e</code>, white label and icon. Example: <button class="cb-btn cb-btn-primary cb-btn-confirm-danger"><svg viewBox="0 0 640 640" aria-hidden="true"><path d="M192 192L448 448M448 192L192 448" fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round"/></svg>Confirm denial</button></td></tr>
   <tr><td>Secondary</td><td>Dialog cancel / back only</td><td>Fluent <code>appearance="secondary"</code>, placed left of primary</td></tr>
   <tr><td>Load more</td><td>Paging inside a grid</td><td>Full-width row, 40px, 600 weight 15px <code>#5b9bd5</code> → <code>#2e5f8a</code> on hover</td></tr>
   <tr><td>Disabled (all)</td><td>Busy, nothing selected, no permission</td><td><code>opacity: .7; filter: saturate(0); cursor: not-allowed</code>. <b>Do not</b> swap the color: the filter also greys out hard-coded SVG fills.</td></tr>
@@ -1034,6 +1073,37 @@
   <tr><td>Clears</td><td><b>Saved</b> clears after 3 seconds. <b>Error</b> stays until the row's next save succeeds, and carries a tooltip: "Save failed — re-check the value".</td></tr>
 </table>
 
+<h3>Approval process</h3>
+<p>Used by <code>RealignmentApprovalProcess</code> and <code>TurnInApprovalProcess</code>. Steps touch (no gap); first step rounds its left corners, last step has no right point and rounds its right corners; icons have no ring. Full spec: <code>Design Documentation.md</code> §8 → <i>Approval process</i>.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="cb-step-check" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M6 10.5l2.5 2.5L14 7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="cb-step-current" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" fill="currentColor"/></symbol>
+  <symbol id="cb-step-idle" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4" fill="currentColor"/></symbol>
+</svg>
+<div class="stage">
+  <div style="font-size:12px;color:var(--cb-text-muted);margin:0 0 6px">First step current</div>
+  <div class="cb-steps">
+    <div class="cb-step is-current"><svg><use href="#cb-step-current"/></svg>State Review</div>
+    <div class="cb-step"><svg><use href="#cb-step-idle"/></svg>NPM Review</div>
+    <div class="cb-step"><svg><use href="#cb-step-idle"/></svg>Approved</div>
+  </div>
+  <div style="font-size:12px;color:var(--cb-text-muted);margin:16px 0 6px">Middle step current (completed steps in light brand)</div>
+  <div class="cb-steps">
+    <div class="cb-step is-complete"><svg><use href="#cb-step-check"/></svg>State Review</div>
+    <div class="cb-step is-current"><svg><use href="#cb-step-current"/></svg>NPM Review</div>
+    <div class="cb-step"><svg><use href="#cb-step-idle"/></svg>Approved</div>
+  </div>
+  <div style="font-size:12px;color:var(--cb-text-muted);margin:16px 0 6px">Done: every step is hidden; one rounded rectangle with the final step's label centred</div>
+  <div class="cb-steps-done" role="status">Approved</div>
+</div>
+<table class="spec">
+  <tr><th>State</th><th>Background</th><th>Text / icon</th></tr>
+  <tr><td>Inactive</td><td><code>#f0f0f0</code> (<code>colorNeutralBackground4</code>)</td><td><code>#616161</code> (5.4:1); dot <code>r=4</code></td></tr>
+  <tr><td>Current</td><td>Brand blue <code>#2086ff</code></td><td>White; solid dot <code>r=6</code> (was ring + <code>r=4</code>)</td></tr>
+  <tr><td>Completed</td><td><code>#78b6ff</code> (brand light)</td><td><code>#104079</code> (brand dark, 4.9:1); check circle</td></tr>
+  <tr><td>Done</td><td colspan="2">One <code>8px</code> rounded rectangle, brand blue, white label centred. A denied Turn-In uses the same rectangle in the danger status colors</td></tr>
+</table>
+
 <h3>Other indicators</h3>
 <div class="stage">
   <div class="row"><span class="lbl">Selection indicator</span><span class="cb-selected">Selected (3)</span></div>
@@ -1102,6 +1172,26 @@
   <li>While busy, disable every button and block dismiss: <code>onOpenChange={(_, d) =&gt; !busy &amp;&amp; setOpen(d.open)}</code>.</li>
   <li>Every destructive action gets a confirm dialog that names what will be removed.</li>
 </ul>
+
+<h3>Destructive confirm</h3>
+<div class="stage" style="background:#f0f0f0">
+  <div class="cb-dialog" style="margin:0 auto;max-width:600px">
+    <div class="cb-dialog-title">Deny Turn-In</div>
+    <p style="margin:0 0 8px">Denial closes this Turn-In. The reason is recorded on the record. Create a new Turn-In to resubmit.</p>
+    <textarea class="cb-textarea" rows="4" style="width:100%" aria-label="Reason for denial" placeholder="Reason for denial (optional but recommended)"></textarea>
+    <div class="cb-dialog-actions"><button class="cb-btn cb-btn-secondary">Cancel</button><button class="cb-btn cb-btn-primary cb-btn-confirm-danger"><svg viewBox="0 0 640 640" aria-hidden="true"><path d="M192 192L448 448M448 192L192 448" fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round"/></svg>Confirm denial</button></div>
+  </div>
+</div>
+<table class="spec">
+  <tr><th>Part</th><th>Spec</th></tr>
+  <tr><td>Surface</td><td>White, 8px radius, 24px padding. 600px max for confirms, 640px for selection dialogs.</td></tr>
+  <tr><td>Title</td><td>20px / 600. Verb + record.</td></tr>
+  <tr><td>Body</td><td>14px, 8px gap. Say what the action does and whether it can be undone.</td></tr>
+  <tr><td>Text input</td><td>Editable fill <code>#f7f7f7</code>, 4 rows, full width, labelled; placeholder says whether it is required.</td></tr>
+  <tr><td>Footer</td><td>Right-aligned, 8px gap: Cancel (secondary), then the confirm button.</td></tr>
+  <tr><td>Destructive confirm</td><td><code>#9f151e</code> (hover <code>#861219</code>, pressed <code>#6e0f15</code>), white label and icon. Name the action; never "OK" or "Yes".</td></tr>
+  <tr><td>Saving</td><td>Disable both buttons and block dismiss. On failure keep the typed text and show an error banner.</td></tr>
+</table>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
 <h2 id="anatomy"><span class="n">12</span>Full component anatomy</h2>

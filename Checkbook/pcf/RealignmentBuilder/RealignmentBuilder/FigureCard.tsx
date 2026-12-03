@@ -11,7 +11,7 @@ import { money, moneyShort, usd, useStyles } from "./shared";
 export const FigureCard: React.FC<{
   title: string;
   value: number;
-  tone?: "neutral" | "available" | "success" | "warning";
+  tone?: "neutral" | "available" | "success" | "warning" | "danger";
   delta?: number;
 }> = ({ title, value, tone = "neutral", delta = 0 }) => {
   const styles = useStyles();
@@ -21,7 +21,8 @@ export const FigureCard: React.FC<{
         styles.card,
         tone === "available" && styles.cardAvailable,
         tone === "success" && styles.cardSuccess,
-        tone === "warning" && styles.cardWarning
+        tone === "warning" && styles.cardWarning,
+        tone === "danger" && styles.cardDanger
       )}
     >
       <span className={styles.cardTitle}>{title}</span>

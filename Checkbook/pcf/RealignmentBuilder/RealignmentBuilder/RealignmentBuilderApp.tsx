@@ -4,9 +4,9 @@ import {
   webLightTheme,
   Badge,
   Button,
-  Checkbox,
   Divider,
   Label,
+  mergeClasses,
   Spinner,
   Text,
 } from "@fluentui/react-components";
@@ -14,6 +14,8 @@ import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
 import { Banner } from "./Banner";
 import { ListDropdown } from "./ListDropdown";
 import { AmountBox } from "./AmountBox";
+import { FigureCard } from "./FigureCard";
+import { CB, ChipData, ChipList, SaveIcon } from "./designSystem";
 import { loadActualStates, loadPrioFunding, searchFundCenters, PfFunding } from "./lookups";
 
 import {
@@ -61,9 +63,9 @@ interface PrioOpt {
   fundCenter: PickerOpt | null;
   fiscalYear: number | null;
   fundingMode: number | null;
-}
-interface PfRow extends PfFunding {
-  move: string;
+  /** Prioritization-level Requested / Funded; Unfunded = Requested - Funded (credit side cards). */
+  requested: number;
+  funded: number;
 }
 /** A Prioritization Funding dropdown option; `name` is its Requirement Funding's name. */
 interface PfOpt extends PfFunding {
@@ -86,7 +88,7 @@ interface DetailRow {
   tdc: string;
   mdep: string;
   funded: number;
-  selected: boolean;
+  /** Amount typed in the Reduce by / Increase by box ("" = untouched). Any row may be edited. */
   reduce: string;
 }
 
@@ -104,10 +106,24 @@ const toDetailRow = (e: Record<string, unknown>): DetailRow => {
     tdc: label("book_tdc"),
     mdep: label("book_mdep"),
     funded: num(e.book_fundedamount),
-    selected: false,
     reduce: "",
   };
 };
+
+/** TDC / MDEP as "Label: value" chips; empty values are skipped. */
+const detailChips = (tdc: string, mdep: string): ChipData[] =>
+  [
+    { type: "tdc", label: "TDC", value: tdc },
+    { type: "mdep", label: "MDEP", value: mdep },
+  ].filter((c) => c.value !== "");
+
+/** Fund / PG / SAG of a Prioritization Funding as "Label: value" chips. */
+const fundingChips = (pf: PfFunding): ChipData[] =>
+  [
+    { type: "fund", label: "Fund", value: pf.fundName },
+    { type: "pg", label: "PG", value: pf.pgName },
+    { type: "sag", label: "SAG", value: pf.sagName },
+  ].filter((c) => c.value !== "");
 
 /** State entry path: debit Prioritization Funding -> credit Prioritization Funding. */
 export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, userId, isAdmin }) => {
@@ -146,7 +162,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const [creditFundCenter, setCreditFundCenter] = React.useState<PickerOpt | null>(null);
   const [debitPfId, setDebitPfId] = React.useState<string>("");
 
-  const [pfRows, setPfRows] = React.useState<PfRow[]>([]);
+  const [pfRows, setPfRows] = React.useState<PfFunding[]>([]);
+  // The one Funded Amount to move (string-backed money box; "" = blank).
+  const [amount, setAmount] = React.useState("");
   const [creditPfRows, setCreditPfRows] = React.useState<PfFunding[]>([]);
   const [creditPfId, setCreditPfId] = React.useState<string>("");
   const [detailRows, setDetailRows] = React.useState<DetailRow[]>([]);
@@ -241,7 +259,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   // name has an empty State segment ("FY2027--A20MD-…").
   const PRIO_SELECT =
     "?$select=book_name,_book_requirementfunding_value,_book_state_value," +
-    "_book_fundcenter_value,book_newfiscalyear,book_fundingmode";
+    "_book_fundcenter_value,book_newfiscalyear,book_fundingmode,book_newrequestedamount,book_newfundedamounttdp";
   const toPrio = (e: Record<string, unknown>): PrioOpt => ({
     id: cleanId(e.book_prioritizationid),
     name: (e.book_name as string) ?? "(unnamed)",
@@ -255,6 +273,8 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
       : null,
     fiscalYear: e.book_newfiscalyear == null ? null : num(e.book_newfiscalyear),
     fundingMode: e.book_fundingmode == null ? null : num(e.book_fundingmode),
+    requested: num(e.book_newrequestedamount),
+    funded: num(e.book_newfundedamounttdp),
   });
   const rememberPrio = React.useCallback(
     (p: PrioOpt): void => setPrios((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, p])),
@@ -298,6 +318,12 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     [fetchPrios, creditFundCenter, debitPrioId]
   );
   const prioLabel = (p: PrioOpt): string => p.name + (p.fundingMode === FUNDING_MODE_ITEMIZED ? "  (Itemized)" : "");
+
+  // After a save the cached Requested / Funded figures may be stale: drop the cache so the
+  // selected Prioritizations are fetched again by the effect below.
+  React.useEffect(() => {
+    setPrios([]);
+  }, [reloadKey]);
 
   // A saved selection is not in any result page: fetch it by id so its name
   // and funding mode are known.
@@ -352,7 +378,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     void (async () => {
       try {
         // Zero-Funded rows are kept for the saved summary's names; the dropdown hides them.
-        const rows: PfRow[] = (await loadPrioFunding(webAPI, debitPrioId)).map((r) => ({ ...r, move: "" }));
+        const rows = await loadPrioFunding(webAPI, debitPrioId);
         if (cancelled) return;
         setPfRows(rows);
         // Keep the picked row if it is on this Prioritization; otherwise default to its only
@@ -500,17 +526,24 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
   // ---- derived totals ------------------------------------------------------
   // One debit Prioritization Funding -> one credit Prioritization Funding.
-  const moveTotal = debitPf ? Math.max(0, num(debitPf.move)) : 0;
+  const typed = num(amount);
+  const negativeAmount = typed < -EPS;
+  const moveTotal = Math.max(0, typed);
   const overMove = !!debitPf && moveTotal > debitPf.funded + EPS;
-  const reduceTotal = detailRows.filter((r) => r.selected).reduce((s, r) => s + num(r.reduce), 0);
-  const overReduce = detailRows.find((r) => r.selected && num(r.reduce) > r.funded + EPS);
+  // Credit side: what the crediting Prioritization can still absorb (Requested - Funded, never below 0).
+  const creditUnfunded = creditPrio ? Math.max(creditPrio.requested - creditPrio.funded, 0) : 0;
+  const overUnfunded = !!creditPrio && moveTotal > creditUnfunded + EPS;
+  const amountInvalid = negativeAmount || overMove || overUnfunded;
+  // Every row is editable: a row counts once something above 0 is typed in it.
+  const reduceTotal = detailRows.reduce((s, r) => s + Math.max(0, num(r.reduce)), 0);
+  const overReduce = detailRows.find((r) => num(r.reduce) > r.funded + EPS);
   const needReductions = !!debitIsItemized && moveTotal > 0;
   const remaining = moveTotal - reduceTotal;
   const balanced = !needReductions || Math.abs(remaining) < EPS;
 
   // Credit side: everything lands on the one credit Prio, so when it is Itemized the
   // NPM must INCREASE details by the whole move total.
-  const creditRaiseTotal = creditDetailRows.filter((r) => r.selected).reduce((s, r) => s + num(r.reduce), 0);
+  const creditRaiseTotal = creditDetailRows.reduce((s, r) => s + Math.max(0, num(r.reduce)), 0);
   const needIncreases = !!creditIsItemized && moveTotal > 0;
   const creditRemaining = moveTotal - creditRaiseTotal;
   const creditBalanced = !needIncreases || Math.abs(creditRemaining) < EPS;
@@ -527,7 +560,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     !!debitPf &&
     !!creditPf &&
     moveTotal > EPS &&
+    !negativeAmount &&
     !overMove &&
+    !overUnfunded &&
     !overReduce &&
     balanced &&
     creditBalanced;
@@ -570,7 +605,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
       // 4) create detail reductions (Itemized debit only).
       if (needReductions) {
-        for (const r of detailRows.filter((d) => d.selected && num(d.reduce) > 0)) {
+        for (const r of detailRows.filter((d) => num(d.reduce) > 0)) {
           await webAPI.createRecord(DETAIL_REDUCTION, {
             book_newamount: num(r.reduce),
             [`book_Realignment@odata.bind`]: `/${SET.realignment}(${recordId})`,
@@ -581,7 +616,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
       // 5) create detail increases (Itemized credit only).
       if (needIncreases) {
-        for (const r of creditDetailRows.filter((d) => d.selected && num(d.reduce) > 0)) {
+        for (const r of creditDetailRows.filter((d) => num(d.reduce) > 0)) {
           await webAPI.createRecord(DETAIL_INCREASE, {
             book_newamount: num(r.reduce),
             [`book_Realignment@odata.bind`]: `/${SET.realignment}(${recordId})`,
@@ -607,10 +642,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   // saved amounts are re-checked against live funded balances (overMove/overReduce).
   const beginEdit = (): void => {
     setSaveMsg(null);
-    const moveByPf = new Map(savedItems.map((i) => [i.pfId, i.amount]));
-    setPfRows((rows) => rows.map((r) => (moveByPf.has(r.id) ? { ...r, move: String(moveByPf.get(r.id)) } : r)));
     const saved = savedItems[0];
     if (saved) {
+      setAmount(String(saved.amount));
       setDebitPfId(saved.pfId);
       // A draft from the previous builder has no credit PF: take the row on its saved credit RF.
       setCreditPfId(saved.creditPfId || (creditPfRows.find((r) => r.rfId === saved.creditRfId)?.id ?? ""));
@@ -618,7 +652,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     const prefill = (saved: { detailId: string; amount: number }[]) => {
       const byDetail = new Map(saved.map((d) => [d.detailId, d.amount]));
       return (rows: DetailRow[]): DetailRow[] =>
-        rows.map((r) => (byDetail.has(r.id) ? { ...r, selected: true, reduce: String(byDetail.get(r.id)) } : r));
+        rows.map((r) => (byDetail.has(r.id) ? { ...r, reduce: String(byDetail.get(r.id)) } : r));
     };
     setDetailRows(prefill(savedReductions));
     setCreditDetailRows(prefill(savedIncreases));
@@ -629,31 +663,73 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   // the loaded detail rows (Item / TDC / MDEP) so the summary reads the same as entry.
   const describeDetail = (detailId: string, fallback: string): React.ReactElement => {
     const row = detailRows.find((d) => d.id === detailId) ?? creditDetailRows.find((d) => d.id === detailId);
-    return (
-      <>
-        <td className={styles.td}>{row && row.item !== "" ? row.item : fallback}</td>
-        <td className={styles.td}>{row?.tdc ?? ""}</td>
-        <td className={styles.td}>{row?.mdep ?? ""}</td>
-        <td className={styles.td}>{row?.item ? fallback : ""}</td>
-      </>
-    );
+    return itemCells(row && row.item !== "" ? row.item : fallback, row?.tdc ?? "", row?.mdep ?? "", fallback);
   };
   const detailHead = (
     <>
-      <th className={styles.th}>Item</th>
-      <th className={styles.th}>TDC</th>
-      <th className={styles.th}>MDEP</th>
-      <th className={styles.th}>Detail #</th>
+      <th>Item</th>
+      <th>Details</th>
     </>
   );
-  const detailCells = (r: DetailRow): React.ReactElement => (
+  /** Item name, then its TDC / MDEP as "Label: value" chips. The tooltip carries the detail autonumber. */
+  const itemCells = (item: string, tdc: string, mdep: string, title: string): React.ReactElement => (
     <>
-      <td className={styles.td}>{r.item || "(no item)"}</td>
-      <td className={styles.td}>{r.tdc}</td>
-      <td className={styles.td}>{r.mdep}</td>
-      <td className={styles.td}>{r.name}</td>
+      <td title={title}>
+        <span className={styles.pfName}>{item !== "" ? item : "(no item)"}</span>
+      </td>
+      <td>
+        <ChipList chips={detailChips(tdc, mdep)} />
+      </td>
     </>
   );
+
+  /** [Item] [Details] [Funded] [Reduce By | Increase By]; every row is editable. */
+  const renderDetailTable = (
+    rows: DetailRow[],
+    setRows: React.Dispatch<React.SetStateAction<DetailRow[]>>,
+    amountHead: string
+  ): React.ReactElement => (
+    <div className={styles.tableScroll}>
+      <table>
+        <thead>
+          <tr>
+            {detailHead}
+            <th style={{ textAlign: "right" }}>Funded</th>
+            <th style={{ textAlign: "right" }}>{amountHead}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              {itemCells(r.item, r.tdc, r.mdep, r.name)}
+              <td className={styles.numCell}>{money(r.funded)}</td>
+              <td className={styles.numCell}>
+                <AmountBox
+                  aria-label={amountHead}
+                  value={r.reduce}
+                  onChange={(v) => setRows((rs) => rs.map((x) => (x.id === r.id ? { ...x, reduce: v } : x)))}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  /** Full Prioritization Funding name with its Fund / PG / SAG chips, under the dropdown. */
+  const renderPfInfo = (pf: PfFunding | null): React.ReactElement | null =>
+    pf && (
+      <div className={styles.field}>
+        <Text className={styles.pfName}>{pf.rfName}</Text>
+        <ChipList chips={fundingChips(pf)} />
+      </div>
+    );
+
+  // Credit cards: grey while nothing is typed, green when it fits the Unfunded amount, red otherwise.
+  const creditTone: "neutral" | "success" | "danger" =
+    negativeAmount || overUnfunded ? "danger" : moveTotal > EPS ? "success" : "neutral";
+  const creditDelta = creditTone === "success" ? moveTotal : 0;
 
   // ---- render --------------------------------------------------------------
   const savedItemsTotal = savedItems.reduce((s, r) => s + r.amount, 0);
@@ -676,24 +752,26 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
             Moving <b>{money(savedItemsTotal)}</b> from <b>{debitPrioName || "(debit Prioritization)"}</b> to{" "}
             <b>{creditPrioName || "(credit Prioritization)"}</b>.
           </Text>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th className={styles.th}>From (Requirement Funding)</th>
-                <th className={styles.th}>To (Requirement Funding)</th>
-                <th className={styles.th}>Funded moved</th>
-              </tr>
-            </thead>
-            <tbody>
-              {savedItems.map((r, i) => (
-                <tr key={i}>
-                  <td className={styles.td}>{pfRows.find((p) => p.id === r.pfId)?.rfName ?? r.pfName}</td>
-                  <td className={styles.td}>{r.creditRfName}</td>
-                  <td className={styles.td}>{money(r.amount)}</td>
+          <div className={styles.tableScroll}>
+            <table>
+              <thead>
+                <tr>
+                  <th>From (Requirement Funding)</th>
+                  <th>To (Requirement Funding)</th>
+                  <th style={{ textAlign: "right" }}>Funded moved</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {savedItems.map((r, i) => (
+                  <tr key={i}>
+                    <td>{pfRows.find((p) => p.id === r.pfId)?.rfName ?? r.pfName}</td>
+                    <td>{r.creditRfName}</td>
+                    <td className={styles.numCell}>{money(r.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {isActive && savedItems.some((r) => !r.creditPfId) && (
             <Banner kind="info">
               This draft names a credit Requirement Funding but no credit Prioritization Funding. Approved as it is, it
@@ -703,43 +781,47 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
           {savedReductions.length > 0 && (
             <>
               <Text className={styles.heading}>Debit detail reductions</Text>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    {detailHead}
-                    <th className={styles.th}>Reduce by</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {savedReductions.map((r, i) => (
-                    <tr key={i}>
-                      {describeDetail(r.detailId, r.detail)}
-                      <td className={styles.td}>−{money(r.amount)}</td>
+              <div className={styles.tableScroll}>
+                <table>
+                  <thead>
+                    <tr>
+                      {detailHead}
+                      <th style={{ textAlign: "right" }}>Reduce By</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {savedReductions.map((r, i) => (
+                      <tr key={i}>
+                        {describeDetail(r.detailId, r.detail)}
+                        <td className={styles.numCell}>−{money(r.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
           {savedIncreases.length > 0 && (
             <>
               <Text className={styles.heading}>Credit detail increases</Text>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    {detailHead}
-                    <th className={styles.th}>Increase by</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {savedIncreases.map((r, i) => (
-                    <tr key={i}>
-                      {describeDetail(r.detailId, r.detail)}
-                      <td className={styles.td}>+{money(r.amount)}</td>
+              <div className={styles.tableScroll}>
+                <table>
+                  <thead>
+                    <tr>
+                      {detailHead}
+                      <th style={{ textAlign: "right" }}>Increase By</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {savedIncreases.map((r, i) => (
+                      <tr key={i}>
+                        {describeDetail(r.detailId, r.detail)}
+                        <td className={styles.numCell}>+{money(r.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
         </>
@@ -832,6 +914,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
                 <Divider />
 
+                {/* Section 1: pickers, Debit | Credit */}
                 <div className={styles.sides}>
                   {/* DEBIT */}
                   <div className={styles.side}>
@@ -871,7 +954,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                         optionLabel={pfOptionLabel}
                         onSelect={(o) => setDebitPfId(o.id)}
                       />
+                      {debitPrioId && pfRows.length > 0 && debitPfOpts.length === 0 && (
+                        <Text className={styles.muted}>No funded Prioritization Funding on this Prioritization.</Text>
+                      )}
                     </div>
+                    {renderPfInfo(debitPf)}
                   </div>
 
                   {/* CREDIT */}
@@ -922,224 +1009,121 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                         </Banner>
                       )}
                     </div>
+                    {renderPfInfo(creditPf)}
                   </div>
                 </div>
-              </>
-            )}
 
-            <Divider />
-
-            {/* The one move: debit Prioritization Funding -> credit Prioritization Funding */}
-            <div className={styles.section}>
-              <Text className={styles.heading}>Funded Amount to move</Text>
-              {!debitPrioId && <Text>Select a debiting Prioritization to list its funding.</Text>}
-              {debitPrioId && pfRows.length > 0 && debitPfOpts.length === 0 && (
-                <Text>No funded Prioritization Funding on this Prioritization.</Text>
-              )}
-              {debitPfOpts.length > 0 && !debitPf && <Text>Select the debit Prioritization Funding.</Text>}
-              {debitPf && (
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th className={styles.th}>Side</th>
-                      <th className={styles.th}>Requirement Funding</th>
-                      <th className={styles.th}>Fund / PG / SAG</th>
-                      <th className={styles.th}>Funded now</th>
-                      <th className={styles.th}>Funded after</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td className={styles.td}>Debit</td>
-                      <td className={styles.td}>{debitPf.rfName}</td>
-                      <td className={styles.td}>{debitPf.fundSagLabel}</td>
-                      <td className={styles.td}>{money(debitPf.funded)}</td>
-                      <td className={styles.td}>{money(debitPf.funded - moveTotal)}</td>
-                    </tr>
-                    {creditPf && (
-                      <tr>
-                        <td className={styles.td}>Credit</td>
-                        <td className={styles.td}>{creditPf.rfName}</td>
-                        <td className={styles.td}>{creditPf.fundSagLabel}</td>
-                        <td className={styles.td}>{money(creditPf.funded)}</td>
-                        <td className={styles.td}>{money(creditPf.funded + moveTotal)}</td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
-              {debitPf && (
-                <div className={styles.field}>
-                  <Label weight="semibold">Move amount</Label>
-                  <AmountBox
-                    aria-label="Move amount"
-                    value={debitPf.move}
-                    onChange={(v) => setPfRows((rows) => rows.map((x) => (x.id === debitPf.id ? { ...x, move: v } : x)))}
-                  />
-                </div>
-              )}
-              {overMove && <Banner kind="error">The move amount exceeds the Funded Amount on the debit row.</Banner>}
-              {sameFundSag === true && (
-                <Banner kind="info">Same Fund, PG and SAG: State approval only.</Banner>
-              )}
-              {sameFundSag === false && (
-                <Banner kind="warn">
-                  Fund, PG or SAG differ: this realignment also needs a BE decision and moves AFP / Allotment
-                  distributions.
-                </Banner>
-              )}
-              <Text>Only Funded Amount moves on Prioritization Funding. Validated Amount is not changed.</Text>
-            </div>
-
-            {/* Detail reduction grid (Itemized debit only) */}
-            {needReductions && (
-              <>
-                <Divider />
-                <div className={styles.section}>
-                  <Text className={styles.heading}>Itemized Detail reductions</Text>
-                  <Text>
-                    This Prioritization is Itemized. Reduce Itemized Details by a total equal to the realignment so the
-                    per-detail funding stays in sync with the junctions.
-                  </Text>
-                  {detailRows.length === 0 && <Text>No active funded Itemized Details found.</Text>}
-                  {detailRows.length > 0 && (
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th className={styles.th}></th>
-                          {detailHead}
-                          <th className={styles.th}>Funded</th>
-                          <th className={styles.th}>Reduce by</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detailRows.map((r) => (
-                          <tr key={r.id}>
-                            <td className={styles.td}>
-                              <Checkbox
-                                checked={r.selected}
-                                onChange={(_, d) =>
-                                  setDetailRows((rows) =>
-                                    rows.map((x) =>
-                                      x.id === r.id
-                                        ? { ...x, selected: !!d.checked, reduce: d.checked ? x.reduce : "" }
-                                        : x
-                                    )
-                                  )
-                                }
-                              />
-                            </td>
-                            {detailCells(r)}
-                            <td className={styles.td}>{money(r.funded)}</td>
-                            <td className={styles.td}>
-                              <AmountBox
-                                aria-label="Reduce by"
-                                disabled={!r.selected}
-                                value={r.reduce}
-                                onChange={(v) =>
-                                  setDetailRows((rows) =>
-                                    rows.map((x) => (x.id === r.id ? { ...x, reduce: v } : x))
-                                  )
-                                }
-                              />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                  {overReduce && (
-                    <Banner kind="error">
-                      A reduction exceeds the funding on that Itemized Detail.
-                    </Banner>
-                  )}
-                  <div className={styles.balanceRow}>
-                    <Text>
-                      Reduced <b>{money(reduceTotal)}</b> of <b>{money(moveTotal)}</b>
-                    </Text>
-                    {balanced ? (
-                      <Badge color="success" appearance="tint">
-                        Balanced
-                      </Badge>
-                    ) : (
-                      <Badge color="warning" appearance="tint">
-                        {remaining > 0 ? `${money(remaining)} left to reduce` : `${money(-remaining)} over`}
-                      </Badge>
-                    )}
+                {/* Amount to move: one centred card between the two columns (same card as OPR) */}
+                <div className={styles.amountCenter}>
+                  <div className={mergeClasses(styles.card, styles.amountCard, amountInvalid && styles.cardDanger)}>
+                    <span className={styles.amountLabel}>Amount to move</span>
+                    <AmountBox
+                      large
+                      aria-label="Amount to move"
+                      disabled={!debitPf || !creditPf}
+                      value={amount}
+                      onChange={setAmount}
+                    />
                   </div>
                 </div>
-              </>
-            )}
+                {negativeAmount && <div className={styles.noteDanger}>The amount cannot be negative.</div>}
+                {sameFundSag === true && <Banner kind="info">Same Fund, PG and SAG: State approval only.</Banner>}
+                {sameFundSag === false && (
+                  <Banner kind="warn">
+                    Fund, PG or SAG differ: this realignment also needs a BE decision and moves AFP / Allotment
+                    distributions.
+                  </Banner>
+                )}
 
-            {/* Detail increase grid (Itemized credit only) */}
-            {needIncreases && (
-              <>
-                <Divider />
-                <div className={styles.section}>
-                  <Text className={styles.heading}>Itemized Detail increases (credit side)</Text>
-                  <Text>
-                    The crediting Prioritization is Itemized. Increase Itemized Details on it by a total equal to the
-                    realignment so its per-detail funding matches the junction it receives.
-                  </Text>
-                  {creditDetailRows.length === 0 && <Text>No active Itemized Details found on the crediting Prioritization.</Text>}
-                  {creditDetailRows.length > 0 && (
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th className={styles.th}></th>
-                          {detailHead}
-                          <th className={styles.th}>Funded</th>
-                          <th className={styles.th}>Increase by</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {creditDetailRows.map((r) => (
-                          <tr key={r.id}>
-                            <td className={styles.td}>
-                              <Checkbox
-                                checked={r.selected}
-                                onChange={(_, d) =>
-                                  setCreditDetailRows((rows) =>
-                                    rows.map((x) =>
-                                      x.id === r.id
-                                        ? { ...x, selected: !!d.checked, reduce: d.checked ? x.reduce : "" }
-                                        : x
-                                    )
-                                  )
-                                }
-                              />
-                            </td>
-                            {detailCells(r)}
-                            <td className={styles.td}>{money(r.funded)}</td>
-                            <td className={styles.td}>
-                              <AmountBox
-                                aria-label="Increase by"
-                                disabled={!r.selected}
-                                value={r.reduce}
-                                onChange={(v) =>
-                                  setCreditDetailRows((rows) =>
-                                    rows.map((x) => (x.id === r.id ? { ...x, reduce: v } : x))
-                                  )
-                                }
-                              />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                  <div className={styles.balanceRow}>
-                    <Text>
-                      Increased <b>{money(creditRaiseTotal)}</b> of <b>{money(moveTotal)}</b>
-                    </Text>
-                    {creditBalanced ? (
-                      <Badge color="success" appearance="tint">
-                        Balanced
-                      </Badge>
+                {/* Section 2: figure cards + Itemized Detail table, Debit | Credit */}
+                <div className={styles.sides}>
+                  {/* DEBIT */}
+                  <div className={styles.side}>
+                    {debitPf ? (
+                      <div className={styles.cards}>
+                        <FigureCard
+                          title="Funded"
+                          value={debitPf.funded}
+                          tone={overMove ? "danger" : moveTotal > 0 ? "warning" : "neutral"}
+                          delta={overMove ? 0 : -moveTotal}
+                        />
+                      </div>
                     ) : (
-                      <Badge color="warning" appearance="tint">
-                        {creditRemaining > 0 ? `${money(creditRemaining)} left to increase` : `${money(-creditRemaining)} over`}
-                      </Badge>
+                      <Text className={styles.muted}>Select a Prioritization Funding to see its Funded amount.</Text>
+                    )}
+                    {overMove && <Banner kind="error">The move amount exceeds the Funded Amount on the debit row.</Banner>}
+
+                    {needReductions && (
+                      <div className={styles.section}>
+                        <Text className={styles.heading}>Itemized Detail reductions</Text>
+                        {detailRows.length === 0 && <Text>No active funded Itemized Details found.</Text>}
+                        {detailRows.length > 0 && renderDetailTable(detailRows, setDetailRows, "Reduce By")}
+                        {overReduce && (
+                          <Banner kind="error">A reduction exceeds the funding on that Itemized Detail.</Banner>
+                        )}
+                        <div className={styles.balanceRow}>
+                          <Text>
+                            Reduced <b>{money(reduceTotal)}</b> of <b>{money(moveTotal)}</b>
+                          </Text>
+                          {balanced ? (
+                            <Badge color="success" appearance="tint">
+                              Balanced
+                            </Badge>
+                          ) : (
+                            <Badge color="warning" appearance="tint">
+                              {remaining > 0 ? `${money(remaining)} left to reduce` : `${money(-remaining)} over`}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* CREDIT */}
+                  <div className={`${styles.side} ${styles.sideCredit}`}>
+                    {creditPrio ? (
+                      <div className={styles.cards}>
+                        <FigureCard title="Requested" value={creditPrio.requested} />
+                        <FigureCard title="Unfunded" value={creditUnfunded} tone={creditTone} delta={-creditDelta} />
+                        <FigureCard title="Funded" value={creditPrio.funded} tone={creditTone} delta={creditDelta} />
+                      </div>
+                    ) : (
+                      <Text className={styles.muted}>
+                        Select a Prioritization to see its Requested, Unfunded and Funded amounts.
+                      </Text>
+                    )}
+                    {overUnfunded && (
+                      <div className={styles.noteDanger}>
+                        Cannot realign more than ${money(creditUnfunded)}, please reduce amount of fund moved or increase
+                        Requested Amount for this Prioritization.
+                      </div>
+                    )}
+
+                    {needIncreases && (
+                      <div className={styles.section}>
+                        <Text className={styles.heading}>Itemized Detail increases</Text>
+                        {creditDetailRows.length === 0 && (
+                          <Text>No active Itemized Details found on the crediting Prioritization.</Text>
+                        )}
+                        {creditDetailRows.length > 0 &&
+                          renderDetailTable(creditDetailRows, setCreditDetailRows, "Increase By")}
+                        <div className={styles.balanceRow}>
+                          <Text>
+                            Increased <b>{money(creditRaiseTotal)}</b> of <b>{money(moveTotal)}</b>
+                          </Text>
+                          {creditBalanced ? (
+                            <Badge color="success" appearance="tint">
+                              Balanced
+                            </Badge>
+                          ) : (
+                            <Badge color="warning" appearance="tint">
+                              {creditRemaining > 0
+                                ? `${money(creditRemaining)} left to increase`
+                                : `${money(-creditRemaining)} over`}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -1148,11 +1132,17 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
             <Divider />
 
-            <div className={styles.footer}>
-              <Button appearance="primary" disabled={!canSave || saving} onClick={() => void save()}>
-                {saving ? "Saving..." : "Save realignment items"}
+            <div className={styles.footerCenter}>
+              <Button
+                appearance="subtle"
+                size="small"
+                className={mergeClasses(styles.saveButton, "larger-10")}
+                icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
+                disabled={!canSave || saving}
+                onClick={() => void save()}
+              >
+                {saving ? "Saving…" : "Save"}
               </Button>
-              {saving && <Spinner size="tiny" />}
               {saveMsg && (
                 <Banner kind="success">
                   {saveMsg}
