@@ -1,0 +1,41 @@
+RealignmentProcessor started. Entity: book_realignments, Message: Update, Stage: 40
+RealignmentProcessor: item-based realignment (entryMode=0, allSameFundSAG=False).
+RealignmentProcessor: Approved and beginning execution.
+ProcessItems: processing 1 active realignment item(s) (creditPrioItemized=False).
+
+Realignment ledger pair created: debit 2e7b0429-37ef-f111-84eb-001dd8204369 / credit 2f7b0429-37ef-f111-84eb-001dd8204369 (amount 5000.0000000000).
+LOA b37a1e38-fe86-f111-ab10-001dd8204de0: TDP=467264200.0000000000 (tracks 467269000.0000000000 + ledger -4800.0000000000), allocated=398467984.0300000000, Remaining=68796215.9700000000
+LOA cd5e9ded-fd86-f111-ab10-001dd8204de0: TDP=147910800.0000000000 (tracks 147871000.0000000000 + ledger 39800.0000000000), allocated=140391527.3700000000, Remaining=7519272.6300000000
+
+Realignment: Prioritization Funding 20569cba-67b7-f111-aaac-001dd8204de0 funded 1,178,029.23 -> 1,173,029.23.
+
+RF 3170caf6-42d7-4d41-b7ea-21636ada3546 rollup: Funded=50292217.8200000000 (Prio=0 + RD=0 + PF=50292217.8200000000), Validated=50297217.8200000000 (Prio=0 + RD=0 + PF=50297217.8200000000)
+Realignment: RF 3170caf6-42d7-4d41-b7ea-21636ada3546 TDP 62,495,000.00 -> 62,490,000.00.
+
+RF e6024344-472f-4b88-89dd-8a5000ecea43 TDP 2,766,900.00 -> 2,771,900.00.
+PF dbe27fe0-19a6-f111-b8dd-001dd82075ff funded 19,800.00 -> 24,800.00.
+RF e6024344-472f-4b88-89dd-8a5000ecea43 rollup: Funded=2771900.0000000000 (Prio=0 + RD=0 + PF=2771900.0000000000), Validated=2771900.0000000000 (Prio=0 + RD=0 + PF=2771900.0000000000)
+
+Prioritization 2af1b8f3-0fdf-f111-84e9-001dd820118e is in Itemized mode — junction → Prioritization rollup skipped (PrioritizationItemizedRollup owns the total).
+Prioritization 4fbe19f2-0fdf-f111-84e9-001dd8204369 rollup: Funded=24800.0000000000, Validated=24800.0000000000
+
+Unhandled exception: System.ServiceModel.FaultException`1[Microsoft.Xrm.Sdk.OrganizationServiceFault]: Requested Amount cannot be less than Funded Amount.  Create a Turn-In if reduction is necessary. (Fault Detail is equal to Exception details: 
+ErrorCode: 0x80040265
+Message: Requested Amount cannot be less than Funded Amount.  Create a Turn-In if reduction is necessary.
+TimeStamp: 2026-12-03T16:32:49.0000000Z
+OriginalException: System.ServiceModel.FaultException`1[Microsoft.Xrm.Sdk.OrganizationServiceFault]: Requested Amount cannot be less than Funded Amount.  Create a Turn-In if reduction is necessary. (Fault Detail is equal to Exception details: 
+ErrorCode: 0x80040265
+Message: Requested Amount cannot be less than Funded Amount.  Create a Turn-In if reduction is necessary.
+TimeStamp: 2026-12-03T16:32:49.5756390Z
+--
+Exception details: 
+ErrorCode: 0x80040265
+Message: Requested Amount cannot be less than Funded Amount.  Create a Turn-In if reduction is necessary.
+TimeStamp: 2026-12-03T16:32:49.5756390Z
+--
+Exception details: 
+ErrorCode: 0x80040265
+Message: Requested Amount cannot be less than Funded Amount.  Create a Turn-In if reduction is necessary.
+TimeStamp: 2026-12-03T16:32:49.5756390Z
+--
+Exception details...).
