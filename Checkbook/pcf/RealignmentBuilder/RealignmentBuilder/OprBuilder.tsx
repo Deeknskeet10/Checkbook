@@ -33,7 +33,6 @@ import {
   PRIORITIZATION,
   PRIO_FUNDING,
   REQ_FUNDING,
-  REQ_DETAILS,
   RD_FUNDING,
   SET,
   FV,
@@ -51,11 +50,12 @@ import {
 } from "./shared";
 
 /**
- * OPR entry path (FY27 §9.9): one RF -> RF move of TDP. When the debit RF's funding is
- * split across Requirement Details (RDF junctions), the part of the move Withholding
- * cannot cover must be taken out of those junctions; on the credit side the user may
- * push some or all of the landing amount into the credit Requirement's details. The
- * server (RealignmentValidator / RealignmentProcessor) enforces the same rules.
+ * OPR entry path (FY27 §9.9): one RF -> RF move of TDP. The debit RF gives up Withholding
+ * first, then Funded. When its funding is split across Requirement Details (RDF junctions),
+ * the Funded part must be taken out of those junctions. The whole amount always lands on
+ * the credit RF as Withholding: no credit Requirement Detail increases are created.
+ * The server (RealignmentValidator / RealignmentProcessor) enforces the debit rules and
+ * raises only the credit RF's TDP for the move itself.
  */
 export interface OprBuilderProps {
   webAPI: WebApi;
@@ -65,21 +65,19 @@ export interface OprBuilderProps {
 interface RfOpt {
   id: string;
   name: string;
-  requirementId: string;
   tdp: number;
   funded: number;
   withholding: number;
 }
 
-/** One Requirement Detail line: an RDF to reduce (debit) or an RD to fund (credit). */
+/** One debit-side Requirement Detail Funding line that can be reduced. */
 interface RdLine {
-  id: string; // RDF id on the debit side, RD id on the credit side
+  id: string; // RDF id
   item: string;
   tdc: string;
   mdep: string;
   name: string;
   funded: number; // current funded on this RF
-  validated: number;
   selected: boolean;
   amount: string;
 }
@@ -120,18 +118,13 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
 
   const [debitPrioFunded, setDebitPrioFunded] = React.useState(false);
   const [debitLines, setDebitLines] = React.useState<RdLine[]>([]);
-  const [creditOnPrioPath, setCreditOnPrioPath] = React.useState(false);
-  const [creditLines, setCreditLines] = React.useState<RdLine[]>([]);
 
   const [saved, setSaved] = React.useState<SavedOpr | null>(null);
   const [savedReductions, setSavedReductions] = React.useState<Map<string, number>>(new Map());
   const [savedIncreases, setSavedIncreases] = React.useState<Map<string, number>>(new Map());
   const [savedLineLabels, setSavedLineLabels] = React.useState<Map<string, string>>(new Map());
-  // Amounts to pre-fill when the debit/credit lines (re)load after Edit.
-  const prefill = React.useRef<{ red: Map<string, number>; inc: Map<string, number> }>({
-    red: new Map(),
-    inc: new Map(),
-  });
+  // Reduction amounts to pre-fill when the debit lines (re)load after Edit.
+  const prefill = React.useRef<Map<string, number>>(new Map());
   const [prefillKey, setPrefillKey] = React.useState(0);
 
   // Narrowing filters per side: [Distributing Official] [Fund]. They only shape the RF search
@@ -230,12 +223,10 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   }, [webAPI, recordId, reloadKey]);
 
   // ---- RF search (thousands per FY: never preloaded) --------------------------
-  const RF_SELECT =
-    "?$select=book_name,book_newtdp,book_newfundedamount,book_newwithholding,_book_requirement_value";
+  const RF_SELECT = "?$select=book_name,book_newtdp,book_newfundedamount,book_newwithholding";
   const toRf = (e: Record<string, unknown>): RfOpt => ({
     id: cleanId(e.book_requirementfundingid),
     name: (e.book_name as string) ?? "(RF)",
-    requirementId: cleanId(e._book_requirement_value),
     tdp: num(e.book_newtdp),
     funded: num(e.book_newfundedamount),
     withholding: num(e.book_newwithholding),
@@ -335,14 +326,14 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
           ),
           webAPI.retrieveMultipleRecords(
             RD_FUNDING,
-            `?$select=book_fundedamount,book_validatedamount` +
+            `?$select=book_fundedamount` +
               `&$filter=_book_requirementfunding_value eq ${debitRfId} and statecode eq ${STATECODE_ACTIVE}` +
               `&$expand=book_RequirementDetail($select=book_name,${RD_LABELS})`
           ),
         ]);
         if (cancelled) return;
         setDebitPrioFunded(pf.entities.length > 0 || prio.entities.length > 0);
-        const red = prefill.current.red;
+        const red = prefill.current;
         setDebitLines(
           rdf.entities
             .map((e) => {
@@ -355,7 +346,6 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                 mdep: label(rd, "book_mdep"),
                 name: (rd.book_name as string) ?? "(detail)",
                 funded: num(e.book_fundedamount),
-                validated: num(e.book_validatedamount),
                 selected: red.has(id),
                 amount: red.has(id) ? String(red.get(id)) : "",
               };
@@ -370,68 +360,6 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
       cancelled = true;
     };
   }, [webAPI, debitRfId, reloadKey, prefillKey]);
-
-  // ---- credit RF: direct-funded Requirement? its Requirement Details ---------
-  React.useEffect(() => {
-    const reqId = creditRf?.requirementId ?? "";
-    if (!creditRfId || !reqId) {
-      setCreditLines([]);
-      setCreditOnPrioPath(false);
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [prio, rds, rdf] = await Promise.all([
-          webAPI.retrieveMultipleRecords(
-            PRIORITIZATION,
-            `?$select=book_name&$filter=_book_requirement_value eq ${reqId} and statecode eq ${STATECODE_ACTIVE}&$top=1`
-          ),
-          webAPI.retrieveMultipleRecords(
-            REQ_DETAILS,
-            `?$select=book_name,book_validatedamount,${RD_LABELS}` +
-              `&$filter=_book_requirement_value eq ${reqId} and statecode eq ${STATECODE_ACTIVE}&$orderby=book_name asc`
-          ),
-          webAPI.retrieveMultipleRecords(
-            RD_FUNDING,
-            `?$select=book_fundedamount,_book_requirementdetail_value` +
-              `&$filter=_book_requirementfunding_value eq ${creditRfId} and statecode eq ${STATECODE_ACTIVE}`
-          ),
-        ]);
-        if (cancelled) return;
-        // Requirement Details can only be funded directly when the Requirement is not on
-        // the Prioritization path (RequirementDetailFundingGuard enforces Prio XOR RD).
-        const onPrio = prio.entities.length > 0;
-        setCreditOnPrioPath(onPrio);
-        const fundedByRd = new Map<string, number>();
-        for (const e of rdf.entities) fundedByRd.set(cleanId(e._book_requirementdetail_value), num(e.book_fundedamount));
-        const inc = prefill.current.inc;
-        setCreditLines(
-          onPrio
-            ? []
-            : rds.entities.map((e) => {
-                const id = cleanId(e.book_requirementdetailsid);
-                return {
-                  id,
-                  item: label(e, "book_item"),
-                  tdc: label(e, "book_tdc"),
-                  mdep: label(e, "book_mdep"),
-                  name: (e.book_name as string) ?? "(detail)",
-                  funded: fundedByRd.get(id) ?? 0,
-                  validated: num(e.book_validatedamount),
-                  selected: inc.has(id),
-                  amount: inc.has(id) ? String(inc.get(id)) : "",
-                };
-              })
-        );
-      } catch {
-        if (!cancelled) setError("Could not load the credit Requirement's details.");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [webAPI, creditRfId, creditRf?.requirementId, reloadKey, prefillKey]);
 
   // ---- derived ---------------------------------------------------------------
   const amt = num(amount);
@@ -450,8 +378,6 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const overReduceLine = debitLines.some((l) => l.selected && num(l.amount) > l.funded + EPS);
   const reduceRemaining = requiredReduction - reduceTotal;
   const debitBalanced = Math.abs(reduceRemaining) < EPS;
-  const increaseTotal = creditLines.filter((l) => l.selected).reduce((s, l) => s + num(l.amount), 0);
-  const overIncrease = increaseTotal > amt + EPS;
   // Debit-side preview: TDP -amount; Withholding goes first, Funded covers the rest.
   // Funded is only drawn on when the amount exceeds Withholding AND the RF's Funded is its own
   // (Prioritization-funded Funded cannot move here).
@@ -459,10 +385,8 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const debitWithholdingDown = debitRf && amountOk ? Math.min(amt, withholding) : 0;
   const debitFundedDown =
     debitRf && amountOk && !debitPrioFunded ? Math.min(Math.max(0, amt - withholding), debitRf.funded) : 0;
-  // Credit-side preview: TDP +amount; details assigned -> Funded, the rest -> Withholding.
-  const creditTdpUp = creditRf && amountOk ? amt : 0;
-  const creditFundedUp = creditRf && amountOk ? Math.min(increaseTotal, amt) : 0;
-  const creditWithholdingUp = creditRf && amountOk ? Math.max(0, amt - increaseTotal) : 0;
+  // Credit-side preview: the whole amount raises TDP and lands as Withholding. Funded never changes.
+  const creditUp = creditRf && amountOk ? amt : 0;
 
   const canSave =
     isActive &&
@@ -472,19 +396,15 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
     amt > EPS &&
     !overAvailable &&
     !overReduceLine &&
-    debitBalanced &&
-    !overIncrease;
+    debitBalanced;
 
-  const setLine = (
-    setter: React.Dispatch<React.SetStateAction<RdLine[]>>,
-    id: string,
-    patch: Partial<RdLine>
-  ): void => setter((rows) => rows.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+  const setLine = (id: string, patch: Partial<RdLine>): void =>
+    setDebitLines((rows) => rows.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   // ---- edit: reopen pre-filled from what is saved -----------------------------
   const beginEdit = (): void => {
     setSaveMsg(null);
-    prefill.current = { red: savedReductions, inc: savedIncreases };
+    prefill.current = savedReductions;
     if (saved) {
       setDebitRfId(saved.debitRfId);
       setCreditRfId(saved.creditRfId);
@@ -537,16 +457,6 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
             [`book_RequirementDetailFunding@odata.bind`]: `/${SET.rdf}(${l.id})`,
           });
         }
-      }
-
-      // 5) optional credit RD increases.
-      for (const l of creditLines.filter((x) => x.selected && num(x.amount) > 0)) {
-        await webAPI.createRecord(RDF_INCREASE, {
-          book_newamount: num(l.amount),
-          [`book_Realignment@odata.bind`]: `/${SET.realignment}(${recordId})`,
-          [`book_RequirementDetail@odata.bind`]: `/${SET.rd}(${l.id})`,
-          [`book_RequirementFunding@odata.bind`]: `/${SET.rf}(${creditRfId})`,
-        });
       }
 
       setSaveMsg("Realignment saved. Submit it for approval from the Approval panel.");
@@ -649,6 +559,12 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                 </tbody>
               </table>
             </>
+          )}
+          {isActive && savedIncreases.size > 0 && (
+            <Banner kind="warn">
+              This draft was saved with credit Requirement Detail increases. Approved as it is, that part lands in Funded.
+              To move the whole amount into Withholding, choose Edit and save again.
+            </Banner>
           )}
           {savedIncreases.size > 0 && (
             <>
@@ -770,26 +686,20 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                   />
                 </div>
                 {creditRf && (
-                  // The incoming amount raises TDP; what is assigned to Requirement Details raises
-                  // Funded, and the rest lands as Withholding. Only boxes that change turn green.
+                  // The incoming amount raises TDP and lands as Withholding. Only boxes that change turn green.
                   <div className={styles.cards}>
                     <FigureCard
                       title="TDP"
                       value={creditRf.tdp}
-                      tone={creditTdpUp > 0 ? "success" : "neutral"}
-                      delta={creditTdpUp}
+                      tone={creditUp > 0 ? "success" : "neutral"}
+                      delta={creditUp}
                     />
-                    <FigureCard
-                      title="Funded"
-                      value={creditRf.funded}
-                      tone={creditFundedUp > 0 ? "success" : "neutral"}
-                      delta={creditFundedUp}
-                    />
+                    <FigureCard title="Funded" value={creditRf.funded} tone="neutral" delta={0} />
                     <FigureCard
                       title="Withholding"
                       value={creditRf.withholding}
-                      tone={creditWithholdingUp > 0 ? "success" : "neutral"}
-                      delta={creditWithholdingUp}
+                      tone={creditUp > 0 ? "success" : "neutral"}
+                      delta={creditUp}
                     />
                   </div>
                 )}
@@ -839,7 +749,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                                 <Checkbox
                                   checked={l.selected}
                                   onChange={(_, d) =>
-                                    setLine(setDebitLines, l.id, {
+                                    setLine(l.id, {
                                       selected: !!d.checked,
                                       amount: d.checked ? l.amount : "",
                                     })
@@ -853,7 +763,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                                   aria-label="Reduce by"
                                   disabled={!l.selected}
                                   value={l.amount}
-                                  onChange={(v) => setLine(setDebitLines, l.id, { amount: v })}
+                                  onChange={(v) => setLine(l.id, { amount: v })}
                                 />
                               </td>
                             </tr>
@@ -876,76 +786,6 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                             {reduceRemaining > 0
                               ? `${money(reduceRemaining)} left to reduce`
                               : `${money(-reduceRemaining)} over`}
-                          </Badge>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </>
-            )}
-
-            {/* Credit: optional RD increases. The cards already show where the amount lands, so this
-                only appears when there are Requirement Details the user can actually assign it to. */}
-            {creditRf && amt > 0 && !creditOnPrioPath && !!creditRf.requirementId && creditLines.length > 0 && (
-              <>
-                <Divider />
-                <div className={styles.section}>
-                  <Text className={styles.heading}>Requirement Detail increases (credit side, optional)</Text>
-                  {(
-                    <>
-                      <Text>
-                        Fund the credit Requirement&apos;s details from the incoming amount. Anything not assigned stays on
-                        the RF as Withholding.
-                      </Text>
-                      <table className={styles.table}>
-                        <thead>
-                          <tr>
-                            <th className={styles.th}></th>
-                            {lineHead}
-                            <th className={styles.th}>Validated</th>
-                            <th className={styles.th}>Funded on this RF</th>
-                            <th className={styles.th}>Increase by</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {creditLines.map((l) => (
-                            <tr key={l.id}>
-                              <td className={styles.td}>
-                                <Checkbox
-                                  checked={l.selected}
-                                  onChange={(_, d) =>
-                                    setLine(setCreditLines, l.id, {
-                                      selected: !!d.checked,
-                                      amount: d.checked ? l.amount : "",
-                                    })
-                                  }
-                                />
-                              </td>
-                              {lineCells(l)}
-                              <td className={styles.td}>{money(l.validated)}</td>
-                              <td className={styles.td}>{money(l.funded)}</td>
-                              <td className={styles.td}>
-                                <AmountBox
-                                  aria-label="Increase by"
-                                  disabled={!l.selected}
-                                  value={l.amount}
-                                  onChange={(v) => setLine(setCreditLines, l.id, { amount: v })}
-                                />
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                      <div className={styles.balanceRow}>
-                        <Text>
-                          Assigned <b>{money(increaseTotal)}</b> of <b>{money(amt)}</b>
-                        </Text>
-                        {overIncrease ? (
-                          <Badge color="danger" appearance="tint">{money(increaseTotal - amt)} over</Badge>
-                        ) : (
-                          <Badge color="informative" appearance="tint">
-                            {money(amt - increaseTotal)} stays as Withholding
                           </Badge>
                         )}
                       </div>

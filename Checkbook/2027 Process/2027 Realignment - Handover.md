@@ -38,13 +38,14 @@ ledger pairs and distributions still move so the books balance.
 |---|---|
 | Plan, fallback and setup document | Done, committed (`a708fcc`) |
 | Restore point: annotated tag `pre-pf-realignment` at `a708fcc` | Done, pushed |
-| `RealignmentBuilder` PCF, version 0.3.9 | **Coded.** `npm run build` and ESLint passed on the code (as 0.3.8); the user then bumped the version and built `solutions/ARNGCheckbookExtensions.zip` (1.9.0.37). Whether it has been imported or tested is unknown |
+| `RealignmentBuilder` PCF, version 0.3.9 | **Coded.** `npm run build` and ESLint passed on the code (as 0.3.8); the user then bumped the version and built `solutions/ARNGCheckbookExtensions.zip` (1.9.0.37). User confirmed 2026-12-03 it had not been imported yet and is moving it into the Test environment, ahead of the new plugins |
+| `RealignmentBuilder` PCF, version 0.3.10: OPR credit always lands as Withholding (section 5) | **Coded.** `npm run build` and ESLint passed. Delivery zip not rebuilt, not imported, not tested. Not committed |
 | Plugins | **Not started** (section 6) |
 | Column and `RealignmentItemDerivedFields` Update step (plan 4.2, 4.3) | Done in the environment exported to `solutions/ARNGCheckbookPlugins_1_0_0_3.zip`: filter and `PreImage` include the new column, `PreImage` includes `book_realignment`. Gov not confirmed |
 | Duplicate `PreImage` on `SwapItemDerivedFieldsPlugin` Update | Removed in that same export. Gov not confirmed |
 | Environment checks (plan 4.4) | Not confirmed |
 
-**Do not import builder 0.3.9 into a shared or gov environment until the new plugin DLL is
+**Do not import builder 0.3.9 or later into a shared or gov environment until the new plugin DLL is
 registered there.** With the old plugins, its drafts approve the old way (Validated gets written),
 and a draft crediting an Itemized Prioritization with 2+ PF rows fails at approval, because the
 builder no longer hides those. If the new column is missing, Save stops before changing anything.
@@ -59,8 +60,15 @@ Folder `pcf/RealignmentBuilder/RealignmentBuilder/`:
 | `lookups.ts` | New `loadPrioFunding`: active PF rows with RF name, Funded and Fund / PG / SAG (PF's LOA, else the RF's) |
 | `ControlManifest.Input.xml` | Version 0.3.9, description updated |
 
-`OprBuilder.tsx` and `shared.ts` are unchanged. The control is the one marked in progress in
+`OprBuilder.tsx` and `shared.ts` are unchanged in 0.3.9. The control is the one marked in progress in
 `UIUX Upgrade.md`; no styling upgrade work was added here.
+
+**0.3.10, OPR path (user request):** the whole move always lands on the credit RF as Withholding.
+The credit Requirement Detail increase grid is removed and Save creates no
+`book_realignmentrdfincrease` rows. The debit side is unchanged (Withholding first, then Funded;
+Prioritization-funded RFs give up Withholding only). No plugin change is needed for this: the
+executor raises only the credit RF TDP. The server still accepts increase rows, so a draft saved
+earlier with them funds the credit side until it is edited and saved again (the summary warns).
 
 ## 6. Remaining work: plugins (`Plugins/`)
 

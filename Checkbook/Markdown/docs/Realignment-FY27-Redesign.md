@@ -357,5 +357,7 @@ items share the parent's debit Prio by construction.
      `EnforceRdfCreditBalance` requires the RD on the credit RF's Requirement and Σ ≤ landing
      amount; `ApplyRdfIncreases` get-or-creates RD ↔ credit RF junctions after the TDP bump. The
      rest stays as Withholding. A credit Requirement on the Prioritization path takes none.
+     **Changed 2026-12-03 (builder 0.3.10, user-decided):** the builder no longer offers credit
+     increases; the whole amount lands as Withholding. The server support above is still in place.
    - Schema `realign_rdfadjust_schema.py`; validated `fy27_realign_opr_validate.py` (500k/350k/150k
      debit RF moves 200k: 50k RDF reduction, 150k of 200k into two credit details, LOA unchanged).
