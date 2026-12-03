@@ -1,5 +1,5 @@
 import * as React from "react";
-import { WebApi, STATECODE_ACTIVE, cleanId, odataString } from "./shared";
+import { WebApi, STATECODE_ACTIVE, cleanId, num, odataString } from "./shared";
 import type { PickerOpt } from "./SearchPicker";
 
 // Logical names used by the lookups below.
@@ -141,6 +141,75 @@ export async function accountingForRfs(webAPI: WebApi, rfIds: string[]): Promise
 
   for (const [rfId, loaId] of loaByRf) out.set(rfId, byLoa.get(loaId) ?? { fundId: "", officialId: "" });
   return out;
+}
+
+// ---- Prioritization Funding of a Prioritization --------------------------------
+
+export interface PfFunding {
+  id: string;
+  rfId: string;
+  rfName: string;
+  funded: number;
+  /** Fund / PG / SAG of the row's Line of Accounting; "" when it could not be resolved. */
+  fundSagKey: string;
+  fundSagLabel: string;
+}
+
+/**
+ * Every active Prioritization Funding row on a Prioritization, with the Fund / PG / SAG it sits
+ * on. The Line of Accounting is the row's own, else its Requirement Funding's (the same order
+ * RealignmentItemDerivedFields uses). The Fund/SAG values only drive the on-screen hint; the
+ * server derives book_samefundandsag itself.
+ */
+export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<PfFunding[]> {
+  const res = await webAPI.retrieveMultipleRecords(
+    "book_prioritizationfunding",
+    `?$select=book_fundedamount,_book_requirementfunding_value,_book_lineofaccounting_value` +
+      `&$filter=_book_prioritization_value eq ${prioId} and statecode eq ${STATECODE_ACTIVE}` +
+      "&$expand=book_RequirementFunding($select=book_name,_book_lineofaccounting_value)"
+  );
+  const rows = res.entities
+    .map((e) => {
+      const rf = e.book_RequirementFunding as Record<string, unknown> | undefined;
+      return {
+        id: cleanId(e.book_prioritizationfundingid),
+        rfId: cleanId(e._book_requirementfunding_value),
+        rfName:
+          (rf?.book_name as string) ??
+          (e["_book_requirementfunding_value@OData.Community.Display.V1.FormattedValue"] as string) ??
+          "(RF)",
+        funded: num(e.book_fundedamount),
+        loaId: cleanId(e._book_lineofaccounting_value) || cleanId(rf?._book_lineofaccounting_value),
+      };
+    })
+    .filter((r) => r.rfId !== "");
+
+  const byLoa = new Map<string, { key: string; label: string }>();
+  const loaIds = [...new Set(rows.map((r) => r.loaId).filter(Boolean))];
+  for (const part of chunk(loaIds, ID_CHUNK)) {
+    const loas = await webAPI.retrieveMultipleRecords(
+      LOA,
+      `?$select=_book_fund_value,_book_pg_value,_book_sag_value&$filter=${orEq("book_fundinglineid", part)}`
+    );
+    for (const e of loas.entities) {
+      const attrs = ["_book_fund_value", "_book_pg_value", "_book_sag_value"];
+      byLoa.set(cleanId(e.book_fundinglineid), {
+        key: attrs.map((a) => cleanId(e[a])).join("|"),
+        label: attrs
+          .map((a) => (e[`${a}@OData.Community.Display.V1.FormattedValue`] as string) ?? "")
+          .filter(Boolean)
+          .join(" / "),
+      });
+    }
+  }
+
+  return rows
+    .map(({ loaId, ...r }) => ({
+      ...r,
+      fundSagKey: byLoa.get(loaId)?.key ?? "",
+      fundSagLabel: byLoa.get(loaId)?.label ?? "",
+    }))
+    .sort((a, b) => a.rfName.localeCompare(b.rfName));
 }
 
 // ---- OPR Requirement Funding filters -------------------------------------------

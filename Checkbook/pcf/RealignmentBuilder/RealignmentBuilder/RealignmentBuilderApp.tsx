@@ -14,7 +14,7 @@ import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
 import { Banner } from "./Banner";
 import { ListDropdown } from "./ListDropdown";
 import { AmountBox } from "./AmountBox";
-import { loadActualStates, searchFundCenters } from "./lookups";
+import { loadActualStates, loadPrioFunding, searchFundCenters, PfFunding } from "./lookups";
 
 import {
   WebApi,
@@ -23,8 +23,6 @@ import {
   DETAIL_REDUCTION,
   DETAIL_INCREASE,
   PRIORITIZATION,
-  PRIO_FUNDING,
-  REQ_FUNDING,
   ITEMIZED_DETAILS,
   SET,
   FV,
@@ -57,7 +55,6 @@ const FUNDING_MODE_ITEMIZED = 1;
 interface PrioOpt {
   id: string;
   name: string;
-  requirementId: string | null;
   /** The Prioritization's Requirement Funding; its Line of Accounting carries the Fund. */
   rfId: string;
   stateId: string;
@@ -65,16 +62,20 @@ interface PrioOpt {
   fiscalYear: number | null;
   fundingMode: number | null;
 }
-interface PfRow {
-  id: string;
-  rfId: string;
-  rfName: string;
-  funded: number;
+interface PfRow extends PfFunding {
   move: string;
 }
-interface RfOpt {
-  id: string;
+/** A Prioritization Funding dropdown option; `name` is its Requirement Funding's name. */
+interface PfOpt extends PfFunding {
   name: string;
+}
+interface SavedItem {
+  pfId: string;
+  pfName: string;
+  creditPfId: string;
+  creditRfId: string;
+  creditRfName: string;
+  amount: number;
 }
 interface DetailRow {
   id: string;
@@ -88,6 +89,10 @@ interface DetailRow {
   selected: boolean;
   reduce: string;
 }
+
+const toPfOpt = (r: PfFunding): PfOpt => ({ ...r, name: r.rfName });
+const pfOptionLabel = (o: PfOpt): string =>
+  `${o.rfName}  |  ${o.fundSagLabel || "no Fund/SAG"}  |  Funded ${money(o.funded)}`;
 
 const toDetailRow = (e: Record<string, unknown>): DetailRow => {
   const ri = (e.book_RequirementItem as Record<string, unknown> | null | undefined) ?? {};
@@ -104,7 +109,7 @@ const toDetailRow = (e: Record<string, unknown>): DetailRow => {
   };
 };
 
-/** State entry path: debit Prioritization's PF junctions -> credit Prioritization + RF. */
+/** State entry path: debit Prioritization Funding -> credit Prioritization Funding. */
 export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, userId, isAdmin }) => {
   const styles = useStyles();
 
@@ -121,13 +126,13 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const [mode, setMode] = React.useState<"view" | "edit">("edit");
 
   // Already-saved rows (for the read-only summary).
-  const [savedItems, setSavedItems] = React.useState<{ pfId: string; rfId: string; rf: string; amount: number }[]>([]);
+  const [savedItems, setSavedItems] = React.useState<SavedItem[]>([]);
   const [savedReductions, setSavedReductions] = React.useState<{ detailId: string; detail: string; amount: number }[]>([]);
   const [savedIncreases, setSavedIncreases] = React.useState<{ detailId: string; detail: string; amount: number }[]>([]);
   const [debitPrioName, setDebitPrioName] = React.useState<string>("");
   const [creditPrioName, setCreditPrioName] = React.useState<string>("");
 
-  // Prioritizations the user has picked / saved (names, Requirement, funding mode).
+  // Prioritizations the user has picked / saved (names, funding mode).
   const [prios, setPrios] = React.useState<PrioOpt[]>([]);
   const [debitPrioId, setDebitPrioId] = React.useState<string>("");
   const [creditPrioId, setCreditPrioId] = React.useState<string>("");
@@ -139,11 +144,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   // Each side narrows its own Prioritization search by Fund Center.
   const [debitFundCenter, setDebitFundCenter] = React.useState<PickerOpt | null>(null);
   const [creditFundCenter, setCreditFundCenter] = React.useState<PickerOpt | null>(null);
-  const [debitRfId, setDebitRfId] = React.useState<string>("");
+  const [debitPfId, setDebitPfId] = React.useState<string>("");
 
   const [pfRows, setPfRows] = React.useState<PfRow[]>([]);
-  const [creditRfs, setCreditRfs] = React.useState<RfOpt[]>([]);
-  const [creditRfId, setCreditRfId] = React.useState<string>("");
+  const [creditPfRows, setCreditPfRows] = React.useState<PfFunding[]>([]);
+  const [creditPfId, setCreditPfId] = React.useState<string>("");
   const [detailRows, setDetailRows] = React.useState<DetailRow[]>([]);
   const [creditDetailRows, setCreditDetailRows] = React.useState<DetailRow[]>([]);
 
@@ -173,8 +178,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
           REALIGNMENT,
           recordId,
           "?$select=statecode,book_realignmententrymode,book_newfiscalyear,book_newamount," +
-            "_book_debitedprioritization_value,_book_creditedprioritization_value," +
-            "_book_newdebitedrequirement_value,_book_newcreditedrequirement_value"
+            "_book_debitedprioritization_value,_book_creditedprioritization_value"
         );
         if (cancelled) return;
         const active = num(r.statecode) === STATECODE_ACTIVE;
@@ -188,8 +192,6 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         setSelectedFiscalYear(fy == null ? "" : /^FY\d{4}$/.test(fyLabel) ? fyLabel : `FY${fy}`);
         setDebitPrioId(cleanId(r._book_debitedprioritization_value));
         setCreditPrioId(cleanId(r._book_creditedprioritization_value));
-        setDebitRfId(cleanId(r._book_newdebitedrequirement_value));
-        setCreditRfId(cleanId(r._book_newcreditedrequirement_value));
         setDebitPrioName((r[`_book_debitedprioritization_value${FV}`] as string) ?? "");
         setCreditPrioName((r[`_book_creditedprioritization_value${FV}`] as string) ?? "");
 
@@ -238,12 +240,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   // and picked per side (Debit / Credit); without it the prefix stops after the State. Prioritization.book_state is required, so no
   // name has an empty State segment ("FY2027--A20MD-…").
   const PRIO_SELECT =
-    "?$select=book_name,_book_requirement_value,_book_requirementfunding_value,_book_state_value," +
+    "?$select=book_name,_book_requirementfunding_value,_book_state_value," +
     "_book_fundcenter_value,book_newfiscalyear,book_fundingmode";
   const toPrio = (e: Record<string, unknown>): PrioOpt => ({
     id: cleanId(e.book_prioritizationid),
     name: (e.book_name as string) ?? "(unnamed)",
-    requirementId: e._book_requirement_value ? cleanId(e._book_requirement_value) : null,
     rfId: cleanId(e._book_requirementfunding_value),
     stateId: cleanId(e._book_state_value),
     fundCenter: e._book_fundcenter_value
@@ -263,8 +264,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     async (
       typed: string,
       fundCenter: PickerOpt | null,
-      excludeId?: string,
-      excludeMultiRfItemized?: boolean
+      excludeId?: string
     ): Promise<PrioOpt[]> => {
       if (fiscalYear == null || !selectedState) return [];
       const prefix = fundCenter
@@ -279,28 +279,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         PRIORITIZATION,
         `${PRIO_SELECT}&$filter=${filter}&$orderby=book_name asc&$top=${SEARCH_PAGE}`
       );
-      const found = res.entities.map(toPrio);
-      if (!excludeMultiRfItemized) return found;
-      const itemized = found.filter((p) => p.fundingMode === FUNDING_MODE_ITEMIZED);
-      if (itemized.length === 0) return found;
-
-      // Credit side: RealignmentExecutor can only credit an Itemized Prio whose funding sits on
-      // ONE Requirement Funding (PrioritizationSingleRfAutoAllocate no-ops on 2+), so drop any
-      // Itemized Prio with more than one active Prioritization Funding row. Direct Prios are
-      // credited via their own junction upsert and work with any number of RFs. One query per page.
-      const pfRes = await webAPI.retrieveMultipleRecords(
-        PRIO_FUNDING,
-        `?$select=_book_prioritization_value` +
-          `&$filter=statecode eq ${STATECODE_ACTIVE} and (` +
-          itemized.map((p) => `_book_prioritization_value eq ${p.id}`).join(" or ") +
-          ")"
-      );
-      const pfCount = new Map<string, number>();
-      for (const e of pfRes.entities) {
-        const id = cleanId(e._book_prioritization_value);
-        pfCount.set(id, (pfCount.get(id) ?? 0) + 1);
-      }
-      return found.filter((p) => p.fundingMode !== FUNDING_MODE_ITEMIZED || (pfCount.get(p.id) ?? 0) <= 1);
+      return res.entities.map(toPrio);
     },
     [webAPI, fiscalYear, selectedFiscalYear, selectedState]
   );
@@ -310,18 +289,18 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     (q: string) => fetchPrios(q, debitFundCenter),
     [fetchPrios, debitFundCenter]
   );
-  // Credit side: any match except the debit Prioritization and any Itemized Prio split across
-  // 2+ Requirement Fundings (see fetchPrios). Funding mode does not have to match the debit side.
+  // Credit side: any match except the debit Prioritization. Funding mode does not have to match the
+  // debit side.
   // TEMPORARY: the "same Fund as the debit Prioritization" restriction (Prio -> RF -> LOA -> Fund,
   // via accountingForRfs) is removed for now. Restore it from git history when re-enabling.
   const searchCreditPrios = React.useCallback(
-    (q: string) => fetchPrios(q, creditFundCenter, debitPrioId || undefined, true),
+    (q: string) => fetchPrios(q, creditFundCenter, debitPrioId || undefined),
     [fetchPrios, creditFundCenter, debitPrioId]
   );
   const prioLabel = (p: PrioOpt): string => p.name + (p.fundingMode === FUNDING_MODE_ITEMIZED ? "  (Itemized)" : "");
 
-  // A saved selection is not in any result page: fetch it by id so its name,
-  // Requirement and funding mode are known.
+  // A saved selection is not in any result page: fetch it by id so its name
+  // and funding mode are known.
   React.useEffect(() => {
     for (const id of [debitPrioId, creditPrioId]) {
       if (!id || prios.some((p) => p.id === id)) continue;
@@ -355,63 +334,32 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     [webAPI, selectedStateName]
   );
 
-  // Debit RF dropdown: the RFs this Prioritization holds funding on (its Prioritization Funding junctions).
-  const debitRfs = React.useMemo<RfOpt[]>(() => {
-    const seen = new Set<string>();
-    return pfRows
-      .filter((r) => (seen.has(r.rfId) ? false : (seen.add(r.rfId), true)))
-      .map((r) => ({ id: r.rfId, name: r.rfName }));
-  }, [pfRows]);
-  const debitPfRows = pfRows.filter((r) => r.rfId === debitRfId);
+  // Debit dropdown: Prioritization Funding rows that hold money. Credit dropdown: every active row
+  // (a row with zero Funded is a valid target; a Prioritization with no row cannot be credited).
+  const debitPfOpts = React.useMemo<PfOpt[]>(() => pfRows.filter((r) => r.funded > 0).map(toPfOpt), [pfRows]);
+  const creditPfOpts = React.useMemo<PfOpt[]>(() => creditPfRows.map(toPfOpt), [creditPfRows]);
+  const debitPf = pfRows.find((r) => r.id === debitPfId && r.funded > 0) ?? null;
+  const creditPf = creditPfRows.find((r) => r.id === creditPfId) ?? null;
 
-  // Credit RF picker: the Requirement's RFs are already loaded below, so filter them here.
-  const searchCreditRfs = React.useCallback(
-    (q: string): Promise<RfOpt[]> =>
-      Promise.resolve(
-        creditRfs
-          .filter((o) => !q || o.name.toLowerCase().includes(q.toLowerCase()))
-          .slice(0, SEARCH_PAGE)
-      ),
-    [creditRfs]
-  );
-
-  // ---- when debit Prio changes: load its active PF junctions + details -----
+  // ---- when debit Prio changes: load its Prioritization Funding + details --
   React.useEffect(() => {
+    setPfRows([]);
     if (!debitPrioId) {
-      setPfRows([]);
       setDetailRows([]);
       return;
     }
     let cancelled = false;
     void (async () => {
       try {
-        const pfRes = await webAPI.retrieveMultipleRecords(
-          PRIO_FUNDING,
-          `?$select=book_fundedamount,_book_requirementfunding_value` +
-            `&$filter=_book_prioritization_value eq ${debitPrioId} and statecode eq ${STATECODE_ACTIVE}` +
-            "&$expand=book_RequirementFunding($select=book_name)"
-        );
+        // Zero-Funded rows are kept for the saved summary's names; the dropdown hides them.
+        const rows: PfRow[] = (await loadPrioFunding(webAPI, debitPrioId)).map((r) => ({ ...r, move: "" }));
         if (cancelled) return;
-        const rows = pfRes.entities
-          .map((e) => {
-            const rf = e.book_RequirementFunding as Record<string, unknown> | undefined;
-            return {
-              id: cleanId(e.book_prioritizationfundingid),
-              rfId: cleanId(e._book_requirementfunding_value),
-              rfName:
-                (rf?.book_name as string) ??
-                (e[`_book_requirementfunding_value${FV}`] as string) ??
-                "(RF)",
-              funded: num(e.book_fundedamount),
-              move: "",
-            } as PfRow;
-          })
-          .filter((r) => r.funded > 0);
         setPfRows(rows);
-        // Keep the saved / picked debit RF if this Prioritization funds it; otherwise default
-        // to its only RF (or make the user choose).
-        setDebitRfId((prev) =>
-          rows.some((r) => r.rfId === prev) ? prev : rows.length === 1 ? rows[0].rfId : ""
+        // Keep the picked row if it is on this Prioritization; otherwise default to its only
+        // funded row (or make the user choose).
+        const funded = rows.filter((r) => r.funded > 0);
+        setDebitPfId((prev) =>
+          funded.some((r) => r.id === prev) ? prev : funded.length === 1 ? funded[0].id : ""
         );
 
         const idRes = await webAPI.retrieveMultipleRecords(
@@ -435,37 +383,32 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     };
   }, [webAPI, debitPrioId, reloadKey]);
 
-  // ---- when credit Prio changes: load its Requirement's RFs ----------------
+  // ---- when credit Prio changes: load its Prioritization Funding -----------
+  const [creditPfLoading, setCreditPfLoading] = React.useState(false);
   React.useEffect(() => {
-    if (!creditPrio?.requirementId) {
-      setCreditRfs([]);
+    setCreditPfRows([]);
+    if (!creditPrioId) {
+      setCreditPfLoading(false);
       return;
     }
     let cancelled = false;
-    const fyFilter = creditPrio.fiscalYear == null ? "" : ` and book_newfiscalyear eq ${creditPrio.fiscalYear}`;
+    setCreditPfLoading(true);
     void (async () => {
       try {
-        const res = await webAPI.retrieveMultipleRecords(
-          REQ_FUNDING,
-          "?$select=book_name" +
-            `&$filter=_book_requirement_value eq ${creditPrio.requirementId} and statecode eq ${STATECODE_ACTIVE}${fyFilter}` +
-            "&$orderby=book_name asc"
-        );
+        const rows = await loadPrioFunding(webAPI, creditPrioId);
         if (cancelled) return;
-        const opts = res.entities.map((e) => ({
-          id: cleanId(e.book_requirementfundingid),
-          name: (e.book_name as string) ?? "(RF)",
-        }));
-        setCreditRfs(opts);
-        setCreditRfId((prev) => (opts.some((o) => o.id === prev) ? prev : opts.length === 1 ? opts[0].id : ""));
+        setCreditPfRows(rows);
+        setCreditPfId((prev) => (rows.some((r) => r.id === prev) ? prev : rows.length === 1 ? rows[0].id : ""));
       } catch {
-        if (!cancelled) setError("Could not load the crediting Requirement Fundings.");
+        if (!cancelled) setError("Could not load the crediting Prioritization's funding.");
+      } finally {
+        if (!cancelled) setCreditPfLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [webAPI, creditPrio, reloadKey]);
+  }, [webAPI, creditPrioId, reloadKey]);
 
   // ---- when credit Prio is Itemized: load its details to increase ----------
   React.useEffect(() => {
@@ -504,7 +447,8 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         const [items, reds, incs] = await Promise.all([
           webAPI.retrieveMultipleRecords(
             REALIGNMENT_ITEM,
-            `?$select=book_newamount,_book_creditrequirementfunding_value,_book_debitprioritizationfunding_value` +
+            `?$select=book_newamount,_book_creditrequirementfunding_value,_book_debitprioritizationfunding_value,` +
+              "_book_creditprioritizationfunding_value" +
               `&$filter=_book_realignment_value eq ${recordId} and statecode eq ${STATECODE_ACTIVE}` +
               " and _book_debitprioritizationfunding_value ne null"
           ),
@@ -520,10 +464,12 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
           ),
         ]);
         if (cancelled) return;
-        const its = items.entities.map((e) => ({
-          pfId: e._book_debitprioritizationfunding_value ? cleanId(e._book_debitprioritizationfunding_value) : "",
-          rfId: e._book_creditrequirementfunding_value ? cleanId(e._book_creditrequirementfunding_value) : "",
-          rf: (e[`_book_creditrequirementfunding_value${FV}`] as string) ?? "(RF)",
+        const its: SavedItem[] = items.entities.map((e) => ({
+          pfId: cleanId(e._book_debitprioritizationfunding_value),
+          pfName: (e[`_book_debitprioritizationfunding_value${FV}`] as string) ?? "(PF)",
+          creditPfId: cleanId(e._book_creditprioritizationfunding_value),
+          creditRfId: cleanId(e._book_creditrequirementfunding_value),
+          creditRfName: (e[`_book_creditrequirementfunding_value${FV}`] as string) ?? "(RF)",
           amount: num(e.book_newamount),
         }));
         setSavedItems(its);
@@ -544,7 +490,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         // Default to the summary when something is already saved.
         if (its.length > 0) setMode("view");
       } catch {
-        /* non-fatal: summary just stays empty */
+        if (!cancelled) setError("Could not load the saved realignment items.");
       }
     })();
     return () => {
@@ -553,10 +499,9 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   }, [webAPI, recordId, reloadKey]);
 
   // ---- derived totals ------------------------------------------------------
-  // One debit RF: its junction row(s) carry the move amount.
-  const selectedPf = debitPfRows.filter((r) => num(r.move) > 0);
-  const moveTotal = selectedPf.reduce((s, r) => s + num(r.move), 0);
-  const overMove = selectedPf.find((r) => num(r.move) > r.funded + EPS);
+  // One debit Prioritization Funding -> one credit Prioritization Funding.
+  const moveTotal = debitPf ? Math.max(0, num(debitPf.move)) : 0;
+  const overMove = !!debitPf && moveTotal > debitPf.funded + EPS;
   const reduceTotal = detailRows.filter((r) => r.selected).reduce((s, r) => s + num(r.reduce), 0);
   const overReduce = detailRows.find((r) => r.selected && num(r.reduce) > r.funded + EPS);
   const needReductions = !!debitIsItemized && moveTotal > 0;
@@ -570,40 +515,17 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const creditRemaining = moveTotal - creditRaiseTotal;
   const creditBalanced = !needIncreases || Math.abs(creditRemaining) < EPS;
 
-  // An Itemized credit Prio must sit on a single RF (see fetchPrios). The search already hides
-  // multi-RF ones; this catches drafts saved before that rule.
-  const [creditMultiRf, setCreditMultiRf] = React.useState(false);
-  React.useEffect(() => {
-    if (!creditPrioId || !creditIsItemized) {
-      setCreditMultiRf(false);
-      return;
-    }
-    let cancelled = false;
-    void (async () => {
-      try {
-        const res = await webAPI.retrieveMultipleRecords(
-          PRIO_FUNDING,
-          `?$select=book_prioritizationfundingid` +
-            `&$filter=_book_prioritization_value eq ${creditPrioId} and statecode eq ${STATECODE_ACTIVE}`
-        );
-        if (!cancelled) setCreditMultiRf(res.entities.length > 1);
-      } catch {
-        if (!cancelled) setError("Could not check the crediting Prioritization's Requirement Fundings.");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [webAPI, creditPrioId, creditIsItemized, reloadKey]);
+  // Fund/SAG comparison of the two rows; null until both are picked and resolved.
+  const sameFundSag =
+    debitPf?.fundSagKey && creditPf?.fundSagKey ? debitPf.fundSagKey === creditPf.fundSagKey : null;
 
   const canSave =
     isActive &&
     !!debitPrioId &&
     !!creditPrioId &&
     debitPrioId !== creditPrioId &&
-    !creditMultiRf &&
-    !!debitRfId &&
-    !!creditRfId &&
+    !!debitPf &&
+    !!creditPf &&
     moveTotal > EPS &&
     !overMove &&
     !overReduce &&
@@ -612,35 +534,39 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
   // ---- save ----------------------------------------------------------------
   const save = async (): Promise<void> => {
-    if (!recordId || !canSave) return;
+    if (!recordId || !canSave || !debitPf || !creditPf) return;
     setSaving(true);
     setError(null);
     setSaveMsg(null);
     try {
-      // 1) parent: entry mode + the four selections (debit/credit Prioritization and
-      //    Requirement Funding) + legacy amount (for the flow viz). The items below, not
-      //    these parent lookups, drive processing in the FY27 item model.
+      // 0) fail before anything is changed if the credit Prioritization Funding column is missing
+      //    in this environment; otherwise the wipe below would empty the draft.
+      await webAPI.retrieveMultipleRecords(REALIGNMENT_ITEM, "?$select=_book_creditprioritizationfunding_value&$top=1");
+
+      // 1) parent: entry mode + the debit/credit Prioritization and Requirement Funding (taken from
+      //    the two Prioritization Funding rows) + legacy amount (for the flow viz). The item below,
+      //    not these parent lookups, drives processing in the FY27 item model.
       await webAPI.updateRecord(REALIGNMENT, recordId, {
         book_realignmententrymode: ENTRY_MODE_STATE,
         book_newamount: moveTotal,
         [`book_DebitedPrioritization@odata.bind`]: `/${SET.prio}(${debitPrioId})`,
         [`book_CreditedPrioritization@odata.bind`]: `/${SET.prio}(${creditPrioId})`,
-        [`book_newDebitedRequirement@odata.bind`]: `/${SET.rf}(${debitRfId})`,
-        [`book_newCreditedRequirement@odata.bind`]: `/${SET.rf}(${creditRfId})`,
+        [`book_newDebitedRequirement@odata.bind`]: `/${SET.rf}(${debitPf.rfId})`,
+        [`book_newCreditedRequirement@odata.bind`]: `/${SET.rf}(${creditPf.rfId})`,
       });
 
       // 2) rebuild: wipe every child row (both entry modes) before re-creating.
       await wipeRealignmentChildren(webAPI, recordId);
 
-      // 3) create one item per selected PF (debit PF -> credit RF, move amount).
-      for (const r of selectedPf) {
-        await webAPI.createRecord(REALIGNMENT_ITEM, {
-          book_newamount: num(r.move),
-          [`book_Realignment@odata.bind`]: `/${SET.realignment}(${recordId})`,
-          [`book_DebitPrioritizationFunding@odata.bind`]: `/${SET.pf}(${r.id})`,
-          [`book_CreditRequirementFunding@odata.bind`]: `/${SET.rf}(${creditRfId})`,
-        });
-      }
+      // 3) the item: debit PF -> credit PF. The credit RF is filled too, so approval, reporting and a
+      //    revert to the previous plugins keep working.
+      await webAPI.createRecord(REALIGNMENT_ITEM, {
+        book_newamount: moveTotal,
+        [`book_Realignment@odata.bind`]: `/${SET.realignment}(${recordId})`,
+        [`book_DebitPrioritizationFunding@odata.bind`]: `/${SET.pf}(${debitPf.id})`,
+        [`book_CreditPrioritizationFunding@odata.bind`]: `/${SET.pf}(${creditPf.id})`,
+        [`book_CreditRequirementFunding@odata.bind`]: `/${SET.rf}(${creditPf.rfId})`,
+      });
 
       // 4) create detail reductions (Itemized debit only).
       if (needReductions) {
@@ -683,8 +609,12 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     setSaveMsg(null);
     const moveByPf = new Map(savedItems.map((i) => [i.pfId, i.amount]));
     setPfRows((rows) => rows.map((r) => (moveByPf.has(r.id) ? { ...r, move: String(moveByPf.get(r.id)) } : r)));
-    const savedPfRow = pfRows.find((r) => moveByPf.has(r.id));
-    if (savedPfRow) setDebitRfId(savedPfRow.rfId);
+    const saved = savedItems[0];
+    if (saved) {
+      setDebitPfId(saved.pfId);
+      // A draft from the previous builder has no credit PF: take the row on its saved credit RF.
+      setCreditPfId(saved.creditPfId || (creditPfRows.find((r) => r.rfId === saved.creditRfId)?.id ?? ""));
+    }
     const prefill = (saved: { detailId: string; amount: number }[]) => {
       const byDetail = new Map(saved.map((d) => [d.detailId, d.amount]));
       return (rows: DetailRow[]): DetailRow[] =>
@@ -692,8 +622,6 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
     };
     setDetailRows(prefill(savedReductions));
     setCreditDetailRows(prefill(savedIncreases));
-    const savedRf = savedItems.find((i) => i.rfId)?.rfId;
-    if (savedRf) setCreditRfId(savedRf);
     setMode("edit");
   };
 
@@ -751,19 +679,27 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
           <table className={styles.table}>
             <thead>
               <tr>
-                <th className={styles.th}>Credit Requirement Funding</th>
-                <th className={styles.th}>Amount</th>
+                <th className={styles.th}>From (Requirement Funding)</th>
+                <th className={styles.th}>To (Requirement Funding)</th>
+                <th className={styles.th}>Funded moved</th>
               </tr>
             </thead>
             <tbody>
               {savedItems.map((r, i) => (
                 <tr key={i}>
-                  <td className={styles.td}>{r.rf}</td>
+                  <td className={styles.td}>{pfRows.find((p) => p.id === r.pfId)?.rfName ?? r.pfName}</td>
+                  <td className={styles.td}>{r.creditRfName}</td>
                   <td className={styles.td}>{money(r.amount)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {isActive && savedItems.some((r) => !r.creditPfId) && (
+            <Banner kind="info">
+              This draft names a credit Requirement Funding but no credit Prioritization Funding. Approved as it is, it
+              runs the previous way. To move Funded Amount only, choose Edit items and save again.
+            </Banner>
+          )}
           {savedReductions.length > 0 && (
             <>
               <Text className={styles.heading}>Debit detail reductions</Text>
@@ -924,13 +860,16 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                       />
                     </div>
                     <div className={styles.field}>
-                      <Label weight="semibold">Requirement Funding</Label>
+                      <Label weight="semibold">Prioritization Funding</Label>
                       <ListDropdown
-                        placeholder={debitPrioId ? "Select the RF to move funds FROM" : "Pick a debiting Prioritization first"}
+                        placeholder={
+                          debitPrioId ? "Select the funding to move FROM" : "Pick a debiting Prioritization first"
+                        }
                         disabled={!debitPrioId}
-                        options={debitRfs}
-                        selected={debitRfs.find((o) => o.id === debitRfId) ?? null}
-                        onSelect={(o) => setDebitRfId(o.id)}
+                        options={debitPfOpts}
+                        selected={debitPfOpts.find((o) => o.id === debitPfId) ?? null}
+                        optionLabel={pfOptionLabel}
+                        onSelect={(o) => setDebitPfId(o.id)}
                       />
                     </div>
                   </div>
@@ -965,23 +904,23 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                           setCreditPrioId(p.id);
                         }}
                       />
-                      {creditMultiRf && (
-                        <Banner kind="error">
-                          This Itemized Prioritization is split across more than one Requirement Funding, which
-                          realignments can&apos;t credit. Pick an Itemized Prioritization funded from a single
-                          Requirement Funding.
-                        </Banner>
-                      )}
                     </div>
                     <div className={styles.field}>
-                      <Label weight="semibold">Requirement Funding</Label>
+                      <Label weight="semibold">Prioritization Funding</Label>
                       <ListDropdown
-                        placeholder={creditPrioId ? "Select the receiving RF" : "Pick a crediting Prioritization first"}
+                        placeholder={creditPrioId ? "Select the receiving funding" : "Pick a crediting Prioritization first"}
                         disabled={!creditPrioId}
-                        options={creditRfs}
-                        selected={creditRfs.find((o) => o.id === creditRfId) ?? null}
-                        onSelect={(o) => setCreditRfId(o.id)}
+                        busy={creditPfLoading}
+                        options={creditPfOpts}
+                        selected={creditPfOpts.find((o) => o.id === creditPfId) ?? null}
+                        optionLabel={pfOptionLabel}
+                        onSelect={(o) => setCreditPfId(o.id)}
                       />
+                      {creditPrioId && !creditPfLoading && creditPfRows.length === 0 && (
+                        <Banner kind="warn">
+                          This Prioritization has no active Prioritization Funding, so it can&apos;t be credited.
+                        </Banner>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -990,50 +929,66 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
 
             <Divider />
 
-            {/* PF junction (the debit RF's funding on the debit Prioritization) */}
+            {/* The one move: debit Prioritization Funding -> credit Prioritization Funding */}
             <div className={styles.section}>
-              <Text className={styles.heading}>
-                Prioritization Funding to move {debitPrio ? `from ${debitPrio.name}` : ""}
-              </Text>
+              <Text className={styles.heading}>Funded Amount to move</Text>
               {!debitPrioId && <Text>Select a debiting Prioritization to list its funding.</Text>}
-              {debitPrioId && pfRows.length === 0 && <Text>No active funded Prioritization Funding on this Prioritization.</Text>}
-              {debitPrioId && pfRows.length > 0 && !debitRfId && <Text>Select the debit Requirement Funding.</Text>}
-              {debitPfRows.length > 0 && (
+              {debitPrioId && pfRows.length > 0 && debitPfOpts.length === 0 && (
+                <Text>No funded Prioritization Funding on this Prioritization.</Text>
+              )}
+              {debitPfOpts.length > 0 && !debitPf && <Text>Select the debit Prioritization Funding.</Text>}
+              {debitPf && (
                 <table className={styles.table}>
                   <thead>
                     <tr>
+                      <th className={styles.th}>Side</th>
                       <th className={styles.th}>Requirement Funding</th>
-                      <th className={styles.th}>Funded</th>
-                      <th className={styles.th}>Move amount</th>
+                      <th className={styles.th}>Fund / PG / SAG</th>
+                      <th className={styles.th}>Funded now</th>
+                      <th className={styles.th}>Funded after</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {debitPfRows.map((r) => (
-                      <tr key={r.id}>
-                        <td className={styles.td}>{r.rfName}</td>
-                        <td className={styles.td}>{money(r.funded)}</td>
-                        <td className={styles.td}>
-                          <AmountBox
-                            aria-label="Move amount"
-                            value={r.move}
-                            onChange={(v) =>
-                              setPfRows((rows) => rows.map((x) => (x.id === r.id ? { ...x, move: v } : x)))
-                            }
-                          />
-                        </td>
+                    <tr>
+                      <td className={styles.td}>Debit</td>
+                      <td className={styles.td}>{debitPf.rfName}</td>
+                      <td className={styles.td}>{debitPf.fundSagLabel}</td>
+                      <td className={styles.td}>{money(debitPf.funded)}</td>
+                      <td className={styles.td}>{money(debitPf.funded - moveTotal)}</td>
+                    </tr>
+                    {creditPf && (
+                      <tr>
+                        <td className={styles.td}>Credit</td>
+                        <td className={styles.td}>{creditPf.rfName}</td>
+                        <td className={styles.td}>{creditPf.fundSagLabel}</td>
+                        <td className={styles.td}>{money(creditPf.funded)}</td>
+                        <td className={styles.td}>{money(creditPf.funded + moveTotal)}</td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               )}
-              {overMove && (
-                <Banner kind="error">
-                  A move amount exceeds the funding available on that junction.
+              {debitPf && (
+                <div className={styles.field}>
+                  <Label weight="semibold">Move amount</Label>
+                  <AmountBox
+                    aria-label="Move amount"
+                    value={debitPf.move}
+                    onChange={(v) => setPfRows((rows) => rows.map((x) => (x.id === debitPf.id ? { ...x, move: v } : x)))}
+                  />
+                </div>
+              )}
+              {overMove && <Banner kind="error">The move amount exceeds the Funded Amount on the debit row.</Banner>}
+              {sameFundSag === true && (
+                <Banner kind="info">Same Fund, PG and SAG: State approval only.</Banner>
+              )}
+              {sameFundSag === false && (
+                <Banner kind="warn">
+                  Fund, PG or SAG differ: this realignment also needs a BE decision and moves AFP / Allotment
+                  distributions.
                 </Banner>
               )}
-              <Text>
-                Total to realign: <b>{money(moveTotal)}</b>
-              </Text>
+              <Text>Only Funded Amount moves on Prioritization Funding. Validated Amount is not changed.</Text>
             </div>
 
             {/* Detail reduction grid (Itemized debit only) */}

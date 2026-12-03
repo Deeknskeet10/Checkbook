@@ -1,6 +1,8 @@
 # FY2027 State Realignment: Prioritization Funding to Prioritization Funding
 
-Status: **planned, not yet built** · Last updated 2026-12-02
+Status: **builder coded (0.3.9), plugins not yet built; do not deploy yet** · Last updated 2026-12-03
+
+Picking this up on another machine: see [2027 Realignment - Handover.md](2027%20Realignment%20-%20Handover.md).
 
 Scope: **FY2027 State-path realignments only.** This is intended as a temporary change that can be
 reverted (see section 3). OPR realignments (RF to RF), FY26 realignments, State Swaps and Turn-Ins
@@ -169,7 +171,7 @@ Do these in the **sandbox** first. Repeat 4.2 and 4.3 in gov at cutover.
 - [ ] Commit or discard the pending change to `pcf/RealignmentBuilder/tsconfig.json`.
 - [ ] Tag the current commit, for example `git tag pre-pf-realignment`.
 - [ ] Keep a copy of the currently deployed `Checkbook_Plugins.dll` and note the deployed
-      `RealignmentBuilder` version (repo: 0.3.7).
+      `RealignmentBuilder` version (repo before this change: 0.3.7).
 
 ### 4.2 Create the column
 
@@ -195,7 +197,9 @@ No other new columns or tables are needed.
 Step `RealignmentItemDerivedFields`, **Update** of `book_realignmentitem`:
 
 - [ ] Add `book_creditprioritizationfunding` to the filtering attributes.
-- [ ] Add `book_creditprioritizationfunding` to the `PreImage` attributes.
+- [ ] Add `book_creditprioritizationfunding` and `book_realignment` to the `PreImage` attributes.
+      The plugin reads the parent from the image, and the exported step does not include it.
+- [ ] Edit the existing `PreImage`. Do not register a second image with the same name.
 
 No new steps. The old DLL tolerates both edits.
 
