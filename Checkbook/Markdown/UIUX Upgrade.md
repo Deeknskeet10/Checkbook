@@ -88,7 +88,7 @@ Still to do against §12:
 | ⬜ PendingRealignmentsQueue | |
 | ⬜ PrioritizationSpendPlanGrid | One input already has the editable fill; nothing else. |
 | ⬜ PrioritizationsForRequirement | |
-| ⬜ RealignmentApprovalProcess | New §8 Approval process stepper (v0.1.8), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.9), red Confirm denial (v0.1.10), Deny dialog behaviour per §9 "Dialog styling" (v0.1.11), alongside RealignmentBuilder under the related-control exception; the rest of the control is not upgraded. Waiting panel already matches §8. Deny-reason box got the §6 editable style alongside RealignmentBuilder work (related control on the same form, under the exception). |
+| ⬜ RealignmentApprovalProcess | New §8 Approval process stepper (v0.1.8), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.9), red Confirm denial (v0.1.10), Deny dialog behaviour per §9 "Dialog styling" (v0.1.11), alongside RealignmentBuilder under the related-control exception; the rest of the control is not upgraded. Waiting panel already matches §8. Deny-reason box got the §6 editable style alongside RealignmentBuilder work (related control on the same form, under the exception). Approved / Denied outcome overlay and red denial banner (v0.1.12), requested 2026-12-04. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.1.14). Outcome overlay covers the panel padding (v0.1.16). |
 | ⬜ RealignmentsFlow | |
 | ⬜ RequirementDetailFundingGrid | One input already has the editable fill; nothing else. |
 | ⬜ RequirementDetailsRank | |
@@ -97,10 +97,10 @@ Still to do against §12:
 | ⬜ SpendPlanCalendar | |
 | ⬜ SpendPlanGrid | |
 | ⬜ StateSpendPlanGrid | One input already has the editable fill; nothing else. |
-| ⬜ StateSwapApprovalProcess | |
+| ⬜ StateSwapApprovalProcess | §8 Approval process stepper, Approved / Denied outcome overlay, Approve / Deny buttons, Deny dialog, banners and `checkbookTheme` (v0.2.4), requested 2026-12-04 outside the one-at-a-time rollout. Not yet through the §12 pass. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.2.6). Outcome overlay covers the panel padding (v0.2.8). |
 | ⬜ SwapBuilder | |
 | ⬜ TicketVotingGrid | |
-| ⬜ TurnInApprovalProcess | New §8 Approval process stepper (v0.1.7), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.8), then a Deny confirm dialog that saves `book_denialreason` (v0.1.9), red Confirm denial (v0.1.10), requested with RealignmentApprovalProcess; related to TurnInBuilder (same form). The rest of the control is not upgraded. |
+| ⬜ TurnInApprovalProcess | New §8 Approval process stepper (v0.1.7), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.8), then a Deny confirm dialog that saves `book_denialreason` (v0.1.9), red Confirm denial (v0.1.10), requested with RealignmentApprovalProcess; related to TurnInBuilder (same form). The rest of the control is not upgraded. Approved / Denied outcome overlay (v0.1.11), requested 2026-12-04. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.1.13). Outcome overlay covers the panel padding (v0.1.15). |
 | ⬜ UnfundedRequestsRank | |
 | ⬜ ValidateAndFundGrid | Has its own older local `MoneyInput`; replace with the shared §6.2 one. |
 | ⬜ ValidateAndFundRequirementDetailsGrid | Has its own older local `MoneyInput`; replace with the shared §6.2 one. |

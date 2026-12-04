@@ -923,9 +923,8 @@ export const Badge: React.FC<{ result: "saved" | "error" }> = ({ result }) => {
 
 ### Approval process (chevron stepper)
 
-> Used by `RealignmentApprovalProcess` and `TurnInApprovalProcess`.
+> Used by `RealignmentApprovalProcess`, `TurnInApprovalProcess` and `StateSwapApprovalProcess`.
 > Preview: `Design/checkbook-design-system.html` → §08 → *Approval process*.
-> `StateSwapApprovalProcess` still has the old look until its turn.
 
 One row of steps showing where a record is in its approval. **Steps touch: no gap
 between them.** The row reads as one continuous bar, with the outer ends rounded.
@@ -937,7 +936,7 @@ between them.** The row reads as one continuous bar, with the outer ends rounded
 | **Middle step** | Chevron both ends: point on the right (14px), notch on the left (14px). Square corners. |
 | **First step** | Point on the **right** only. Left edge is flat with **8px radius on the top-left and bottom-left** corners. |
 | **Last step** | **No right-hand point**: right edge is flat with **8px radius on the top-right and bottom-right** corners. Keeps the notch on its left. |
-| **Only one step** | A plain rounded rectangle (8px on all corners), same as the Done state. |
+| **Only one step** | A plain rounded rectangle (8px on all corners). |
 | **Icon** | 20px SVG, **no border/ring on any state**. |
 | **Corner radius** | 8px, the same as table header ends (§7). |
 
@@ -949,11 +948,22 @@ between them.** The row reads as one continuous bar, with the outer ends rounded
 | **Current** | brand blue `colorBrandBackground` `#2086ff` | white `#ffffff` | solid dot, **`r="6"`** (was `r="4"` inside a ring) |
 | **Completed** | **`CB.brandLight` `#78b6ff`** | **`CB.brandDark` `#104079`** | solid circle `r="9"` with white check (unchanged) |
 
-**Done** — when the final step is the current step, the process is finished.
-**Hide every step** and show **one unified rounded rectangle** instead: full width,
-`minHeight: 40px`, `borderRadius: 8px`, brand blue with white 600 text, the
-**final step's label centred** (horizontally and vertically). No icon, no chevron.
-Add `role="status"` so the change is announced.
+**Approved / Denied** — once the outcome is final, keep the stepper but set **every
+step to Inactive** (grey, small dot, no current step) and lay the **outcome
+overlay** over it:
+
+| Part | Spec |
+|---|---|
+| **Stage** | Wraps the stepper: `position: relative`, `minHeight: 160px`, stepper centred vertically. It **fills the whole panel**: negative margins cancel the panel's `12px 16px` padding, and `16px` side padding keeps the stepper in place. The bottom padding stays only when a message follows. |
+| **Overlay** | Covers the stage at **50% opacity**: Approved success tint `#f1faf1`, Denied error tint `#fdf3f4`. `borderRadius` `borderRadiusMedium` (4px, same as the panel), content centred in a column, `rowGap: 4px`. |
+| **Ring** | `60px` circle (`content-box`) with a `4px` border, holding a `50px` icon with `5px` margin (640 grid, `strokeWidth` 64, round caps). |
+| **Label** | 18px / 600, "Approved" or "Denied". |
+| **Colour** | Ring, icon and label: Approved success green `#107c10` (check); Denied `#d13438` (X). |
+| **Denial Reason** | Denied only: a small secondary button (24px, 12px / 600, **no icon**) under the label. Opens a dialog on the same page titled "Denial Reason" with the reason text and one **Close** button. A denied State Swap adds a matching **Return to editing** button beside it. |
+| **Nothing below** | A final state is only the stepper and overlay: no banner, sentence or button row under it. |
+
+The label carries `role="status"`; the greyed stepper under the overlay is `aria-hidden`.
+The shared component is `OutcomeStage` in each approval control's `components/ui.tsx`.
 
 **Tokens to add** (shared `designSystem.tsx` / `CB`, and the HTML kit):
 
@@ -993,10 +1003,6 @@ stepLast: {
 },
 stepCurrent:   { backgroundColor: tokens.colorBrandBackground, color: "#fff" },
 stepCompleted: { backgroundColor: CB.brandLight, color: CB.brandDark },
-done: {                                                    // replaces the whole row
-  display: "flex", alignItems: "center", justifyContent: "center", minHeight: "40px",
-  borderRadius: "8px", backgroundColor: tokens.colorBrandBackground, color: "#fff", fontWeight: 600,
-},
 ```
 
 ```tsx
@@ -1018,17 +1024,16 @@ The old 2px `outline` on the current step is **removed** (it would be clipped by
 | **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#2086ff` (hover `#1a74e0`, pressed `#1560bd`), 14px / 600, `10px 14px` |
 | **Deny** | Same shape as Approve with the X icon, label and icon `#9f151e` |
 | **Dialog footer** | Secondary Cancel, then **Confirm denial** as a destructive confirm: solid `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and X icon (§5) |
-| **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason |
-| **Messages** | The `cb-banner` style (`Banner`), not `MessageBar`: info (NPM Concurrence, "complete building"), warn (Realignment denied), error (Turn-In denied, update blocked) |
+| **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason behind its Denial Reason button |
+| **Messages** | The `cb-banner` style (`Banner`), not `MessageBar`: info (NPM Concurrence, "complete building", State Swap not ready), error (update blocked) |
 
 **Decisions** (confirmed 2026-12-03)
 
 1. **Inactive step icon:** a small solid dot, `r="4"`, in the muted text colour.
-2. **Done:** brand blue with white text (the final step takes the current-step look).
-3. **Denied:** `TurnInApprovalProcess` shows one rounded rectangle in the danger
-   status colours (`#fee2e2` / `#7f1d1d`) with "Denied" centred.
-   `RealignmentApprovalProcess` keeps its steps with no current step, above its
-   existing "Realignment denied" warning bar.
+2. **Approved** (confirmed 2026-12-04, replaces the solid blue "Done" bar): the grey
+   stepper under the green check overlay, with nothing below it.
+3. **Denied** (confirmed 2026-12-04): the same layout with the red X overlay. The reason
+   opens from the **Denial Reason** button instead of a banner.
 4. **Inactive** (not yet reached) steps are the `#f0f0f0` ones.
 5. **Realignment stages** that finish together (NPM and BE) stay separate steps.
 

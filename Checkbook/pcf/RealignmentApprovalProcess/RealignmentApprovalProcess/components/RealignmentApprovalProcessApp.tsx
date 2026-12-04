@@ -17,7 +17,7 @@ import {
   DialogActions,
   DialogContent,
 } from "@fluentui/react-components";
-import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, useButtonStyles } from "./ui";
+import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, Outcome, OutcomeStage, useButtonStyles } from "./ui";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
 // react/jsx-runtime (React 17+), and this project is pinned to React 16.14 to
@@ -185,17 +185,6 @@ const useStyles = makeStyles({
   chevronCurrent: {
     backgroundColor: BRAND,
     color: "#ffffff",
-  },
-  // Done: the steps are hidden; one rounded rectangle with the final step's label centred.
-  done: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: "40px",
-    ...shorthands.borderRadius("8px"),
-    backgroundColor: BRAND,
-    color: "#ffffff",
-    fontWeight: tokens.fontWeightSemibold,
   },
   actionsRow: {
     display: "flex",
@@ -518,18 +507,21 @@ export const RealignmentApprovalProcessApp: React.FC<
     );
   };
 
-  const isCurrent = (key: Stage): boolean => !anyDenied && key === current;
+  // Approved and Denied are final: every step goes inactive under the outcome overlay.
+  const outcome: Outcome | null = anyDenied ? "denied" : done ? "approved" : null;
+
+  const isCurrent = (key: Stage): boolean => !outcome && key === current;
   const chevronClass = (key: Stage, i: number): string =>
     mergeClasses(
       styles.chevron,
       i === 0 && styles.chevronFirst,
       i === shape.stages.length - 1 && styles.chevronLast,
-      isCurrent(key) ? styles.chevronCurrent : flagFor(key) && styles.chevronPast
+      isCurrent(key) ? styles.chevronCurrent : !outcome && flagFor(key) && styles.chevronPast
     );
 
   const iconFor = (key: Stage): React.ReactElement => {
-    if (!anyDenied && key === current) return <IconCurrent />;
-    if (flagFor(key)) return <IconCheck />;
+    if (isCurrent(key)) return <IconCurrent />;
+    if (!outcome && flagFor(key)) return <IconCheck />;
     return <IconFuture />;
   };
 
@@ -552,36 +544,30 @@ export const RealignmentApprovalProcessApp: React.FC<
     setDenyOpen(false);
   };
 
+  const stepper = (
+    <div className={styles.chevronRow}>
+      {shape.stages.map((s, i) => (
+        <div
+          key={s.key}
+          aria-current={isCurrent(s.key) ? "step" : undefined}
+          className={chevronClass(s.key, i)}
+        >
+          {iconFor(s.key)}
+          <Text weight="semibold">{s.label}</Text>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
       <div className={styles.root}>
-        {done ? (
-          // Final step reached: hide every step, show the final step's label in one rounded rectangle.
-          <div className={styles.done} role="status">
-            <Text weight="semibold">{shape.stages[shape.stages.length - 1].label}</Text>
-          </div>
+        {outcome ? (
+          <OutcomeStage outcome={outcome} denialReason={record.denialReason}>
+            {stepper}
+          </OutcomeStage>
         ) : (
-          <div className={styles.chevronRow}>
-            {shape.stages.map((s, i) => (
-              <div
-                key={s.key}
-                aria-current={isCurrent(s.key) ? "step" : undefined}
-                className={chevronClass(s.key, i)}
-              >
-                {iconFor(s.key)}
-                <Text weight="semibold">{s.label}</Text>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {anyDenied && (
-          <Banner
-            kind="warn"
-            title={`Realignment denied${record.stateDenied ? " at State Approval" : " at BE Approval"}`}
-          >
-            {record.denialReason ?? "No reason recorded. Create a new Realignment to try again."}
-          </Banner>
+          stepper
         )}
 
         {awaitingBE && (
@@ -687,12 +673,6 @@ export const RealignmentApprovalProcessApp: React.FC<
                 Only Budget Executors or Checkbook Administrators can approve BE.
               </Text>
             )}
-          </div>
-        )}
-
-        {done && (
-          <div className={styles.actionsRow}>
-            <Text>This Realignment is fully approved.</Text>
           </div>
         )}
 
