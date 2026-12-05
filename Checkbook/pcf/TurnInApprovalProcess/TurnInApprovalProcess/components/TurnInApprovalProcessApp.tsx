@@ -1,17 +1,23 @@
 import * as React from "react";
 import {
   FluentProvider,
-  webLightTheme,
   makeStyles,
+  mergeClasses,
   shorthands,
   tokens,
   Spinner,
   Text,
   Button,
-  MessageBar,
-  MessageBarBody,
-  MessageBarTitle,
+  Textarea,
+  Dialog,
+  DialogTrigger,
+  DialogSurface,
+  DialogBody,
+  DialogTitle,
+  DialogActions,
+  DialogContent,
 } from "@fluentui/react-components";
+import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, OutcomeStage, useButtonStyles } from "./ui";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
 // react/jsx-runtime (React 17+), and this project is pinned to React 16.14 to
@@ -29,15 +35,15 @@ const IconCheck: React.FC = () => (
     />
   </svg>
 );
+// Current: solid dot (r=6), no ring. Upcoming: small dot (r=4). Design Documentation §8 "Approval process".
 const IconCurrent: React.FC = () => (
   <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
-    <circle cx={10} cy={10} r={9} fill="none" stroke="currentColor" strokeWidth={2} />
-    <circle cx={10} cy={10} r={4} fill="currentColor" />
+    <circle cx={10} cy={10} r={6} fill="currentColor" />
   </svg>
 );
 const IconFuture: React.FC = () => (
   <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
-    <circle cx={10} cy={10} r={9} fill="none" stroke="currentColor" strokeWidth={2} />
+    <circle cx={10} cy={10} r={4} fill="currentColor" />
   </svg>
 );
 
@@ -86,6 +92,7 @@ const FIRST_RF_ROUTE_FY = 2027;
 // record keeping — the user must create a new Turn-In.
 const FIRST_ALWAYS_BE_FY = 2027;
 const TURNIN_STATUS = "book_turninstatus";
+const DENIAL_REASON = "book_denialreason";
 // book_turninstatus: Pending 0 / Awaiting BE Approval 1 / Approved 2 / Denied 3.
 const TURNIN_STATUS_DENIED = 3;
 const ORIGIN = "book_origin";
@@ -103,6 +110,7 @@ interface TurnInRecord {
   beAlways: boolean;
   /** book_turninstatus = Denied — final; the Turn-In is kept for record keeping only. */
   denied: boolean;
+  denialReason: string | null;
   /** FY27+ Requirement Funding Turn-In: NPM submits (first step), then BE / RI / CSOR decides. */
   rfRoute: boolean;
   /**
@@ -124,40 +132,45 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground2,
     ...shorthands.borderRadius(tokens.borderRadiusMedium),
   },
+  // Approval stepper (Design Documentation §8 "Approval process"): steps touch (each overlaps the
+  // previous point by the 14px notch), first step rounds its left corners, last step has no right
+  // point and rounds its right corners. borderRadius rounds the fill, clipPath cuts the points.
   chevronRow: {
     display: "flex",
     alignItems: "stretch",
     minHeight: "40px",
-    ...shorthands.gap("2px"),
+    columnGap: "0px",
   },
   chevron: {
     display: "flex",
     alignItems: "center",
     ...shorthands.gap("8px"),
     ...shorthands.padding("6px", "24px", "6px", "20px"),
+    marginLeft: "-14px",
     fontWeight: tokens.fontWeightSemibold,
-    color: tokens.colorNeutralForeground1,
-    backgroundColor: tokens.colorNeutralBackground3,
+    color: tokens.colorNeutralForeground3,
+    backgroundColor: tokens.colorNeutralBackground4, // inactive step, #f0f0f0
     clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)",
     flexGrow: 1,
+    flexBasis: 0,
     minWidth: "160px",
   },
   chevronFirst: {
+    marginLeft: "0px",
+    ...shorthands.borderRadius("8px", "0px", "0px", "8px"),
     clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)",
   },
+  chevronLast: {
+    ...shorthands.borderRadius("0px", "8px", "8px", "0px"),
+    clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)",
+  },
   chevronPast: {
-    backgroundColor: tokens.colorPaletteGreenBackground2,
-    color: tokens.colorPaletteGreenForeground2,
+    backgroundColor: BRAND_LIGHT,
+    color: BRAND_DARK,
   },
   chevronCurrent: {
-    backgroundColor: tokens.colorBrandBackground2,
-    color: tokens.colorBrandForeground1,
-    outlineStyle: "solid",
-    outlineWidth: "2px",
-    outlineColor: tokens.colorBrandStroke1,
-  },
-  chevronFuture: {
-    color: tokens.colorNeutralForeground3,
+    backgroundColor: BRAND,
+    color: "#ffffff",
   },
   actionsRow: {
     display: "flex",
@@ -169,6 +182,21 @@ const useStyles = makeStyles({
   helper: {
     color: tokens.colorNeutralForeground3,
     marginLeft: "auto",
+  },
+  reasonBlock: {
+    display: "flex",
+    flexDirection: "column",
+    ...shorthands.gap("8px"),
+    width: "100%",
+  },
+  // Design Documentation §6 editable field (#f7f7f7 rest; white + #b2c3f4 border on hover).
+  editable: {
+    backgroundColor: "#f7f7f7",
+    ...shorthands.border("2px", "solid", "transparent"),
+    ":hover": {
+      backgroundColor: "#fff",
+      ...shorthands.borderColor("#b2c3f4 !important"),
+    },
   },
 });
 
@@ -186,11 +214,14 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
   isDisabled,
 }) => {
   const styles = useStyles();
+  const buttons = useButtonStyles();
   const [record, setRecord] = React.useState<TurnInRecord | null>(null);
   const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [denyReason, setDenyReason] = React.useState("");
+  const [denyOpen, setDenyOpen] = React.useState(false);
   const cleanId = React.useMemo(
     () => (entityId || "").replace(/[{}]/g, ""),
     [entityId]
@@ -206,7 +237,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
         webAPI.retrieveRecord(
           entityName || TURNIN_ENTITY,
           cleanId,
-          `?$select=${STATE_APPROVED},${BE_APPROVED},${REQUIRES_BE},${FISCAL_YEAR},${ORIGIN},${TURNIN_STATUS}`
+          `?$select=${STATE_APPROVED},${BE_APPROVED},${REQUIRES_BE},${FISCAL_YEAR},${ORIGIN},${TURNIN_STATUS},${DENIAL_REASON}`
         ),
         webAPI.retrieveMultipleRecords(
           TURNIN_ITEM_ENTITY,
@@ -223,6 +254,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
         requiresBEApproval: !!rec[REQUIRES_BE],
         beAlways: fy >= FIRST_ALWAYS_BE_FY,
         denied: rec[TURNIN_STATUS] === TURNIN_STATUS_DENIED,
+        denialReason: typeof rec[DENIAL_REASON] === "string" && rec[DENIAL_REASON] !== "" ? (rec[DENIAL_REASON]) : null,
         rfRoute: !!rec[REQUIRES_BE] && fy >= FIRST_RF_ROUTE_FY,
         built: rec[ORIGIN] === ORIGIN_SWEEP || lines.entities.length > 0,
       });
@@ -283,17 +315,20 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     [userRoles, rfRoute]
   );
 
-  const update = async (payload: Record<string, unknown>) => {
-    if (!cleanId) return;
+  /** Returns true when the save went through. */
+  const update = async (payload: Record<string, unknown>): Promise<boolean> => {
+    if (!cleanId) return false;
     setBusy(true);
     setError(null);
     try {
       await webAPI.updateRecord(entityName || TURNIN_ENTITY, cleanId, payload);
       await reload();
+      return true;
     } catch (e: any) {
       // The plugin's InvalidPluginExecutionException message shows up as
       // e.message here — surface it so the user knows what went wrong.
       setError(e?.message ?? "Update failed.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -301,14 +336,24 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
 
   const setFlag = (field: string, value: boolean) => update({ [field]: value });
 
-  // FY27+ BE Deny: final. Status -> Denied and State approval cleared in one save;
+  // Both denials are confirmed in a dialog and record the reason.
+  // FY27+ BE Deny is final: Status -> Denied and State approval cleared in one save;
   // TurnInDeactivator keys on the State flag flipping true -> false and deactivates the record.
-  const denyTurnIn = () =>
-    update({ [STATE_APPROVED]: false, [TURNIN_STATUS]: TURNIN_STATUS_DENIED });
+  // Pre-FY27 Deny only clears State approval (returns the Turn-In to State).
+  const doDeny = async () => {
+    const saved = await update({
+      [STATE_APPROVED]: false,
+      ...(record?.beAlways ? { [TURNIN_STATUS]: TURNIN_STATUS_DENIED } : {}),
+      [DENIAL_REASON]: denyReason.trim() || null,
+    });
+    // On failure the error banner shows; keep the typed reason for the next try.
+    if (saved) setDenyReason("");
+    setDenyOpen(false);
+  };
 
   if (loading) {
     return (
-      <FluentProvider theme={webLightTheme} className={styles.provider}>
+      <FluentProvider theme={checkbookTheme} className={styles.provider}>
         <div className={styles.root}>
           <Spinner size="tiny" label="Loading Turn-In status..." />
         </div>
@@ -318,33 +363,9 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
 
   if (!record) {
     return (
-      <FluentProvider theme={webLightTheme} className={styles.provider}>
+      <FluentProvider theme={checkbookTheme} className={styles.provider}>
         <div className={styles.root}>
           <Text>Save the Turn-In first to see the approval process.</Text>
-        </div>
-      </FluentProvider>
-    );
-  }
-
-  // Denied is terminal: no stage chevrons or actions, just the outcome. The record is kept
-  // (inactive) for record keeping; a new Turn-In must be created instead.
-  if (record.denied) {
-    return (
-      <FluentProvider theme={webLightTheme} className={styles.provider}>
-        <div className={styles.root}>
-          <div className={styles.chevronRow}>
-            <div className={[styles.chevron, styles.chevronFirst, styles.chevronCurrent].join(" ")}>
-              <Text>Denied</Text>
-            </div>
-          </div>
-          <div style={{ marginTop: 8 }}>
-            <MessageBar intent="error">
-              <MessageBarBody>
-                This Turn-In was denied and is kept for record keeping. Create a new Turn-In to
-                resubmit.
-              </MessageBarBody>
-            </MessageBar>
-          </div>
         </div>
       </FluentProvider>
     );
@@ -363,7 +384,9 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     ...(showBE ? [{ key: "be" as Stage, label: "BE Approval" }] : []),
     { key: "done", label: "Approved" },
   ];
-  const currentIdx = stages.findIndex((s) => s.key === current);
+  // Approved and Denied are final: index -1 leaves every step inactive under the outcome overlay.
+  const currentIdx =
+    record.denied || current === "done" ? -1 : stages.findIndex((s) => s.key === current);
 
   const iconFor = (idx: number) => {
     if (idx < currentIdx) return <IconCheck />;
@@ -371,109 +394,155 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     return <IconFuture />;
   };
 
+  const stepper = (
+    <div className={styles.chevronRow}>
+      {stages.map((s, i) => (
+        <div
+          key={s.key}
+          aria-current={i === currentIdx ? "step" : undefined}
+          className={mergeClasses(
+            styles.chevron,
+            i === 0 && styles.chevronFirst,
+            i === stages.length - 1 && styles.chevronLast,
+            i < currentIdx && styles.chevronPast,
+            i === currentIdx && styles.chevronCurrent
+          )}
+        >
+          {iconFor(i)}
+          <Text weight="semibold">{s.label}</Text>
+        </div>
+      ))}
+    </div>
+  );
+
+  // Denied is terminal: no actions, just the outcome. The record is kept (inactive) for record
+  // keeping; a new Turn-In must be created instead.
+  if (record.denied) {
+    return (
+      <FluentProvider theme={checkbookTheme} className={styles.provider}>
+        <div className={styles.root}>
+          <OutcomeStage outcome="denied" denialReason={record.denialReason}>
+            {stepper}
+          </OutcomeStage>
+        </div>
+      </FluentProvider>
+    );
+  }
+
   return (
-    <FluentProvider theme={webLightTheme} className={styles.provider}>
+    <FluentProvider theme={checkbookTheme} className={styles.provider}>
       <div className={styles.root}>
-        <div className={styles.chevronRow}>
-          {stages.map((s, i) => (
-            <div
-              key={s.key}
-              className={[
-                styles.chevron,
-                i === 0 ? styles.chevronFirst : "",
-                i < currentIdx ? styles.chevronPast : "",
-                i === currentIdx ? styles.chevronCurrent : "",
-                i > currentIdx ? styles.chevronFuture : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              {iconFor(i)}
-              <Text>{s.label}</Text>
-            </div>
-          ))}
-        </div>
+        {current === "done" ? (
+          <OutcomeStage outcome="approved">
+            {stepper}
+          </OutcomeStage>
+        ) : (
+          stepper
+        )}
 
-        <div className={styles.actionsRow}>
-          {current === "state" && (
-            <>
-              <Button
-                appearance="primary"
-                disabled={blocked || !canApproveState}
-                onClick={() => void setFlag(STATE_APPROVED, true)}
-              >
-                {record.rfRoute ? "Submit — NPM" : "Approve — State"}
-              </Button>
-              {!canApproveState && (
-                <Text className={styles.helper}>
-                  {record.rfRoute
-                    ? "Only NPMs or Checkbook Administrators can submit a Requirement Funding Turn-In."
-                    : "Only State Approvers, State Administrators, or Checkbook Administrators can approve."}
-                </Text>
-              )}
-            </>
-          )}
-
-          {current === "be" && (
-            <>
-              <Button
-                appearance="primary"
-                disabled={blocked || !canApproveBE}
-                onClick={() => void setFlag(BE_APPROVED, true)}
-              >
-                Approve — Budget Execution
-              </Button>
-              {record.beAlways ? (
-                // FY27+: only BE can Deny. Final — the Turn-In is kept as Denied and a new one
-                // must be created.
+        {current !== "done" && (
+          <div className={styles.actionsRow}>
+            {current === "state" && (
+              <>
                 <Button
-                  appearance="secondary"
-                  disabled={busy || isDisabled || !canApproveBE}
-                  onClick={() => void denyTurnIn()}
+                  appearance="subtle"
+                  className={buttons.approve}
+                  icon={<BadgeCheckIcon />}
+                  disabled={blocked || !canApproveState}
+                  onClick={() => void setFlag(STATE_APPROVED, true)}
                 >
-                  Deny
+                  {record.rfRoute ? "Submit — NPM" : "Approve — State"}
                 </Button>
-              ) : (
+                {!canApproveState && (
+                  <Text className={styles.helper}>
+                    {record.rfRoute
+                      ? "Only NPMs or Checkbook Administrators can submit a Requirement Funding Turn-In."
+                      : "Only State Approvers, State Administrators, or Checkbook Administrators can approve."}
+                  </Text>
+                )}
+              </>
+            )}
+
+            {current === "be" && (
+              <>
                 <Button
-                  appearance="secondary"
-                  disabled={busy || isDisabled || !canApproveState}
-                  onClick={() => void setFlag(STATE_APPROVED, false)}
+                  appearance="subtle"
+                  className={buttons.approve}
+                  icon={<BadgeCheckIcon />}
+                  disabled={blocked || !canApproveBE}
+                  onClick={() => void setFlag(BE_APPROVED, true)}
                 >
-                  Deny (return to State)
+                  Approve — Budget Execution
                 </Button>
-              )}
-              {!canApproveBE && (
-                <Text className={styles.helper}>
-                  {record.rfRoute
-                    ? "Only Budget Executors, Resource Integrators, CSORs, or Checkbook Administrators can approve BE."
-                    : "Only Budget Executors or Checkbook Administrators can approve BE."}
-                </Text>
-              )}
-            </>
-          )}
-
-          {current === "done" && (
-            <Text>This Turn-In is fully approved.</Text>
-          )}
-        </div>
-
-        {notBuilt && (
-          <div style={{ marginTop: 8 }}>
-            <MessageBar intent="info">
-              <MessageBarBody>Please complete building the Turn-In before approving.</MessageBarBody>
-            </MessageBar>
+                {/* FY27+: only BE can Deny (final). Pre-FY27: State returns it to State approval. */}
+                <Dialog
+                  open={denyOpen}
+                  onOpenChange={(_, data) => {
+                    if (!busy) setDenyOpen(data.open);
+                  }}
+                >
+                  <DialogTrigger disableButtonEnhancement>
+                    <Button
+                      appearance="subtle"
+                      className={buttons.deny}
+                      icon={<CloseIcon />}
+                      disabled={busy || isDisabled || !(record.beAlways ? canApproveBE : canApproveState)}
+                    >
+                      {record.beAlways ? "Deny" : "Deny (return to State)"}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogSurface>
+                    <DialogBody>
+                      <DialogTitle>Deny Turn-In</DialogTitle>
+                      <DialogContent>
+                        <div className={styles.reasonBlock}>
+                          <Text>
+                            {record.beAlways
+                              ? "Denial closes this Turn-In. The reason is recorded on the record. Create a new Turn-In to resubmit."
+                              : "Denial returns this Turn-In to State approval. The reason is recorded on the record."}
+                          </Text>
+                          <Textarea
+                            appearance="filled-lighter"
+                            className={styles.editable}
+                            aria-label="Reason for denial"
+                            value={denyReason}
+                            onChange={(_, data) => setDenyReason(data.value)}
+                            placeholder="Reason for denial (optional but recommended)"
+                            rows={4}
+                          />
+                        </div>
+                      </DialogContent>
+                      <DialogActions>
+                        <Button appearance="secondary" disabled={busy} onClick={() => setDenyOpen(false)}>
+                          Cancel
+                        </Button>
+                        <Button appearance="primary" className={buttons.confirmDeny} icon={<CloseIcon />} disabled={busy} onClick={() => void doDeny()}>
+                          Confirm denial
+                        </Button>
+                      </DialogActions>
+                    </DialogBody>
+                  </DialogSurface>
+                </Dialog>
+                {!canApproveBE && (
+                  <Text className={styles.helper}>
+                    {record.rfRoute
+                      ? "Only Budget Executors, Resource Integrators, CSORs, or Checkbook Administrators can approve BE."
+                      : "Only Budget Executors or Checkbook Administrators can approve BE."}
+                  </Text>
+                )}
+              </>
+            )}
           </div>
         )}
 
+        {notBuilt && (
+          <Banner kind="info">Please complete building the Turn-In before approving.</Banner>
+        )}
+
         {error && (
-          <div style={{ marginTop: 8 }}>
-            <MessageBar intent="error">
-              <MessageBarBody>
-                <MessageBarTitle>Update blocked</MessageBarTitle>
-                {error}
-              </MessageBarBody>
-            </MessageBar>
-          </div>
+          <Banner kind="error" title="Update blocked">
+            {error}
+          </Banner>
         )}
       </div>
     </FluentProvider>

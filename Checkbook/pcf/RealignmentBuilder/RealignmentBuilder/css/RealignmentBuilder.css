@@ -1,5 +1,18 @@
-/* RealignmentBuilder: layout is driven by Fluent makeStyles; this file exists
-   so the manifest <css> resource resolves. Keep global overrides minimal. */
+/* RealignmentBuilder: layout is driven by Fluent makeStyles; this file holds the few global
+   helper classes. Keep global overrides minimal. */
 .RealignmentBuilder-container {
   font-size: 13px;
+}
+
+/* .larger-10: a button 10% larger than the standard action button (14px label, 20px icon).
+   !important beats Fluent's atomic font-size class regardless of stylesheet order. */
+.larger-10 {
+  font-size: 15.4px !important;
+}
+.larger-10 .fui-Button__icon {
+  font-size: 15.4px !important;
+}
+.larger-10 svg {
+  width: 22px !important;
+  height: 22px !important;
 }

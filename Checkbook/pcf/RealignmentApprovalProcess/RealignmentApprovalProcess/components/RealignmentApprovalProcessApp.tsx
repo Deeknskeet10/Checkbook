@@ -1,16 +1,13 @@
 import * as React from "react";
 import {
   FluentProvider,
-  webLightTheme,
   makeStyles,
+  mergeClasses,
   shorthands,
   tokens,
   Spinner,
   Text,
   Button,
-  MessageBar,
-  MessageBarBody,
-  MessageBarTitle,
   Textarea,
   Dialog,
   DialogTrigger,
@@ -20,6 +17,7 @@ import {
   DialogActions,
   DialogContent,
 } from "@fluentui/react-components";
+import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, Outcome, OutcomeStage, useButtonStyles } from "./ui";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
 // react/jsx-runtime (React 17+), and this project is pinned to React 16.14 to
@@ -37,15 +35,15 @@ const IconCheck: React.FC = () => (
     />
   </svg>
 );
+// Current: solid dot (r=6), no ring. Upcoming: small dot (r=4). Design Documentation §8 "Approval process".
 const IconCurrent: React.FC = () => (
   <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
-    <circle cx={10} cy={10} r={9} fill="none" stroke="currentColor" strokeWidth={2} />
-    <circle cx={10} cy={10} r={4} fill="currentColor" />
+    <circle cx={10} cy={10} r={6} fill="currentColor" />
   </svg>
 );
 const IconFuture: React.FC = () => (
   <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden="true">
-    <circle cx={10} cy={10} r={9} fill="none" stroke="currentColor" strokeWidth={2} />
+    <circle cx={10} cy={10} r={4} fill="currentColor" />
   </svg>
 );
 
@@ -148,42 +146,45 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground2,
     ...shorthands.borderRadius(tokens.borderRadiusMedium),
   },
+  // Approval stepper (Design Documentation §8 "Approval process"): steps touch (each overlaps the
+  // previous point by the 14px notch), first step rounds its left corners, last step has no right
+  // point and rounds its right corners. borderRadius rounds the fill, clipPath cuts the points.
   chevronRow: {
     display: "flex",
     alignItems: "stretch",
     minHeight: "40px",
-    ...shorthands.gap("2px"),
+    columnGap: "0px",
   },
   chevron: {
     display: "flex",
     alignItems: "center",
     ...shorthands.gap("8px"),
     ...shorthands.padding("6px", "24px", "6px", "20px"),
+    marginLeft: "-14px",
     fontWeight: tokens.fontWeightSemibold,
-    color: tokens.colorNeutralForeground1,
-    backgroundColor: tokens.colorNeutralBackground3,
-    clipPath:
-      "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)",
+    color: tokens.colorNeutralForeground3,
+    backgroundColor: tokens.colorNeutralBackground4, // inactive step, #f0f0f0
+    clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)",
     flexGrow: 1,
+    flexBasis: 0,
     minWidth: "160px",
   },
   chevronFirst: {
-    clipPath:
-      "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)",
+    marginLeft: "0px",
+    ...shorthands.borderRadius("8px", "0px", "0px", "8px"),
+    clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)",
+  },
+  chevronLast: {
+    ...shorthands.borderRadius("0px", "8px", "8px", "0px"),
+    clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)",
   },
   chevronPast: {
-    backgroundColor: tokens.colorPaletteGreenBackground2,
-    color: tokens.colorPaletteGreenForeground2,
+    backgroundColor: BRAND_LIGHT,
+    color: BRAND_DARK,
   },
   chevronCurrent: {
-    backgroundColor: tokens.colorBrandBackground2,
-    color: tokens.colorBrandForeground1,
-    outlineStyle: "solid",
-    outlineWidth: "2px",
-    outlineColor: tokens.colorBrandStroke1,
-  },
-  chevronFuture: {
-    color: tokens.colorNeutralForeground3,
+    backgroundColor: BRAND,
+    color: "#ffffff",
   },
   actionsRow: {
     display: "flex",
@@ -286,6 +287,7 @@ export const RealignmentApprovalProcessApp: React.FC<
   RealignmentApprovalProcessProps
 > = ({ webAPI, userSettings, entityId, resolveEntityId, entityName, isDisabled }) => {
   const styles = useStyles();
+  const buttons = useButtonStyles();
   const [record, setRecord] = React.useState<RealignmentRecord | null>(null);
   const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
   const [userBUId, setUserBUId] = React.useState<string | null>(null);
@@ -431,16 +433,19 @@ export const RealignmentApprovalProcessApp: React.FC<
     [isCheckbookAdmin, userBUId]
   );
 
-  const updateFields = async (patch: Record<string, unknown>) => {
-    if (!cleanId) return;
+  /** Returns true when the save went through. */
+  const updateFields = async (patch: Record<string, unknown>): Promise<boolean> => {
+    if (!cleanId) return false;
     setBusy(true);
     setError(null);
     try {
       await webAPI.updateRecord(entityName || REALIGNMENT_ENTITY, cleanId, patch);
       await reload();
+      return true;
     } catch (e: any) {
       // Plugin InvalidPluginExecutionException messages show up here.
       setError(e?.message ?? "Update failed.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -448,7 +453,7 @@ export const RealignmentApprovalProcessApp: React.FC<
 
   if (loading) {
     return (
-      <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
+      <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
         <div className={styles.root}>
           <Spinner size="tiny" label="Loading Realignment status..." />
         </div>
@@ -458,7 +463,7 @@ export const RealignmentApprovalProcessApp: React.FC<
 
   if (!record) {
     return (
-      <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
+      <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
         <div className={styles.root}>
           <Text>Save the Realignment first to see the approval process.</Text>
         </div>
@@ -468,7 +473,7 @@ export const RealignmentApprovalProcessApp: React.FC<
 
   if (record.isEmptyShell) {
     return (
-      <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
+      <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
         <div className={styles.root}>
           <Text>Add and save the realignment items below to see the approval path.</Text>
         </div>
@@ -502,18 +507,21 @@ export const RealignmentApprovalProcessApp: React.FC<
     );
   };
 
-  const chevronClass = (key: Stage, i: number): string => {
-    const classes = [styles.chevron];
-    if (i === 0) classes.push(styles.chevronFirst);
-    if (!anyDenied && key === current) classes.push(styles.chevronCurrent);
-    else if (flagFor(key)) classes.push(styles.chevronPast);
-    else classes.push(styles.chevronFuture);
-    return classes.filter(Boolean).join(" ");
-  };
+  // Approved and Denied are final: every step goes inactive under the outcome overlay.
+  const outcome: Outcome | null = anyDenied ? "denied" : done ? "approved" : null;
+
+  const isCurrent = (key: Stage): boolean => !outcome && key === current;
+  const chevronClass = (key: Stage, i: number): string =>
+    mergeClasses(
+      styles.chevron,
+      i === 0 && styles.chevronFirst,
+      i === shape.stages.length - 1 && styles.chevronLast,
+      isCurrent(key) ? styles.chevronCurrent : !outcome && flagFor(key) && styles.chevronPast
+    );
 
   const iconFor = (key: Stage): React.ReactElement => {
-    if (!anyDenied && key === current) return <IconCurrent />;
-    if (flagFor(key)) return <IconCheck />;
+    if (isCurrent(key)) return <IconCurrent />;
+    if (!outcome && flagFor(key)) return <IconCheck />;
     return <IconFuture />;
   };
 
@@ -527,62 +535,57 @@ export const RealignmentApprovalProcessApp: React.FC<
     // RealignmentProcessor deactivates the record, so this is terminal — there
     // is no "return to editing" (unlike State Swaps, whose denial resets flags).
     const field = awaitingState ? STATE_APPROVED : BE_DECISION;
-    await updateFields({
+    const saved = await updateFields({
       [field]: DENIED_VALUE,
-      [DENIAL_REASON]: denyReason || null,
+      [DENIAL_REASON]: denyReason.trim() || null,
     });
-    setDenyReason("");
+    // On failure the error banner shows; keep the typed reason for the next try.
+    if (saved) setDenyReason("");
     setDenyOpen(false);
   };
 
-  return (
-    <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
-      <div className={styles.root}>
-        <div className={styles.chevronRow}>
-          {shape.stages.map((s, i) => (
-            <div key={s.key} className={chevronClass(s.key, i)}>
-              {iconFor(s.key)}
-              <Text>{s.label}</Text>
-            </div>
-          ))}
+  const stepper = (
+    <div className={styles.chevronRow}>
+      {shape.stages.map((s, i) => (
+        <div
+          key={s.key}
+          aria-current={isCurrent(s.key) ? "step" : undefined}
+          className={chevronClass(s.key, i)}
+        >
+          {iconFor(s.key)}
+          <Text weight="semibold">{s.label}</Text>
         </div>
+      ))}
+    </div>
+  );
 
-        {anyDenied && (
-          <div style={{ marginTop: 12 }}>
-            <MessageBar intent="warning">
-              <MessageBarBody>
-                <MessageBarTitle>
-                  Realignment denied
-                  {record.stateDenied ? " at State Approval" : " at BE Approval"}
-                </MessageBarTitle>
-                {record.denialReason ??
-                  "No reason recorded. Create a new Realignment to try again."}
-              </MessageBarBody>
-            </MessageBar>
-          </div>
+  return (
+    <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
+      <div className={styles.root}>
+        {outcome ? (
+          <OutcomeStage outcome={outcome} denialReason={record.denialReason}>
+            {stepper}
+          </OutcomeStage>
+        ) : (
+          stepper
         )}
 
         {awaitingBE && (
-          <div style={{ marginTop: 8 }}>
-            <MessageBar intent="info">
-              <MessageBarBody>
-                <MessageBarTitle>NPM Concurrence</MessageBarTitle>
-                Concurrence is not yet enforced (no dedicated NPM contacts). The
-                record is parked here until a Budget Executor approves.
-                {(record.payerConcurrence ?? record.payeeConcurrence) &&
-                  ` Payer: ${record.payerConcurrence ?? "—"}; Payee: ${
-                    record.payeeConcurrence ?? "—"
-                  }.`}
-              </MessageBarBody>
-            </MessageBar>
-          </div>
+          <Banner kind="info" title="NPM Concurrence">
+            Concurrence is not yet enforced (no dedicated NPM contacts). The record is parked here until a Budget
+            Executor approves.
+            {(record.payerConcurrence ?? record.payeeConcurrence) &&
+              ` Payer: ${record.payerConcurrence ?? "—"}; Payee: ${record.payeeConcurrence ?? "—"}.`}
+          </Banner>
         )}
 
         {!anyDenied && !done && (
           <div className={styles.actionsRow}>
             {awaitingState && (
               <Button
-                appearance="primary"
+                appearance="subtle"
+                className={buttons.approve}
+                icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveState}
                 onClick={() => void updateFields({ [STATE_APPROVED]: APPROVED_VALUE })}
               >
@@ -591,7 +594,9 @@ export const RealignmentApprovalProcessApp: React.FC<
             )}
             {awaitingBE && (
               <Button
-                appearance="primary"
+                appearance="subtle"
+                className={buttons.approve}
+                icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !hasBERole}
                 onClick={() => void updateFields({ [BE_DECISION]: APPROVED_VALUE })}
               >
@@ -601,11 +606,16 @@ export const RealignmentApprovalProcessApp: React.FC<
 
             <Dialog
               open={denyOpen}
-              onOpenChange={(_, data) => setDenyOpen(data.open)}
+              onOpenChange={(_, data) => {
+                // No dismissing (Esc, backdrop) while the denial is saving.
+                if (!busy) setDenyOpen(data.open);
+              }}
             >
               <DialogTrigger disableButtonEnhancement>
                 <Button
-                  appearance="secondary"
+                  appearance="subtle"
+                  className={buttons.deny}
+                  icon={<CloseIcon />}
                   disabled={busy || isDisabled || !canDeny}
                 >
                   Deny
@@ -623,6 +633,7 @@ export const RealignmentApprovalProcessApp: React.FC<
                       <Textarea
                         appearance="filled-lighter"
                         className={styles.editable}
+                        aria-label="Reason for denial"
                         value={denyReason}
                         onChange={(_, data) => setDenyReason(data.value)}
                         placeholder="Reason for denial (optional but recommended)"
@@ -638,6 +649,8 @@ export const RealignmentApprovalProcessApp: React.FC<
                     </DialogTrigger>
                     <Button
                       appearance="primary"
+                      className={buttons.confirmDeny}
+                      icon={<CloseIcon />}
                       disabled={busy}
                       onClick={() => void doDeny()}
                     >
@@ -663,21 +676,10 @@ export const RealignmentApprovalProcessApp: React.FC<
           </div>
         )}
 
-        {done && (
-          <div className={styles.actionsRow}>
-            <Text>This Realignment is fully approved.</Text>
-          </div>
-        )}
-
         {error && (
-          <div style={{ marginTop: 8 }}>
-            <MessageBar intent="error">
-              <MessageBarBody>
-                <MessageBarTitle>Update blocked</MessageBarTitle>
-                {error}
-              </MessageBarBody>
-            </MessageBar>
-          </div>
+          <Banner kind="error" title="Update blocked">
+            {error}
+          </Banner>
         )}
       </div>
     </FluentProvider>

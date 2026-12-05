@@ -66,6 +66,9 @@ shared `const` (see §9) instead of repeating them inline.
 | Input hover border (2px) | `--cb-input-hover` | literal | `#b2c3f4` |
 | Brand / focus | `--cb-brand` | `tokens.colorBrandBackground` (via `checkbookTheme`) | `#2086ff` |
 | Brand hover / pressed | `--cb-brand-hover` / `--cb-brand-pressed` | `colorBrandBackgroundHover` / `…Pressed` | `#1a74e0` / `#1560bd` |
+| Brand light (§8 Approval process) | `--cb-brand-light` | `CB.brandLight` | `#78b6ff` — fill of a completed step |
+| Brand dark (§8 Approval process) | `--cb-brand-dark` | `CB.brandDark` | `#104079` — text/icon on `brandLight` (4.9:1) |
+| Inactive step (§8 Approval process) | `--cb-step-idle` | `tokens.colorNeutralBackground4` | `#f0f0f0` — text `colorNeutralForeground3` `#616161` (5.4:1) |
 
 ### Action & semantic
 
@@ -260,6 +263,7 @@ background, and an icon.** In Fluent this is
 | **Destructive** | Delete / Remove / Clear | Action spec with the label in `#9f151e` and a red trash icon. **Always** confirm in a dialog. |
 | **Icon-only** | Row actions, close, inline edit | `subtle`, no label, **required** `aria-label` + `<Tooltip relationship="label">` (HTML: `title` + `aria-label`) |
 | **Primary** | Dialog confirm **only** | `appearance="primary"`, one per dialog, rightmost |
+| **Destructive confirm** | A dialog confirm that destroys or closes something (Confirm denial) | Primary shape filled `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label + icon. Applied to the approval controls; others change when their turn comes |
 | **Secondary** | Dialog cancel/back **only** | `appearance="secondary"`, left of primary |
 | **Load more** | Grid paging row | Full width, 40px, 600 weight 15px `#5b9bd5` → `#2e5f8a` on hover |
 
@@ -917,6 +921,126 @@ export const Badge: React.FC<{ result: "saved" | "error" }> = ({ result }) => {
 <TableCell><StatusLabel kind={statusKindFor(row)}>{row.statusName}</StatusLabel></TableCell>
 ```
 
+### Approval process (chevron stepper)
+
+> Used by `RealignmentApprovalProcess`, `TurnInApprovalProcess` and `StateSwapApprovalProcess`.
+> Preview: `Design/checkbook-design-system.html` → §08 → *Approval process*.
+
+One row of steps showing where a record is in its approval. **Steps touch: no gap
+between them.** The row reads as one continuous bar, with the outer ends rounded.
+
+| Part | Spec |
+|---|---|
+| **Row** | `display: flex`, **`gap: 0`**, `minHeight: 40px`, `width: 100%`. |
+| **Step** | `flex: 1 1 0`, `minWidth: 160px`, `padding: 6px 24px 6px 20px`, icon + label, `columnGap: 8px`, label 14px / 600. Each step after the first has `marginLeft: -14px` so its notch meshes with the previous step's point — that is what removes the white wedge between steps. |
+| **Middle step** | Chevron both ends: point on the right (14px), notch on the left (14px). Square corners. |
+| **First step** | Point on the **right** only. Left edge is flat with **8px radius on the top-left and bottom-left** corners. |
+| **Last step** | **No right-hand point**: right edge is flat with **8px radius on the top-right and bottom-right** corners. Keeps the notch on its left. |
+| **Only one step** | A plain rounded rectangle (8px on all corners). |
+| **Icon** | 20px SVG, **no border/ring on any state**. |
+| **Corner radius** | 8px, the same as table header ends (§7). |
+
+**Step states**
+
+| State | Background | Text + icon | Icon |
+|---|---|---|---|
+| **Inactive** (not reached yet) | `colorNeutralBackground4` `#f0f0f0` | `colorNeutralForeground3` `#616161` | small dot, `r="4"` |
+| **Current** | brand blue `colorBrandBackground` `#2086ff` | white `#ffffff` | solid dot, **`r="6"`** (was `r="4"` inside a ring) |
+| **Completed** | **`CB.brandLight` `#78b6ff`** | **`CB.brandDark` `#104079`** | solid circle `r="9"` with white check (unchanged) |
+
+**Approved / Denied** — once the outcome is final, keep the stepper but set **every
+step to Inactive** (grey, small dot, no current step) and lay the **outcome
+overlay** over it:
+
+| Part | Spec |
+|---|---|
+| **Stage** | Wraps the stepper: `position: relative`, `minHeight: 160px`, stepper centred vertically. It **fills the whole panel**: negative margins cancel the panel's `12px 16px` padding, and `16px` side padding keeps the stepper in place. The bottom padding stays only when a message follows. |
+| **Overlay** | Covers the stage at **50% opacity**: Approved success tint `#f1faf1`, Denied error tint `#fdf3f4`. `borderRadius` `borderRadiusMedium` (4px, same as the panel), content centred in a column, `rowGap: 4px`. |
+| **Ring** | `60px` circle (`content-box`) with a `4px` border, holding a `50px` icon with `5px` margin (640 grid, `strokeWidth` 64, round caps). |
+| **Label** | 18px / 600, "Approved" or "Denied". |
+| **Colour** | Ring, icon and label: Approved success green `#107c10` (check); Denied `#d13438` (X). |
+| **Denial Reason** | Denied only: a small secondary button (24px, 12px / 600, **no icon**) under the label. Opens a dialog on the same page titled "Denial Reason" with the reason text and one **Close** button. A denied State Swap adds a matching **Return to editing** button beside it. |
+| **Nothing below** | A final state is only the stepper and overlay: no banner, sentence or button row under it. |
+
+The label carries `role="status"`; the greyed stepper under the overlay is `aria-hidden`.
+The shared component is `OutcomeStage` in each approval control's `components/ui.tsx`.
+
+**Tokens to add** (shared `designSystem.tsx` / `CB`, and the HTML kit):
+
+```tsx
+export const CB = {
+  // …existing
+  brandLight: "#78b6ff", // completed step fill
+  brandDark:  "#104079", // text + icon on brandLight — 4.9:1
+} as const;
+```
+
+**Contrast:** `#104079` on `#78b6ff` = 4.9:1 (AA). White on `#2086ff` = 3.4:1, which
+is the existing brand-button trade-off (§2), so keep the label 600 weight.
+`#616161` on `#f0f0f0` = 5.4:1.
+
+**Geometry.** Round the corners with `borderRadius`, and shape the points/notches
+with `clipPath`. The two combine (the background is rounded first, then clipped),
+so no SVG shapes are needed. `P` = 14px:
+
+```tsx
+chevronRow: { display: "flex", alignItems: "stretch", minHeight: "40px", columnGap: 0 },
+step: {
+  display: "flex", alignItems: "center", columnGap: "8px",
+  flex: "1 1 0", minWidth: "160px", padding: "6px 24px 6px 20px",
+  fontWeight: 600, marginLeft: "-14px",
+  backgroundColor: tokens.colorNeutralBackground4, color: tokens.colorNeutralForeground3,
+  // middle: point right, notch left
+  clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%)",
+},
+stepFirst: {
+  marginLeft: 0, borderRadius: "8px 0 0 8px",            // top-left + bottom-left
+  clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)",
+},
+stepLast: {
+  borderRadius: "0 8px 8px 0",                           // top-right + bottom-right
+  clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%)",   // no right point
+},
+stepCurrent:   { backgroundColor: tokens.colorBrandBackground, color: "#fff" },
+stepCompleted: { backgroundColor: CB.brandLight, color: CB.brandDark },
+```
+
+```tsx
+// Icons (viewBox 0 0 20 20). No stroke/ring anywhere.
+const IconCompleted = () => (<svg …><circle cx={10} cy={10} r={9} fill="currentColor" />
+  <path d="M6 10.5l2.5 2.5L14 7" fill="none" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>);
+const IconCurrent   = () => (<svg …><circle cx={10} cy={10} r={6} fill="currentColor" /></svg>);   // was r=4 + ring
+const IconInactive  = () => (<svg …><circle cx={10} cy={10} r={4} fill="currentColor" /></svg>);
+```
+
+The old 2px `outline` on the current step is **removed** (it would be clipped by the
+`clipPath` anyway). Denied states are covered by decision 3. Mark the current step
+`aria-current="step"`.
+
+**Actions and messages under the stepper**
+
+| Element | Spec |
+|---|---|
+| **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#2086ff` (hover `#1a74e0`, pressed `#1560bd`), 14px / 600, `10px 14px` |
+| **Deny** | Same shape as Approve with the X icon, label and icon `#9f151e` |
+| **Dialog footer** | Secondary Cancel, then **Confirm denial** as a destructive confirm: solid `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and X icon (§5) |
+| **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason behind its Denial Reason button |
+| **Messages** | The `cb-banner` style (`Banner`), not `MessageBar`: info (NPM Concurrence, "complete building", State Swap not ready), error (update blocked) |
+
+**Decisions** (confirmed 2026-12-03)
+
+1. **Inactive step icon:** a small solid dot, `r="4"`, in the muted text colour.
+2. **Approved** (confirmed 2026-12-04, replaces the solid blue "Done" bar): the grey
+   stepper under the green check overlay, with nothing below it.
+3. **Denied** (confirmed 2026-12-04): the same layout with the red X overlay. The reason
+   opens from the **Denial Reason** button instead of a banner.
+4. **Inactive** (not yet reached) steps are the `#f0f0f0` ones.
+5. **Realignment stages** that finish together (NPM and BE) stay separate steps.
+
+Controls without a shared `designSystem.tsx` (both approval controls today) run on
+`webLightTheme`, whose brand token is a different blue, so they declare `BRAND`
+`#2086ff`, `BRAND_LIGHT` and `BRAND_DARK` as local constants.
+
 ### Feedback
 
 - **Loading:** `<Spinner label="Loading X…" />` replaces the grid. Never show an
@@ -979,6 +1103,71 @@ read-only). There is **no color legend**, because chips label themselves (§8). 
 - While busy, disable every button and block dismiss:
   `onOpenChange={(_, d) => { if (!busy) setOpen(d.open); }}`.
 - Every destructive action confirms, naming what will be removed.
+
+### Dialog styling
+
+Use Fluent `Dialog` inside the control's `FluentProvider theme={checkbookTheme}`.
+Keep Fluent's surface defaults; style only what is listed here.
+
+| Part | Spec |
+|---|---|
+| **Surface** | `DialogSurface`: white, 8px radius, `24px` padding. Fluent's default max width (600px) for confirms; up to `640px` for selection dialogs |
+| **Backdrop** | Fluent default (`rgba(0,0,0,.4)`) |
+| **Title** | `DialogTitle`, 20px / 600. Verb + record: "Deny Turn-In", "Deny Realignment" |
+| **Body** | `DialogContent`, 14px `<Text>`. Blocks stack in a column with an `8px` gap. The first sentence says what the action does and whether it can be undone |
+| **Text input** | `Textarea appearance="filled-lighter"` with the §6 editable style (`#f7f7f7`; white + 2px `#b2c3f4` on hover), `rows={4}`, full width, an `aria-label`, and a placeholder that says whether it is required |
+| **Footer** | `DialogActions`, right-aligned, `8px` gap. Order: `[Back] [Cancel]` → confirm, rightmost |
+| **Cancel / Back** | `appearance="secondary"`: white, 1px `#d1d1d1` border, 600 |
+| **Confirm** | `appearance="primary"`: brand `#2086ff`, white label |
+| **Destructive confirm** | Primary shape filled `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and icon. The label names the action ("Confirm denial"), never "OK" or "Yes" |
+
+**Behaviour**
+
+- The button that opens a destructive dialog is the subtle red button (§5). Nothing
+  is saved until the confirm button is clicked.
+- While saving, disable both footer buttons and block dismiss (Esc, backdrop).
+- On success, close the dialog and clear the input. On failure, show the error on
+  the control (`Banner kind="error"`) and **keep what the user typed**.
+- Disabled buttons follow §5: `opacity: .7; filter: saturate(0)`, no color swap.
+
+**Destructive confirm (reference: the Deny dialogs in the approval controls)**
+
+```tsx
+<Dialog open={open} onOpenChange={(_, d) => { if (!busy) setOpen(d.open); }}>
+  <DialogTrigger disableButtonEnhancement>
+    <Button appearance="subtle" className={buttons.deny} icon={<CloseIcon />}>Deny</Button>
+  </DialogTrigger>
+  <DialogSurface>
+    <DialogBody>
+      <DialogTitle>Deny Turn-In</DialogTitle>
+      <DialogContent>
+        <div className={styles.reasonBlock}>
+          <Text>Denial closes this Turn-In. The reason is recorded on the record. Create a new Turn-In to resubmit.</Text>
+          <Textarea appearance="filled-lighter" className={styles.editable} rows={4} aria-label="Reason for denial"
+                    placeholder="Reason for denial (optional but recommended)"
+                    value={reason} onChange={(_, d) => setReason(d.value)} />
+        </div>
+      </DialogContent>
+      <DialogActions>
+        <Button appearance="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
+        <Button appearance="primary" className={buttons.confirmDeny} icon={<CloseIcon />}
+                disabled={busy} onClick={() => void confirm()}>Confirm denial</Button>
+      </DialogActions>
+    </DialogBody>
+  </DialogSurface>
+</Dialog>
+```
+
+```tsx
+reasonBlock: { display: "flex", flexDirection: "column", rowGap: "8px", width: "100%" },
+// Add to appearance="primary" on a destructive confirm.
+confirmDeny: {
+  backgroundColor: "#9f151e", color: "#fff", "& .fui-Button__icon": { color: "#fff" },
+  ":hover":        { backgroundColor: "#861219", color: "#fff", "& .fui-Button__icon": { color: "#fff" } },
+  ":hover:active": { backgroundColor: "#6e0f15", color: "#fff", "& .fui-Button__icon": { color: "#fff" } },
+  ":disabled":     { backgroundColor: "#9f151e", color: "#fff", opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" },
+},
+```
 
 ---
 

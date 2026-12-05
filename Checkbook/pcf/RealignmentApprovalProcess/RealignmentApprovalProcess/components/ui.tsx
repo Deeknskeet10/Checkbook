@@ -1,0 +1,288 @@
+// Checkbook design pieces for the approval controls (Design Documentation.md §2, §5, §8, §10).
+// The same file is copied into RealignmentApprovalProcess, TurnInApprovalProcess and
+// StateSwapApprovalProcess.
+import * as React from "react";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  DialogTrigger,
+  makeStyles,
+  mergeClasses,
+  shorthands,
+  Theme,
+  tokens,
+  webLightTheme,
+} from "@fluentui/react-components";
+
+export const BRAND = "#2086ff";
+const BRAND_HOVER = "#1a74e0";
+const BRAND_PRESSED = "#1560bd";
+export const BRAND_LIGHT = "#78b6ff";
+export const BRAND_DARK = "#104079";
+const DANGER = "#9f151e";
+const DANGER_HOVER = "#861219";
+const DANGER_PRESSED = "#6e0f15";
+const LABEL_BG = "#e8f2ff";
+const ERROR_LINE = "#d13438";
+const SUCCESS = "#107c10";
+
+/** webLightTheme with the softer Checkbook brand blue (§2 "Brand theme"). */
+export const checkbookTheme: Theme = {
+  ...webLightTheme,
+  colorBrandBackground: BRAND,
+  colorBrandBackgroundHover: BRAND_HOVER,
+  colorBrandBackgroundPressed: BRAND_PRESSED,
+  colorBrandBackgroundSelected: BRAND_HOVER,
+  colorBrandForeground1: BRAND,
+  colorBrandForeground2: BRAND_HOVER,
+  colorBrandForegroundLink: BRAND,
+  colorBrandForegroundLinkHover: BRAND_HOVER,
+  colorBrandForegroundLinkPressed: BRAND_PRESSED,
+  colorBrandStroke1: BRAND,
+  colorBrandBackground2: LABEL_BG,
+  colorBrandBackground2Pressed: "#b3d4ff",
+  colorCompoundBrandBackground: BRAND,
+  colorCompoundBrandBackgroundHover: BRAND_HOVER,
+  colorCompoundBrandBackgroundPressed: BRAND_PRESSED,
+  colorCompoundBrandStroke: BRAND,
+  colorCompoundBrandStrokeHover: BRAND_HOVER,
+  colorCompoundBrandStrokePressed: BRAND_PRESSED,
+  colorCompoundBrandForeground1: BRAND,
+  colorCompoundBrandForeground1Hover: BRAND_HOVER,
+  colorCompoundBrandForeground1Pressed: BRAND_PRESSED,
+};
+
+// ─── Icons (§10; 640 grid, currentColor so they follow the button label) ─────
+
+const Svg: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={20} height={20} aria-hidden="true">
+    {children}
+  </svg>
+);
+
+export const BadgeCheckIcon: React.FC = () => (
+  <Svg>
+    <path d="M144 336L272 464L496 192" fill="none" stroke="currentColor" strokeWidth={72} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
+
+export const CloseIcon: React.FC = () => (
+  <Svg>
+    <path d="M192 192L448 448M448 192L192 448" fill="none" stroke="currentColor" strokeWidth={64} strokeLinecap="round" />
+  </Svg>
+);
+
+// ─── Buttons (§5): subtle, icon + 14px label ────────────────────────────────
+
+const disabledButton = { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" } as const;
+
+/** One colour for label and icon at rest, hover and pressed (Fluent recolors both otherwise). */
+const tinted = (rest: string, hover: string, pressed: string) => ({
+  fontSize: "14px",
+  fontWeight: 600,
+  color: rest,
+  ...shorthands.padding("10px", "14px"),
+  "& .fui-Button__icon": { color: "inherit" },
+  ":hover": { color: hover, "& .fui-Button__icon": { color: "inherit" } },
+  ":hover:active": { color: pressed, "& .fui-Button__icon": { color: "inherit" } },
+  ":disabled": { ...disabledButton, color: rest },
+});
+
+/** Solid fill for a destructive dialog confirm: white label and icon on red at every state. */
+const solid = (fill: string) => ({
+  backgroundColor: fill,
+  color: "#ffffff",
+  "& .fui-Button__icon": { color: "#ffffff" },
+});
+
+export const useButtonStyles = makeStyles({
+  approve: tinted(BRAND, BRAND_HOVER, BRAND_PRESSED),
+  deny: tinted(DANGER, DANGER, DANGER),
+  /** Add to appearance="primary" on "Confirm denial". */
+  confirmDeny: {
+    ...solid(DANGER),
+    ":hover": solid(DANGER_HOVER),
+    ":hover:active": solid(DANGER_PRESSED),
+    ":disabled": { ...disabledButton, ...solid(DANGER) },
+  },
+});
+
+// ─── Banner (cb-banner, as in RealignmentBuilder) ───────────────────────────
+
+export type BannerKind = "error" | "warn" | "info";
+
+const useBannerStyles = makeStyles({
+  base: {
+    ...shorthands.padding("8px", "12px"),
+    ...shorthands.borderRadius("4px"),
+    fontSize: "14px",
+    lineHeight: "20px",
+    borderLeftWidth: "3px",
+    borderLeftStyle: "solid",
+    boxSizing: "border-box",
+    width: "100%",
+    marginTop: "8px",
+  },
+  error: { backgroundColor: "#fdf3f4", color: "#bc2f32", borderLeftColor: ERROR_LINE },
+  warn: { backgroundColor: "#fff9e6", color: "#8a5c00", borderLeftColor: "#e9a100" },
+  info: { backgroundColor: LABEL_BG, color: BRAND_PRESSED, borderLeftColor: BRAND },
+});
+
+export const Banner: React.FC<{ kind: BannerKind; title?: string; children: React.ReactNode }> = ({
+  kind,
+  title,
+  children,
+}) => {
+  const s = useBannerStyles();
+  return (
+    <div role={kind === "error" ? "alert" : "status"} className={mergeClasses(s.base, s[kind])}>
+      {title && <strong>{title}: </strong>}
+      {children}
+    </div>
+  );
+};
+
+// ─── Outcome overlay (§8 "Approval process": Approved / Denied) ─────────────
+
+export type Outcome = "approved" | "denied";
+
+const useOutcomeStyles = makeStyles({
+  // Fills the whole panel so the overlay reaches every edge: the negative margins cancel the
+  // padding of the apps' `root` style (12px 16px) and the side padding puts the stepper back.
+  // Taller than the 40px stepper so the 68px circle, label and button fit; the stepper sits centred.
+  stage: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
+    minHeight: "160px",
+    ...shorthands.margin("-12px", "-16px", "0px"),
+    ...shorthands.padding("0px", "16px"),
+    // Keep the bottom padding only when a message follows the stage.
+    ":last-child": { marginBottom: "-12px" },
+  },
+  overlay: {
+    position: "absolute",
+    top: "0px",
+    right: "0px",
+    bottom: "0px",
+    left: "0px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    rowGap: "4px",
+    ...shorthands.borderRadius(tokens.borderRadiusMedium),
+  },
+  circle: {
+    boxSizing: "content-box",
+    width: "60px",
+    height: "60px",
+    display: "flex",
+    justifyContent: "center",
+    ...shorthands.border("4px", "solid", "currentColor"),
+    ...shorthands.borderRadius("100%"),
+  },
+  icon: {
+    width: "50px",
+    height: "50px",
+    ...shorthands.margin("5px"),
+  },
+  label: {
+    fontSize: "18px",
+    lineHeight: "24px",
+    fontWeight: 600,
+  },
+  // Success tint / error tint at 50%, so the greyed stepper still shows through.
+  approved: { color: SUCCESS, backgroundColor: "rgba(241, 250, 241, 0.5)" },
+  denied: { color: ERROR_LINE, backgroundColor: "rgba(253, 243, 244, 0.5)" },
+  buttons: {
+    display: "flex",
+    columnGap: "8px",
+    marginTop: "4px",
+  },
+  button: { fontWeight: 600 },
+  reason: {
+    whiteSpace: "pre-wrap",
+    overflowWrap: "anywhere",
+  },
+});
+
+/** "Denial Reason" button under the Denied icon; opens a dialog with one Close button. */
+const DenialReason: React.FC<{ reason: string | null }> = ({ reason }) => {
+  const s = useOutcomeStyles();
+  return (
+    <Dialog>
+      <DialogTrigger disableButtonEnhancement>
+        <Button appearance="secondary" size="small" className={s.button}>
+          Denial Reason
+        </Button>
+      </DialogTrigger>
+      <DialogSurface>
+        <DialogBody>
+          <DialogTitle>Denial Reason</DialogTitle>
+          <DialogContent className={s.reason}>{reason ?? "No reason recorded."}</DialogContent>
+          <DialogActions>
+            <DialogTrigger disableButtonEnhancement>
+              <Button appearance="secondary">Close</Button>
+            </DialogTrigger>
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  );
+};
+
+/**
+ * Final state of an approval: the all-inactive stepper (passed as children) under a tinted
+ * wash, with a ringed check or X and its label on top. Denied adds the "Denial Reason" button,
+ * plus an optional second action.
+ */
+export const OutcomeStage: React.FC<{
+  outcome: Outcome;
+  denialReason?: string | null;
+  action?: { label: string; disabled: boolean; onClick: () => void };
+  children: React.ReactNode;
+}> = ({ outcome, denialReason, action, children }) => {
+  const s = useOutcomeStyles();
+  return (
+    <div className={s.stage}>
+      <div aria-hidden="true">{children}</div>
+      <div className={mergeClasses(s.overlay, s[outcome])}>
+        <div className={s.circle}>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className={s.icon} aria-hidden="true">
+            {outcome === "approved" ? (
+              <path d="M144 336L272 464L496 192" fill="none" stroke="currentColor" strokeWidth={64} strokeLinecap="round" strokeLinejoin="round" />
+            ) : (
+              <path d="M192 192L448 448M448 192L192 448" fill="none" stroke="currentColor" strokeWidth={64} strokeLinecap="round" />
+            )}
+          </svg>
+        </div>
+        <span role="status" className={s.label}>
+          {outcome === "approved" ? "Approved" : "Denied"}
+        </span>
+        {outcome === "denied" && (
+          <div className={s.buttons}>
+            <DenialReason reason={denialReason ?? null} />
+            {action && (
+              <Button
+                appearance="secondary"
+                size="small"
+                className={s.button}
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

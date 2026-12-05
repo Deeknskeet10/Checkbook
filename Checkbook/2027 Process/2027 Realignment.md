@@ -6,7 +6,8 @@ Picking this up on another machine: see [2027 Realignment - Handover.md](2027%20
 
 Scope: **FY2027 State-path realignments only.** This is intended as a temporary change that can be
 reverted (see section 3). OPR realignments (RF to RF), FY26 realignments, State Swaps and Turn-Ins
-do not change.
+do not change under this plan. Separately, builder 0.3.10 makes every OPR move land on the credit RF
+as Withholding (see the handover, section 5).
 
 Background: in FY2027 a Prioritization points to its Requirement. Its money sits on Prioritization
 Funding (PF) rows, and each PF row links to one Requirement Funding (RF):
@@ -135,7 +136,8 @@ A SAG-only difference produces a distribution round trip that nets to zero.
 ### Level 1: revert the screen only (preferred)
 
 1. Rebuild the previous `RealignmentBuilder` source from git with a **higher** manifest version
-   than the one deployed. Do not re-import an old zip.
+   than the one deployed. Do not re-import an old zip. To keep the 0.3.10 OPR change, restore only
+   `RealignmentBuilderApp.tsx` and `lookups.ts`, not `OprBuilder.tsx`, and confirm it still builds.
 2. Import to the sandbox, test, then gov.
 3. Leave the new plugin DLL in place. New drafts use the old shape. Drafts already saved PF to PF
    still approve correctly.

@@ -153,6 +153,10 @@ export interface PfFunding {
   /** Fund / PG / SAG of the row's Line of Accounting; "" when it could not be resolved. */
   fundSagKey: string;
   fundSagLabel: string;
+  /** The Line of Accounting's Fund / PG / SAG names, for the chips; "" when unresolved. */
+  fundName: string;
+  pgName: string;
+  sagName: string;
 }
 
 /**
@@ -184,7 +188,10 @@ export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<P
     })
     .filter((r) => r.rfId !== "");
 
-  const byLoa = new Map<string, { key: string; label: string }>();
+  const byLoa = new Map<
+    string,
+    { key: string; label: string; fundName: string; pgName: string; sagName: string }
+  >();
   const loaIds = [...new Set(rows.map((r) => r.loaId).filter(Boolean))];
   for (const part of chunk(loaIds, ID_CHUNK)) {
     const loas = await webAPI.retrieveMultipleRecords(
@@ -193,7 +200,11 @@ export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<P
     );
     for (const e of loas.entities) {
       const attrs = ["_book_fund_value", "_book_pg_value", "_book_sag_value"];
+      const fv = (a: string): string => (e[`${a}@OData.Community.Display.V1.FormattedValue`] as string) ?? "";
       byLoa.set(cleanId(e.book_fundinglineid), {
+        fundName: fv(attrs[0]),
+        pgName: fv(attrs[1]),
+        sagName: fv(attrs[2]),
         key: attrs.map((a) => cleanId(e[a])).join("|"),
         label: attrs
           .map((a) => (e[`${a}@OData.Community.Display.V1.FormattedValue`] as string) ?? "")
@@ -208,6 +219,9 @@ export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<P
       ...r,
       fundSagKey: byLoa.get(loaId)?.key ?? "",
       fundSagLabel: byLoa.get(loaId)?.label ?? "",
+      fundName: byLoa.get(loaId)?.fundName ?? "",
+      pgName: byLoa.get(loaId)?.pgName ?? "",
+      sagName: byLoa.get(loaId)?.sagName ?? "",
     }))
     .sort((a, b) => a.rfName.localeCompare(b.rfName));
 }
