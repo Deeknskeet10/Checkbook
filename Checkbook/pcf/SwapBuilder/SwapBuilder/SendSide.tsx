@@ -1,15 +1,13 @@
 import * as React from "react";
 import {
-  Badge,
   Button,
   Combobox,
-  Divider,
-  Input,
   MessageBar,
   MessageBarBody,
   Option,
   Spinner,
   Text,
+  mergeClasses,
 } from "@fluentui/react-components";
 import {
   WebApi,
@@ -34,9 +32,11 @@ import {
   money,
   cleanId,
   errorText,
+  matches,
   useStyles,
 } from "./shared";
-import { DetailGrid, detailBalanced, detailInvalid } from "./details";
+import { AmountInput, DetailGrid, NameCell, detailBalanced, detailInvalid, lineChips } from "./details";
+import { AddIcon, CB, CloseIcon, DeleteIcon, SaveIcon, TagLabel } from "./designSystem";
 
 /**
  * Sending side: the user's state adds one or more of its NPM Review Prioritizations and
@@ -251,70 +251,89 @@ export const SendSide: React.FC<SendSideProps> = ({
 
   const renderBlock = (b: Block): React.ReactElement => (
     <div key={b.prioId} className={styles.section}>
-      <Divider />
       <div className={styles.balanceRow}>
-        <Text className={styles.heading}>{b.prioName}</Text>
-        {b.itemized && <Badge appearance="outline">Itemized</Badge>}
-        <Button size="small" appearance="subtle" onClick={() => removePrio(b.prioId)}>
+        <Text className={styles.blockTitle}>{b.prioName}</Text>
+        {b.itemized && <TagLabel>Itemized</TagLabel>}
+        <span className={styles.spacer} />
+        <Button
+          appearance="subtle"
+          size="small"
+          className={styles.destructive}
+          icon={<DeleteIcon />}
+          aria-label={`Remove ${b.prioName}`}
+          onClick={() => removePrio(b.prioId)}
+        >
           Remove
         </Button>
       </div>
       {b.loading ? (
-        <Spinner size="tiny" label="Loading..." />
+        <Spinner size="tiny" label={`Loading ${b.prioName}…`} />
       ) : b.lines.length === 0 ? (
-        <Text>This Prioritization has no funded Requirement Funding lines.</Text>
+        <Text className={styles.muted}>This Prioritization has no funded Requirement Funding lines.</Text>
       ) : (
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th className={styles.th}>Requirement Funding (Fund/SAG)</th>
-              <th className={styles.th}>Fund / PG</th>
-              <th className={styles.th}>Funded</th>
-              <th className={styles.th}>Send</th>
-              <th className={styles.th}>Lands on ({otherState.name})</th>
-            </tr>
-          </thead>
-          <tbody>
-            {b.lines.map((l) => (
-              <tr key={l.id}>
-                <td className={styles.td}>{l.rfName}</td>
-                <td className={styles.td}>{l.fundPg}</td>
-                <td className={styles.td}>{money(l.funded)}</td>
-                <td className={styles.td}>
-                  <div className={styles.legStack}>
-                    {l.legs.map((x) => (
-                      <div key={x.key} className={styles.legRow}>
-                        <Input
-                          className={styles.amtInput}
-                          type="number"
-                          value={x.amount}
-                          onChange={(_, d) => setLegAmount(b.prioId, l.id, x.key, d.value)}
-                        />
-                        {l.legs.length > 1 && (
-                          <Button size="small" appearance="subtle" onClick={() => removeLeg(b.prioId, l.id, x.key)}>
-                            ×
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                    <Button size="small" appearance="transparent" onClick={() => splitLine(b.prioId, l.id)}>
-                      + Split into another leg
-                    </Button>
-                  </div>
-                </td>
-                <td className={styles.td}>
-                  <div className={styles.legStack}>
-                    {l.legs.map((x) => (
-                      <Text key={x.key} className={x.landsOn ? undefined : styles.muted}>
-                        {x.landsOn || (x.itemId ? "Not chosen yet" : "Chosen after you save")}
-                      </Text>
-                    ))}
-                  </div>
-                </td>
+        // Table 1 — Selected Prioritization: one row per funded line (Fund/SAG).
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th className={styles.th}>Requirement Fundings</th>
+                <th className={mergeClasses(styles.th, styles.num)}>Funded</th>
+                <th className={mergeClasses(styles.th, styles.num)}>Sending</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {b.lines.map((l) => (
+                <tr key={l.id} className={styles.row}>
+                  <td className={mergeClasses(styles.td, styles.identity)}>
+                    <NameCell name={l.rfName} chips={lineChips(l.fund, l.sag)} />
+                  </td>
+                  <td className={mergeClasses(styles.td, styles.num)}>{money(l.funded)}</td>
+                  <td className={mergeClasses(styles.td, styles.num)}>
+                    <div className={styles.legStack}>
+                      {l.legs.map((x, i) => (
+                        <React.Fragment key={x.key}>
+                          <div className={styles.legRow}>
+                            {l.legs.length > 1 && (
+                              // Native title, not a Fluent Tooltip: that one portals outside the theme.
+                              <Button
+                                appearance="subtle"
+                                size="small"
+                                className={styles.iconButton}
+                                icon={<CloseIcon size={16} />}
+                                aria-label={`Remove leg ${i + 1} of ${l.rfName}`}
+                                title="Remove leg"
+                                onClick={() => removeLeg(b.prioId, l.id, x.key)}
+                              />
+                            )}
+                            <AmountInput
+                              aria-label={`Send from ${l.rfName}${l.legs.length > 1 ? `, leg ${i + 1}` : ""}`}
+                              value={x.amount}
+                              onChange={(v) => setLegAmount(b.prioId, l.id, x.key, v)}
+                            />
+                          </div>
+                          {x.landsOn && (
+                            <span className={mergeClasses(styles.muted, styles.landsOn)}>
+                              Lands on {x.landsOn}
+                            </span>
+                          )}
+                        </React.Fragment>
+                      ))}
+                      <Button
+                        appearance="subtle"
+                        size="small"
+                        className={styles.action}
+                        icon={<AddIcon size={16} />}
+                        onClick={() => splitLine(b.prioId, l.id)}
+                      >
+                        Split
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {b.lines.some(lineOver) && (
         <MessageBar intent="error">
@@ -322,71 +341,77 @@ export const SendSide: React.FC<SendSideProps> = ({
         </MessageBar>
       )}
       {b.itemized && !b.loading && (blockSent(b) > 0 || b.details.some((d) => num(d.value) !== 0)) && (
-        <DetailGrid
-          mode="reduce"
-          rows={b.details}
-          required={blockSent(b)}
-          editable
-          onChange={(id, v) => setDetail(b.prioId, id, v)}
-        />
+        // Table 2 — Itemized: the details drop by what this Prioritization sends.
+        <DetailGrid mode="reduce" rows={b.details} required={blockSent(b)} onChange={(id, v) => setDetail(b.prioId, id, v)} />
       )}
     </div>
   );
 
   const available = prios.filter((p) => !blocks.some((b) => b.prioId === p.id));
+  const options = available.filter((p) => matches(p.name, picker));
 
   return (
     <div className={styles.section}>
-      <Text className={styles.title}>
-        {myState.name} sends to {otherState.name}
-      </Text>
+      <Text className={styles.title}>Sends to {otherState.name}</Text>
       {error && (
         <MessageBar intent="error">
           <MessageBarBody>{error}</MessageBarBody>
         </MessageBar>
       )}
-      <div className={styles.pickers}>
-        <div className={styles.pickerField}>
-          <Text className={styles.heading}>Add a Prioritization ({myState.name})</Text>
-          <Combobox
-            placeholder="Select a Prioritization to send funds from"
-            selectedOptions={[]}
-            value={picker}
-            onChange={(e) => setPicker(e.target.value)}
-            onOptionSelect={(_, d) => {
-              const p = prios.find((x) => x.id === d.optionValue);
-              setPicker("");
-              if (p) void addPrio(p.id, p.name);
-            }}
-          >
-            {available.map((p) => (
-              <Option key={p.id} value={p.id} text={p.name}>
-                {`${p.name} — Funded ${money(p.funded)}`}
-              </Option>
-            ))}
-          </Combobox>
-        </div>
+      <div className={styles.pickerField}>
+        <Text className={styles.fieldLabel}>Add a Prioritization ({myState.name})</Text>
+        <Combobox
+          appearance="filled-lighter"
+          className={styles.editable}
+          listbox={{ className: styles.listbox }}
+          placeholder="Search by Prioritization name"
+          selectedOptions={[]}
+          value={picker}
+          onChange={(e) => setPicker(e.target.value)}
+          onOptionSelect={(_, d) => {
+            const p = prios.find((x) => x.id === d.optionValue);
+            setPicker("");
+            if (p) void addPrio(p.id, p.name);
+          }}
+        >
+          {options.map((p) => (
+            <Option key={p.id} value={p.id} text={p.name}>
+              {`${p.name} — Funded ${money(p.funded)}`}
+            </Option>
+          ))}
+          {options.length === 0 && (
+            <Option key="__none" value="" text="" disabled>
+              {available.length === 0 ? "No more Prioritizations to add" : "No Prioritizations match your search"}
+            </Option>
+          )}
+        </Combobox>
+        <Text className={styles.muted}>
+          Enter what each Fund/SAG line sends. {otherState.name} picks the line each leg lands on (same Fund and PG).
+          Split a line to let them land it on more than one line. Requested is not reduced.
+        </Text>
       </div>
-      <Text className={styles.muted}>
-        Enter what each Fund/SAG line sends. {otherState.name} picks the line each leg lands on (same Fund and PG).
-        Split a line to let them land it on more than one line. Requested is not reduced.
-      </Text>
 
       {blocks.map(renderBlock)}
 
-      <Divider />
-      <div className={styles.footer}>
-        <Text>
-          Sending <b>{money(total)}</b>
-        </Text>
-        <Button appearance="primary" disabled={!canSave} onClick={() => void save()}>
-          {saving ? "Saving..." : "Save what we send"}
+      <div className={styles.totals}>
+        <span>Sending {money(total)}</span>
+        <span className={styles.spacer} />
+        <Button
+          appearance="subtle"
+          size="small"
+          className={styles.saveButton}
+          icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
+          disabled={!canSave}
+          onClick={() => void save()}
+        >
+          {saving ? "Saving…" : "Save What We Send"}
         </Button>
-        {saving && <Spinner size="tiny" />}
-        {blocks.some((b) => !b.loading && b.itemized && !detailBalanced(b.details, blockSent(b))) && !saving && (
-          <Text>Each itemized Prioritization must reduce its details by what it sends before saving.</Text>
-        )}
       </div>
+      {blocks.some((b) => !b.loading && b.itemized && !detailBalanced(b.details, blockSent(b))) && !saving && (
+        <Text className={styles.muted}>
+          Each itemized Prioritization must reduce its details by what it sends before saving.
+        </Text>
+      )}
     </div>
   );
 };

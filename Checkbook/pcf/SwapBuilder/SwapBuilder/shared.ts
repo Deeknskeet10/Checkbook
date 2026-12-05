@@ -1,4 +1,5 @@
 import { makeStyles, shorthands, tokens } from "@fluentui/react-components";
+import { CB } from "./designSystem";
 
 export type WebApi = ComponentFramework.WebApi;
 type Entity = ComponentFramework.WebApi.Entity;
@@ -40,8 +41,20 @@ export function num(v: unknown): number {
   }
   return 0;
 }
+const USD = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+/** Read-only money text (Design Documentation §3 / §6.2): "$1,250.50". */
 export function money(n: number): string {
-  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return USD.format(n);
+}
+/** Case-insensitive "contains" match used to filter combobox options as the user types. */
+export function matches(name: string, typed: string | null | undefined): boolean {
+  const q = (typed ?? "").trim().toLowerCase();
+  return q === "" || name.toLowerCase().includes(q);
 }
 export function cleanId(v: unknown): string {
   return typeof v === "string" ? v.replace(/[{}]/g, "").toLowerCase() : "";
@@ -72,7 +85,9 @@ export interface Leg {
   creditLine: string;
   fundId: string;
   pgId: string;
-  fundPg: string;
+  fundName: string;
+  pgName: string;
+  sagName: string; // the debit line's LOA SAG ("" if the user can't read that line)
 }
 
 export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
@@ -86,7 +101,7 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
       "book_CreditPrioritizationFunding($select=_book_requirementfunding_value)" +
       "&$orderby=createdon asc"
   );
-  return res.entities.map((e) => ({
+  const legs: Leg[] = res.entities.map((e) => ({
     id: cleanId(e.book_swapitemid),
     amount: num(e.book_newamount),
     debitStateId: cleanId(e._book_debitstate_value),
@@ -99,15 +114,35 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
     creditLine: fv(e.book_CreditPrioritizationFunding as Entity, "book_requirementfunding"),
     fundId: cleanId(e._book_fund_value),
     pgId: cleanId(e._book_pg_value),
-    fundPg: [fv(e, "book_fund"), fv(e, "book_pg")].filter((x) => x !== "").join(" / "),
+    fundName: fv(e, "book_fund"),
+    pgName: fv(e, "book_pg"),
+    sagName: "",
   }));
+  // SAG lives on the debit line's LOA. A separate read (not a deeper $expand) so a line
+  // this user can't read just drops its SAG chip instead of failing the whole load.
+  const pfIds = [...new Set(legs.map((l) => l.debitPfId).filter((x) => x !== ""))];
+  if (pfIds.length > 0) {
+    try {
+      const pfs = await webAPI.retrieveMultipleRecords(
+        PRIO_FUNDING,
+        PF_SELECT + "&$filter=" + pfIds.map((x) => `book_prioritizationfundingid eq ${x}`).join(" or ")
+      );
+      const sag = new Map(pfs.entities.map(readPfLine).map((l) => [l.id, l.sag]));
+      for (const l of legs) l.sagName = sag.get(l.debitPfId) ?? "";
+    } catch {
+      /* chips are context only — keep the legs without SAG */
+    }
+  }
+  return legs;
 }
 
 // ---- Itemized Detail adjustments (reductions / increases) -------------------
 export interface Adjustment {
   id: string;
   detailId: string;
-  detailLabel: string;
+  item: string;
+  tdc: string;
+  mdep: string;
   amount: number;
   prioId: string;
   stateId: string;
@@ -125,15 +160,19 @@ export async function loadAdjustments(webAPI: WebApi, swapId: string, kind: Adju
     table,
     `?$select=${idAttr},book_newamount,_book_itemizeddetail_value` +
       `&$filter=_book_stateswap_value eq ${swapId} and statecode eq ${STATECODE_ACTIVE}` +
-      "&$expand=book_ItemizedDetail($select=_book_prioritization_value;$expand=book_Prioritization($select=_book_state_value))"
+      "&$expand=book_ItemizedDetail($select=_book_prioritization_value;$expand=book_Prioritization($select=_book_state_value)," +
+      "book_RequirementItem($select=_book_item_value,_book_tdc_value,_book_mdep_value))"
   );
   return res.entities.map((e) => {
     const d = e.book_ItemizedDetail as Entity | undefined;
     const p = d?.book_Prioritization as Entity | undefined;
+    const ri = d?.book_RequirementItem as Entity | undefined;
     return {
       id: cleanId(e[idAttr]),
       detailId: cleanId(e._book_itemizeddetail_value),
-      detailLabel: fv(e, "book_itemizeddetail") || "(detail)",
+      item: fv(ri, "book_item") || fv(e, "book_itemizeddetail") || "(no item)",
+      tdc: fv(ri, "book_tdc"),
+      mdep: fv(ri, "book_mdep"),
       amount: num(e.book_newamount),
       prioId: cleanId(d?._book_prioritization_value),
       stateId: cleanId(p?._book_state_value),
@@ -182,13 +221,15 @@ export interface PfLine {
   rfName: string;
   fundId: string;
   pgId: string;
-  fundPg: string;
+  fund: string;
+  sag: string;
+  pg: string;
   funded: number;
 }
 
 export const PF_SELECT =
   "?$select=book_fundedamount,_book_prioritization_value,_book_requirementfunding_value" +
-  "&$expand=book_RequirementFunding($select=book_name;$expand=book_LineofAccounting($select=_book_fund_value,_book_pg_value))," +
+  "&$expand=book_RequirementFunding($select=book_name;$expand=book_LineofAccounting($select=_book_fund_value,_book_pg_value,_book_sag_value))," +
   "book_Prioritization($select=book_name,book_fundingmode)";
 
 export function readPfLine(e: Entity): PfLine {
@@ -203,7 +244,9 @@ export function readPfLine(e: Entity): PfLine {
     rfName: (rf?.book_name as string) ?? (fv(e, "book_requirementfunding") || "(RF)"),
     fundId: cleanId(loa?._book_fund_value),
     pgId: cleanId(loa?._book_pg_value),
-    fundPg: [fv(loa, "book_fund"), fv(loa, "book_pg")].filter((x) => x !== "").join(" / "),
+    fund: fv(loa, "book_fund"),
+    sag: fv(loa, "book_sag"),
+    pg: fv(loa, "book_pg"),
     funded: num(e.book_fundedamount),
   };
 }
@@ -223,7 +266,9 @@ export function eligiblePfFilter(stateId: string, fiscalYear: number): string {
 export interface DetailRow {
   id: string;
   name: string; // autonumber — an identifier, not a description
-  label: string; // Item · TDC · MDEP
+  item: string;
+  tdc: string;
+  mdep: string;
   funded: number;
   requested: number;
   value: string; // the reduction / increase being entered
@@ -239,11 +284,12 @@ export async function loadDetails(webAPI: WebApi, prioId: string, prefill: Map<s
   return res.entities.map((e) => {
     const ri = e.book_RequirementItem as Entity | undefined;
     const id = cleanId(e.book_itemizeddetailsid);
-    const item = fv(ri, "book_item");
     return {
       id,
       name: (e.book_name as string) ?? "(detail)",
-      label: [item !== "" ? item : "(no item)", fv(ri, "book_tdc"), fv(ri, "book_mdep")].filter((x) => x !== "").join(" · "),
+      item: fv(ri, "book_item") || "(no item)",
+      tdc: fv(ri, "book_tdc"),
+      mdep: fv(ri, "book_mdep"),
       funded: num(e.book_fundedamount),
       requested: num(e.book_requestedamount),
       value: prefill.has(id) ? String(prefill.get(id)) : "",
@@ -251,39 +297,195 @@ export async function loadDetails(webAPI: WebApi, prioId: string, prefill: Map<s
   });
 }
 
+// ---- styles: Checkbook design (Design Documentation.md §4–§8) ------------------
+const disabled = { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" } as const;
+
 export const useStyles = makeStyles({
   root: {
-    ...shorthands.padding("12px"),
+    ...shorthands.padding("8px"),
     display: "flex",
     flexDirection: "column",
-    rowGap: "14px",
+    rowGap: "16px",
     // Fill the form cell: the host sizes a virtual control to its content otherwise.
     width: "100%",
     boxSizing: "border-box",
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: "14px",
+    color: tokens.colorNeutralForeground1,
   },
-  section: { display: "flex", flexDirection: "column", rowGap: "6px" },
-  heading: { fontWeight: tokens.fontWeightSemibold },
-  title: { fontWeight: tokens.fontWeightSemibold, fontSize: tokens.fontSizeBase400 },
-  pickers: { display: "flex", flexWrap: "wrap", columnGap: "24px", rowGap: "10px" },
-  pickerField: { display: "flex", flexDirection: "column", rowGap: "4px", minWidth: "260px" },
-  table: { width: "100%", borderCollapse: "collapse" },
-  th: {
-    textAlign: "left",
+
+  // ---- State panels: one per state the user can see; two share the width 50 / 50.
+  panels: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", columnGap: "24px", rowGap: "24px" },
+  panelsTwo: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+  panel: {
+    display: "flex",
+    flexDirection: "column",
+    rowGap: "16px",
+    minWidth: 0,
+    ...shorthands.padding("16px"),
+    ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
+    ...shorthands.borderRadius("8px"),
+  },
+  panelHead: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "10px",
+    rowGap: "6px",
+    ...shorthands.padding("0", "0", "12px", "0"),
     ...shorthands.borderBottom("1px", "solid", tokens.colorNeutralStroke2),
-    ...shorthands.padding("4px", "8px"),
-    fontWeight: tokens.fontWeightSemibold,
-    fontSize: tokens.fontSizeBase200,
+  },
+  panelTitle: { display: "flex", flexDirection: "column", rowGap: "2px", minWidth: 0 },
+  /** "STATE A" eyebrow over the state name. */
+  eyebrow: {
+    fontSize: "11px",
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
+    color: tokens.colorNeutralForeground3,
+  },
+  stateName: { fontSize: "20px", fontWeight: tokens.fontWeightSemibold, lineHeight: "26px", wordBreak: "break-word" },
+
+  section: { display: "flex", flexDirection: "column", rowGap: "8px", minWidth: 0 },
+  heading: { fontWeight: tokens.fontWeightSemibold },
+  /** Section title (Sends / Receives). */
+  title: { fontWeight: tokens.fontWeightSemibold, fontSize: "16px" },
+  /** Prioritization block title. */
+  blockTitle: { fontWeight: tokens.fontWeightSemibold, fontSize: "14px", wordBreak: "break-word" },
+  /** Small field label above an input. */
+  fieldLabel: { fontWeight: tokens.fontWeightSemibold, fontSize: "12px", color: tokens.colorNeutralForeground2 },
+  pickerField: { display: "flex", flexDirection: "column", rowGap: "4px", width: "100%", minWidth: 0 },
+  rule: { height: "1px", backgroundColor: tokens.colorNeutralStroke2, ...shorthands.margin("4px", "0") },
+
+  // §6 editable input / combobox: grey fill, 2px blue-grey border on hover.
+  editable: {
+    width: "100%",
+    minWidth: 0,
+    maxWidth: "none",
+    backgroundColor: CB.inputFill,
+    ...shorthands.border("2px", "solid", "transparent"),
+    ":hover": { backgroundColor: "#fff", ...shorthands.borderColor(`${CB.inputHover} !important`) },
+    "::after": { display: "none" },
+    "& input": { backgroundColor: "transparent", minWidth: 0 },
+  },
+  listbox: { maxHeight: "200px", overflowY: "auto", "& .fui-Option": { whiteSpace: "normal" } },
+
+  // §7 table: soft header band, hairline dividers. Itemized Details Grid density (8px cells)
+  // so three or four columns fit a half-width panel.
+  tableWrap: { width: "100%", overflowX: "auto" },
+  table: { width: "100%", borderCollapse: "separate", borderSpacing: 0 },
+  th: {
+    height: "40px",
+    ...shorthands.padding("0", "8px"),
+    textAlign: "left",
+    backgroundColor: CB.tableHead,
+    color: tokens.colorNeutralForeground2,
+    fontSize: "11px",
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
+    whiteSpace: "nowrap",
+    ":first-child": { borderTopLeftRadius: "8px", borderBottomLeftRadius: "8px" },
+    ":last-child": { borderTopRightRadius: "8px", borderBottomRightRadius: "8px" },
   },
   td: {
-    ...shorthands.borderBottom("1px", "solid", tokens.colorNeutralStroke3),
-    ...shorthands.padding("4px", "8px"),
-    verticalAlign: "middle",
+    boxSizing: "border-box",
+    ...shorthands.padding("8px"),
+    ...shorthands.borderBottom("1px", "solid", CB.rowLine),
+    verticalAlign: "top",
   },
-  amtInput: { width: "130px" },
-  lineCombo: { minWidth: "320px" },
-  legStack: { display: "flex", flexDirection: "column", rowGap: "4px" },
-  legRow: { display: "flex", alignItems: "center", columnGap: "8px" },
-  balanceRow: { display: "flex", alignItems: "center", columnGap: "10px", flexWrap: "wrap" },
-  footer: { display: "flex", alignItems: "center", columnGap: "12px" },
+  row: { ":hover": { backgroundColor: CB.rowHover } },
+  /** Numeric column: right-aligned body and header, tabular figures. */
+  num: { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+  /** Identity column: name, chips underneath; the only column that wraps. */
+  identity: { whiteSpace: "normal", wordBreak: "break-word", minWidth: "180px" },
+  /** Total row under a table. */
+  totalRow: {
+    "& td": {
+      backgroundColor: tokens.colorNeutralBackground2,
+      fontWeight: tokens.fontWeightSemibold,
+      verticalAlign: "middle",
+      ...shorthands.borderBottom("none"),
+    },
+    "& td:first-child": { borderTopLeftRadius: "8px", borderBottomLeftRadius: "8px" },
+    "& td:last-child": { borderTopRightRadius: "8px", borderBottomRightRadius: "8px" },
+  },
+  /** Stacked figures in a right-aligned cell. */
+  stack: { display: "flex", flexDirection: "column", alignItems: "flex-end", rowGap: "2px" },
+
+  amtInput: { width: "140px" },
+  /** Legs of one line: a money box each, Split underneath. */
+  legStack: { display: "flex", flexDirection: "column", alignItems: "flex-end", rowGap: "6px" },
+  legRow: { display: "flex", alignItems: "center", columnGap: "4px" },
+  landsOn: { maxWidth: "220px", whiteSpace: "normal", textAlign: "right" },
+  lineSelect: { width: "100%", minWidth: "200px" },
+
+  balanceRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "10px", rowGap: "6px" },
+  spacer: { flexGrow: 1 },
+
+  // §5 buttons: subtle, borderless, icon first, background only on hover.
+  action: {
+    fontSize: "14px",
+    fontWeight: tokens.fontWeightRegular,
+    color: tokens.colorNeutralForeground1,
+    ...shorthands.padding("10px", "14px"),
+    ":disabled": disabled,
+    "&[aria-disabled='true']": disabled,
+  },
+  destructive: {
+    fontSize: "14px",
+    fontWeight: tokens.fontWeightRegular,
+    color: CB.danger,
+    ...shorthands.padding("10px", "14px"),
+    ":hover": { color: CB.danger },
+    ":hover:active": { color: CB.danger },
+    ":disabled": disabled,
+    "&[aria-disabled='true']": disabled,
+  },
+  /** Icon-only: 30px square. */
+  iconButton: {
+    minWidth: "30px",
+    width: "30px",
+    height: "30px",
+    ...shorthands.padding("0"),
+    ":disabled": disabled,
+    "&[aria-disabled='true']": disabled,
+  },
+  /** [save icon] Save: no background at rest, brand-blue label and icon. */
+  saveButton: {
+    fontSize: "14px",
+    fontWeight: tokens.fontWeightSemibold,
+    color: CB.brand,
+    ...shorthands.padding("10px", "14px"),
+    ":hover": { color: CB.brandHover },
+    ":hover:active": { color: CB.brandPressed },
+    ":disabled": disabled,
+    "&[aria-disabled='true']": disabled,
+  },
+
+  /** Section total band + Save. */
+  totals: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "10px",
+    rowGap: "6px",
+    minHeight: "52px",
+    ...shorthands.padding("0", "8px", "0", "16px"),
+    backgroundColor: tokens.colorNeutralBackground2,
+    ...shorthands.borderRadius("8px"),
+    fontWeight: tokens.fontWeightSemibold,
+    fontVariantNumeric: "tabular-nums",
+  },
   muted: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200 },
+
+  /** Waiting for record data (Design Documentation §8 Feedback): one sentence on a grey panel. */
+  awaiting: {
+    width: "100%",
+    boxSizing: "border-box",
+    ...shorthands.padding("12px", "16px"),
+    backgroundColor: tokens.colorNeutralBackground2,
+    ...shorthands.borderRadius(tokens.borderRadiusMedium),
+    fontFamily: tokens.fontFamilyBase,
+  },
 });

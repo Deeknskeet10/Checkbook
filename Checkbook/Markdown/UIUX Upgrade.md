@@ -4,8 +4,8 @@ Tracks the rollout of the Checkbook design standard
 ([Design Documentation.md](Design%20Documentation.md)) across the PCF controls in
 [`pcf/`](pcf/).
 
-**Progress: 3 of 29 PCFs upgraded · 1 in progress · 25 not started**
-*(last updated 2026-11-30)*
+**Progress: 3 of 29 PCFs upgraded · 2 in progress · 24 not started**
+*(last updated 2026-12-05)*
 
 ---
 
@@ -56,7 +56,10 @@ and UX-test them together.
 | ✅ PrioritizationFundingGrid | Shared `designSystem.tsx` + `checkbookTheme`, §6.2 money boxes. |
 | ✅ TurnInBuilder | Shared `designSystem.tsx` (TurnIn copy adds `SaveIcon` color + TDC/MDEP chip hues) + `checkbookTheme`. |
 
-### In progress (1)
+### In progress (2)
+
+> SwapBuilder was started on request while RealignmentBuilder is still 🔄, an exception to
+> the one-at-a-time rule. Ship and UX-test them as separate rounds.
 
 **🔄 RealignmentBuilder**
 
@@ -74,7 +77,20 @@ Still to do against §12:
 - [ ] "Balanced" / "left to reduce" indicators per §8 tag tiers.
 - [ ] Final §12 pass, ship, UX test.
 
-### Not started (25)
+**🔄 SwapBuilder** (0.2.0)
+
+Done:
+- [x] Shared `designSystem.tsx` copied in (TurnInBuilder copy + Fund / SAG / PG chip hues from the approved list) and `checkbookTheme`.
+- [x] §8 "Waiting for data" grey panel for unsaved swap / no Fiscal Year / FY26 / States not set.
+- [x] State panels: a user sees only their own state's panel (business unit match); System Administrator and Checkbook Administrator see State A and State B side by side, 50 / 50. Users outside both states see both read-only. The "Act for" radio is gone.
+- [x] Table 1 (Selected Prioritization): Requirement Fundings (name + FUND / SAG chips) · Funded · Sending (§6.2 money boxes, Split / remove-leg buttons).
+- [x] Table 2 (Itemized): Item (name + TDC / MDEP chips) · Funded · Requested · Reduced By (Increased By on the receive side), total row with Balanced / left status label.
+- [x] §7 tables (header band, hairlines, numeric alignment), §5 subtle buttons (Remove, Split, Save), §6 editable Combobox / Dropdown.
+
+Still to do against §12:
+- [ ] Final §12 pass, ship, UX test (both panels editable at once for admins: check a save in one panel doesn't surprise them by reloading the other).
+
+### Not started (24)
 
 | PCF | Notes |
 |---|---|
@@ -97,7 +113,6 @@ Still to do against §12:
 | ⬜ SpendPlanGrid | |
 | ⬜ StateSpendPlanGrid | One input already has the editable fill; nothing else. |
 | ⬜ StateSwapApprovalProcess | |
-| ⬜ SwapBuilder | |
 | ⬜ TicketVotingGrid | |
 | ⬜ TurnInApprovalProcess | |
 | ⬜ UnfundedRequestsRank | |

@@ -1,14 +1,13 @@
 import * as React from "react";
 import {
-  Badge,
   Button,
-  Divider,
   Dropdown,
   MessageBar,
   MessageBarBody,
   Option,
   Spinner,
   Text,
+  mergeClasses,
 } from "@fluentui/react-components";
 import {
   WebApi,
@@ -30,7 +29,8 @@ import {
   errorText,
   useStyles,
 } from "./shared";
-import { DetailGrid, detailBalanced, detailInvalid } from "./details";
+import { DetailGrid, NameCell, detailBalanced, detailInvalid, legChips } from "./details";
+import { CB, SaveIcon, TagLabel } from "./designSystem";
 
 /**
  * Receiving side: for each leg the other state sends, the user picks the line it lands on
@@ -164,9 +164,7 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
 
   return (
     <div className={styles.section}>
-      <Text className={styles.title}>
-        {myState.name} receives from {otherState.name}
-      </Text>
+      <Text className={styles.title}>Receives from {otherState.name}</Text>
       {error && (
         <MessageBar intent="error">
           <MessageBarBody>{error}</MessageBarBody>
@@ -175,100 +173,108 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       {incoming.length === 0 ? (
         <Text className={styles.muted}>{otherState.name} has not sent anything to {myState.name} yet.</Text>
       ) : candidates === null ? (
-        <Spinner size="tiny" label="Loading your funded lines..." />
+        <Spinner size="tiny" label="Loading your funded lines…" />
       ) : (
         <>
           <Text className={styles.muted}>
             Pick the line each leg lands on: a funded line on one of your NPM Review Prioritizations with the same Fund
             and PG. Requested is raised only when the new Funded would exceed it.
           </Text>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th className={styles.th}>From ({otherState.name})</th>
-                <th className={styles.th}>Fund / PG</th>
-                <th className={styles.th}>Amount</th>
-                <th className={styles.th}>Lands on</th>
-              </tr>
-            </thead>
-            <tbody>
-              {incoming.map((l) => {
-                const matches = candidates.filter((c) => c.fundId === l.fundId && c.pgId === l.pgId);
-                const pick = choice[l.id] ?? "";
-                const picked = byId.get(pick);
-                const label = picked ? optionText(picked) : pick ? `${l.creditPrioName} — ${l.creditLine}` : "";
-                return (
-                  <tr key={l.id}>
-                    <td className={styles.td}>
-                      {l.debitPrioName}
-                      <br />
-                      <span className={styles.muted}>{l.debitLine}</span>
-                    </td>
-                    <td className={styles.td}>{l.fundPg}</td>
-                    <td className={styles.td}>{money(l.amount)}</td>
-                    <td className={styles.td}>
-                      {matches.length === 0 && !pick ? (
-                        <Text className={styles.muted}>No funded line of yours has this Fund and PG.</Text>
-                      ) : (
-                        <Dropdown
-                          className={styles.lineCombo}
-                          placeholder="Select a line"
-                          value={label}
-                          selectedOptions={pick ? [pick] : []}
-                          onOptionSelect={(_, d) => setChoice((c) => ({ ...c, [l.id]: d.optionValue ?? "" }))}
-                        >
-                          {matches.map((c) => (
-                            <Option key={c.id} value={c.id} text={optionText(c)}>
-                              {optionText(c)}
-                            </Option>
-                          ))}
-                        </Dropdown>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th className={styles.th}>From {otherState.name}</th>
+                  <th className={mergeClasses(styles.th, styles.num)}>Amount</th>
+                  <th className={styles.th}>Lands On</th>
+                </tr>
+              </thead>
+              <tbody>
+                {incoming.map((l) => {
+                  const matches = candidates.filter((c) => c.fundId === l.fundId && c.pgId === l.pgId);
+                  const pick = choice[l.id] ?? "";
+                  const picked = byId.get(pick);
+                  const label = picked ? optionText(picked) : pick ? `${l.creditPrioName} — ${l.creditLine}` : "";
+                  return (
+                    <tr key={l.id} className={styles.row}>
+                      <td className={mergeClasses(styles.td, styles.identity)}>
+                        <NameCell name={l.debitLine || l.debitPrioName} chips={legChips(l.fundName, l.sagName, l.pgName)} />
+                      </td>
+                      <td className={mergeClasses(styles.td, styles.num)}>{money(l.amount)}</td>
+                      <td className={styles.td}>
+                        {matches.length === 0 && !pick ? (
+                          <Text className={styles.muted}>No funded line of yours has this Fund and PG.</Text>
+                        ) : (
+                          <Dropdown
+                            appearance="filled-lighter"
+                            className={mergeClasses(styles.editable, styles.lineSelect)}
+                            listbox={{ className: styles.listbox }}
+                            aria-label={`Line ${money(l.amount)} from ${l.debitLine || l.debitPrioName} lands on`}
+                            placeholder="Select a line"
+                            value={label}
+                            selectedOptions={pick ? [pick] : []}
+                            onOptionSelect={(_, d) => setChoice((c) => ({ ...c, [l.id]: d.optionValue ?? "" }))}
+                          >
+                            {matches.map((c) => (
+                              <Option key={c.id} value={c.id} text={optionText(c)}>
+                                {optionText(c)}
+                              </Option>
+                            ))}
+                          </Dropdown>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
           {[...itemizedRequired].map(([prioId, req]) => {
             const b = details[prioId];
             return (
               <div key={prioId} className={styles.section}>
-                <Divider />
                 <div className={styles.balanceRow}>
-                  <Text className={styles.heading}>{req.name}</Text>
-                  <Badge appearance="outline">Itemized</Badge>
+                  <Text className={styles.blockTitle}>{req.name}</Text>
+                  <TagLabel>Itemized</TagLabel>
                 </div>
                 {!b || b.loading ? (
-                  <Spinner size="tiny" label="Loading..." />
+                  <Spinner size="tiny" label={`Loading ${req.name}…`} />
                 ) : (
-                  <DetailGrid
-                    mode="increase"
-                    rows={b.rows}
-                    required={req.amount}
-                    editable
-                    onChange={(id, v) => setDetail(prioId, id, v)}
-                  />
+                  // Table 2 — Itemized: the details rise by what this Prioritization receives.
+                  <DetailGrid mode="increase" rows={b.rows} required={req.amount} onChange={(id, v) => setDetail(prioId, id, v)} />
                 )}
               </div>
             );
           })}
 
-          <Divider />
-          <div className={styles.footer}>
-            <Text>
-              Receiving <b>{money(total)}</b>
-              {unpicked > 0 ? ` · ${unpicked} leg${unpicked === 1 ? "" : "s"} not placed yet` : ""}
-            </Text>
-            <Button appearance="primary" disabled={!canSave} onClick={() => void save()}>
-              {saving ? "Saving..." : "Save where it lands"}
+          <div className={styles.totals}>
+            <span>
+              Receiving {money(total)}
+              {unpicked > 0 && (
+                <span className={styles.muted}>
+                  {" "}
+                  · {unpicked} leg{unpicked === 1 ? "" : "s"} not placed yet
+                </span>
+              )}
+            </span>
+            <span className={styles.spacer} />
+            <Button
+              appearance="subtle"
+              size="small"
+              className={styles.saveButton}
+              icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
+              disabled={!canSave}
+              onClick={() => void save()}
+            >
+              {saving ? "Saving…" : "Save Where It Lands"}
             </Button>
-            {saving && <Spinner size="tiny" />}
-            {!blocksOk && !saving && (
-              <Text>Each itemized Prioritization must increase its details by what it receives before saving.</Text>
-            )}
           </div>
+          {!blocksOk && !saving && (
+            <Text className={styles.muted}>
+              Each itemized Prioritization must increase its details by what it receives before saving.
+            </Text>
+          )}
         </>
       )}
     </div>

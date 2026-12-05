@@ -1,15 +1,5 @@
 import * as React from "react";
-import {
-  FluentProvider,
-  webLightTheme,
-  Divider,
-  MessageBar,
-  MessageBarBody,
-  Radio,
-  RadioGroup,
-  Spinner,
-  Text,
-} from "@fluentui/react-components";
+import { FluentProvider, MessageBar, MessageBarBody, Spinner, Text, mergeClasses } from "@fluentui/react-components";
 import {
   WebApi,
   SWAP,
@@ -29,6 +19,8 @@ import {
   errorText,
   useStyles,
 } from "./shared";
+import { checkbookTheme, StatusLabel } from "./designSystem";
+import { NameCell, detailChips, legChips, lineChips } from "./details";
 import { SendSide } from "./SendSide";
 import { ReceiveSide } from "./ReceiveSide";
 
@@ -38,13 +30,15 @@ export interface SwapBuilderProps {
   userId?: string;
 }
 
-// Either may act for both states (security does not restrict them), so they pick a side.
-const ADMIN_ROLES = ["Book - Checkbook Administrator", "System Administrator"];
+// Administrators see (and can act for) both states, side by side.
+const ADMIN_ROLES = ["System Administrator", "Book - Checkbook Administrator"];
 type Side = "A" | "B";
 
 interface Loaded {
   active: boolean;
   approved: boolean; // either state or BE — SwapLineLock freezes the lines
+  stateAApproved: boolean;
+  stateBApproved: boolean;
   fy: number | null;
   stateA: StateRef | null;
   stateB: StateRef | null;
@@ -58,12 +52,12 @@ interface Loaded {
 }
 
 /**
- * FY27 State Swap entry (docs/StateSwap-FY27-Redesign.md §7). The user's side is the
- * state whose business unit they belong to (the same test SwapValidator uses for
- * approvals); a Checkbook or System Administrator picks a side. Each side edits only what it owns:
- * the legs it sends (+ detail reductions) and where legs sent to it land (+ detail
- * increases). Once either state approves, SwapLineLock freezes everything and this shows
- * a read-only summary — as it does for users outside both states.
+ * FY27 State Swap entry (docs/StateSwap-FY27-Redesign.md §7). Each state has its own panel:
+ * what it sends (+ detail reductions) and where legs sent to it land (+ detail increases).
+ * A user sees only the panel of the state whose business unit they belong to (the same test
+ * SwapValidator uses for approvals); an administrator sees both, 50 / 50. Users outside both
+ * states see both read-only. Once either state approves, SwapLineLock freezes everything
+ * and every panel shows its read-only summary.
  */
 export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, userId }) => {
   const styles = useStyles();
@@ -71,7 +65,6 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
   const [loading, setLoading] = React.useState(true);
   const [data, setData] = React.useState<Loaded | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [chosen, setChosen] = React.useState<Side>("A");
   const [reloadKey, setReloadKey] = React.useState(0);
 
   React.useEffect(() => {
@@ -127,6 +120,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
         setData({
           active: num(rec.statecode) === STATECODE_ACTIVE,
           approved: rec.book_stateaapproved === true || rec.book_statebapproved === true || rec.book_beapproved === true,
+          stateAApproved: rec.book_stateaapproved === true,
+          stateBApproved: rec.book_statebapproved === true,
           fy: rec.book_newfiscalyear == null ? null : num(rec.book_newfiscalyear),
           stateA,
           stateB,
@@ -151,152 +146,158 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
   }, [webAPI, id, userId, reloadKey]);
 
   const wrap = (child: React.ReactNode): React.ReactElement => (
-    <FluentProvider theme={webLightTheme} style={{ width: "100%" }}>
+    <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
       <div className={styles.root}>{child}</div>
     </FluentProvider>
   );
-  const message = (intent: "info" | "warning" | "error", text: string): React.ReactElement => (
+  // §8 "Waiting for data": one sentence on a grey panel.
+  const awaiting = (text: string): React.ReactElement =>
+    wrap(
+      <div className={styles.awaiting}>
+        <Text>{text}</Text>
+      </div>
+    );
+  const banner = (intent: "info" | "warning" | "error", text: string): React.ReactElement => (
     <MessageBar intent={intent}>
       <MessageBarBody>{text}</MessageBarBody>
     </MessageBar>
   );
 
-  if (!id) return wrap(message("info", "Save the State Swap first (Name, Fiscal Year, State A and State B), then build its legs here."));
-  if (loading && !data) return wrap(<Spinner size="tiny" label="Loading..." />);
-  if (error || !data) return wrap(message("error", error ?? "Could not load the State Swap."));
-  if (data.fy == null) return wrap(message("info", "Set the Fiscal Year and save, then build the swap here."));
-  if (data.fy < FIRST_PF_LEG_FY) return wrap(message("info", "FY26 State Swaps use the Swap Items grid below."));
-  if (!data.stateA || !data.stateB) return wrap(message("info", "Set State A and State B and save, then build the swap here."));
+  if (!id) return awaiting("Save the State Swap first (Name, Fiscal Year, State A and State B) to build its legs.");
+  if (loading && !data) return wrap(<Spinner size="tiny" label="Loading State Swap…" />);
+  if (error || !data) return wrap(banner("error", error ?? "Could not load the State Swap."));
+  if (data.fy == null) return awaiting("Set the Fiscal Year and save to build the swap.");
+  if (data.fy < FIRST_PF_LEG_FY) return awaiting("FY26 State Swaps use the Swap Items grid below.");
+  if (!data.stateA || !data.stateB) return awaiting("Set State A and State B and save to build the swap.");
 
+  const fy = data.fy;
   const stateA = data.stateA;
   const stateB = data.stateB;
-  const roleSide: Side | null =
+  const party: Side | null =
     data.userBu && data.userBu === data.stateABu ? "A" : data.userBu && data.userBu === data.stateBBu ? "B" : null;
-  const side: Side | null = roleSide ?? (data.isAdmin ? chosen : null);
-  const editable = data.active && !data.approved && side !== null;
+  const sides: Side[] = data.isAdmin || party === null ? ["A", "B"] : [party];
+  const locked = !data.active || data.approved;
+  const canEdit = (side: Side): boolean => !locked && (data.isAdmin || party === side);
   // The listener above reloads this control too (and the approval bar re-reads readiness).
   const done = (): void => {
     window.dispatchEvent(new CustomEvent(ITEMS_SAVED_EVENT, { detail: { id } }));
   };
 
-  if (!editable) {
-    return wrap(
-      <>
-        {!data.active || data.approved
-          ? message(
-              "warning",
-              "A state has approved this swap (or it has been processed), so its legs are locked. A denial re-opens editing."
-            )
-          : message("info", `Only ${stateA.name} and ${stateB.name} users can edit this swap.`)}
-        <Summary legs={data.legs} reductions={data.reductions} increases={data.increases} stateA={stateA} stateB={stateB} />
-      </>
-    );
-  }
-
-  const mine = side === "A" ? stateA : stateB;
-  const other = side === "A" ? stateB : stateA;
   return wrap(
     <>
-      {roleSide === null && (
-        <div className={styles.balanceRow}>
-          <Text className={styles.heading}>Act for</Text>
-          <RadioGroup layout="horizontal" value={chosen} onChange={(_, d) => setChosen(d.value as Side)}>
-            <Radio value="A" label={`State A — ${stateA.name}`} />
-            <Radio value="B" label={`State B — ${stateB.name}`} />
-          </RadioGroup>
-        </div>
-      )}
-      <SendSide
-        key={`send-${side}-${reloadKey}`}
-        webAPI={webAPI}
-        swapId={id}
-        fiscalYear={data.fy}
-        myState={mine}
-        otherState={other}
-        myLegs={data.legs.filter((l) => l.debitStateId === mine.id)}
-        myReductions={data.reductions.filter((a) => a.stateId === mine.id)}
-        onSaved={done}
-      />
-      <Divider />
-      <ReceiveSide
-        key={`receive-${side}-${reloadKey}`}
-        webAPI={webAPI}
-        swapId={id}
-        fiscalYear={data.fy}
-        myState={mine}
-        otherState={other}
-        incoming={data.legs.filter((l) => l.debitStateId === other.id)}
-        myIncreases={data.increases.filter((a) => a.stateId === mine.id)}
-        onSaved={done}
-      />
+      {locked &&
+        banner(
+          "warning",
+          "A state has approved this swap (or it has been processed), so its legs are locked. A denial re-opens editing."
+        )}
+      {!locked &&
+        !data.isAdmin &&
+        party === null &&
+        banner("info", `Only ${stateA.name} and ${stateB.name} users can edit this swap.`)}
+      <div className={mergeClasses(styles.panels, sides.length === 2 && styles.panelsTwo)}>
+        {sides.map((side) => {
+          const mine = side === "A" ? stateA : stateB;
+          const other = side === "A" ? stateB : stateA;
+          const sent = data.legs.filter((l) => l.debitStateId === mine.id);
+          const incoming = data.legs.filter((l) => l.debitStateId === other.id);
+          const myReductions = data.reductions.filter((a) => a.stateId === mine.id);
+          const myIncreases = data.increases.filter((a) => a.stateId === mine.id);
+          return (
+            <section key={side} className={styles.panel} aria-label={`State ${side}: ${mine.name}`}>
+              <div className={styles.panelHead}>
+                <div className={styles.panelTitle}>
+                  <span className={styles.eyebrow}>State {side}</span>
+                  <span className={styles.stateName}>{mine.name}</span>
+                </div>
+                <span className={styles.spacer} />
+                {(side === "A" ? data.stateAApproved : data.stateBApproved) ? (
+                  <StatusLabel kind="success">Approved</StatusLabel>
+                ) : (
+                  <StatusLabel kind="neutral">Not Yet Approved</StatusLabel>
+                )}
+              </div>
+              {canEdit(side) ? (
+                <>
+                  <SendSide
+                    key={`send-${side}-${reloadKey}`}
+                    webAPI={webAPI}
+                    swapId={id}
+                    fiscalYear={fy}
+                    myState={mine}
+                    otherState={other}
+                    myLegs={sent}
+                    myReductions={myReductions}
+                    onSaved={done}
+                  />
+                  <div className={styles.rule} />
+                  <ReceiveSide
+                    key={`receive-${side}-${reloadKey}`}
+                    webAPI={webAPI}
+                    swapId={id}
+                    fiscalYear={fy}
+                    myState={mine}
+                    otherState={other}
+                    incoming={incoming}
+                    myIncreases={myIncreases}
+                    onSaved={done}
+                  />
+                </>
+              ) : (
+                <StateSummary
+                  me={mine}
+                  other={other}
+                  sent={sent}
+                  incoming={incoming}
+                  reductions={myReductions}
+                  increases={myIncreases}
+                />
+              )}
+            </section>
+          );
+        })}
+      </div>
     </>
   );
 };
 
-/** Read-only view of every leg and detail adjustment, both directions. */
-const Summary: React.FC<{
-  legs: Leg[];
+/** Read-only view of one state's side: what it sends, what it receives, and its detail adjustments. */
+const StateSummary: React.FC<{
+  me: StateRef;
+  other: StateRef;
+  sent: Leg[];
+  incoming: Leg[];
   reductions: Adjustment[];
   increases: Adjustment[];
-  stateA: StateRef;
-  stateB: StateRef;
-}> = ({ legs, reductions, increases, stateA, stateB }) => {
+}> = ({ me, other, sent, incoming, reductions, increases }) => {
   const styles = useStyles();
-  const direction = (from: StateRef, to: StateRef): React.ReactElement | null => {
-    const rows = legs.filter((l) => l.debitStateId === from.id);
-    if (rows.length === 0) return null;
-    return (
-      <div className={styles.section}>
-        <Text className={styles.heading}>
-          {from.name} sends {money(rows.reduce((s, l) => s + l.amount, 0))} to {to.name}
-        </Text>
+
+  const landsOn = (l: Leg): React.ReactElement =>
+    l.creditPfId ? (
+      <>
+        <div>{l.creditPrioName}</div>
+        <div className={styles.muted}>{l.creditLine}</div>
+      </>
+    ) : (
+      <span className={styles.muted}>Not chosen yet</span>
+    );
+
+  const adjustments = (rows: Adjustment[], header: string, sign: string): React.ReactElement | null =>
+    rows.length === 0 ? null : (
+      <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th className={styles.th}>From</th>
-              <th className={styles.th}>Fund / PG</th>
-              <th className={styles.th}>Amount</th>
-              <th className={styles.th}>Lands on</th>
+              <th className={styles.th}>Item</th>
+              <th className={mergeClasses(styles.th, styles.num)}>{header}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((l) => (
-              <tr key={l.id}>
-                <td className={styles.td}>
-                  {l.debitPrioName}
-                  <br />
-                  <span className={styles.muted}>{l.debitLine}</span>
-                </td>
-                <td className={styles.td}>{l.fundPg}</td>
-                <td className={styles.td}>{money(l.amount)}</td>
-                <td className={styles.td}>
-                  {l.creditPfId ? (
-                    <>
-                      {l.creditPrioName}
-                      <br />
-                      <span className={styles.muted}>{l.creditLine}</span>
-                    </>
-                  ) : (
-                    <span className={styles.muted}>Not chosen yet</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    );
-  };
-  const adjustments = (title: string, rows: Adjustment[], sign: string): React.ReactElement | null =>
-    rows.length === 0 ? null : (
-      <div className={styles.section}>
-        <Text className={styles.heading}>{title}</Text>
-        <table className={styles.table}>
-          <tbody>
             {rows.map((r) => (
-              <tr key={r.id}>
-                <td className={styles.td}>{r.detailLabel}</td>
-                <td className={styles.td}>
+              <tr key={r.id} className={styles.row}>
+                <td className={mergeClasses(styles.td, styles.identity)}>
+                  <NameCell name={r.item} chips={detailChips(r.tdc, r.mdep)} />
+                </td>
+                <td className={mergeClasses(styles.td, styles.num)}>
                   {sign}
                   {money(r.amount)}
                 </td>
@@ -306,13 +307,87 @@ const Summary: React.FC<{
         </table>
       </div>
     );
-  if (legs.length === 0) return <Text>No swap legs saved yet.</Text>;
+
+  // Sent legs grouped by Prioritization, as the editor shows them.
+  const groups = new Map<string, Leg[]>();
+  for (const l of sent) groups.set(l.debitPrioName, [...(groups.get(l.debitPrioName) ?? []), l]);
+
   return (
     <>
-      {direction(stateA, stateB)}
-      {direction(stateB, stateA)}
-      {adjustments("Itemized Detail reductions", reductions, "−")}
-      {adjustments("Itemized Detail increases", increases, "+")}
+      <div className={styles.section}>
+        <Text className={styles.title}>Sends to {other.name}</Text>
+        {sent.length === 0 ? (
+          <Text className={styles.muted}>Nothing sent to {other.name} yet.</Text>
+        ) : (
+          <>
+            {[...groups].map(([prioName, legs]) => (
+              <div key={prioName} className={styles.section}>
+                <Text className={styles.blockTitle}>{prioName}</Text>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th className={styles.th}>Requirement Fundings</th>
+                        <th className={mergeClasses(styles.th, styles.num)}>Sending</th>
+                        <th className={styles.th}>Lands On</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {legs.map((l) => (
+                        <tr key={l.id} className={styles.row}>
+                          <td className={mergeClasses(styles.td, styles.identity)}>
+                            <NameCell name={l.debitLine || prioName} chips={lineChips(l.fundName, l.sagName)} />
+                          </td>
+                          <td className={mergeClasses(styles.td, styles.num)}>{money(l.amount)}</td>
+                          <td className={styles.td}>{landsOn(l)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+            {adjustments(reductions, "Reduced By", "−")}
+            <div className={styles.totals}>Sending {money(sent.reduce((s, l) => s + l.amount, 0))}</div>
+          </>
+        )}
+      </div>
+      <div className={styles.rule} />
+      <div className={styles.section}>
+        <Text className={styles.title}>Receives from {other.name}</Text>
+        {incoming.length === 0 ? (
+          <Text className={styles.muted}>
+            {other.name} has not sent anything to {me.name} yet.
+          </Text>
+        ) : (
+          <>
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th className={styles.th}>From {other.name}</th>
+                    <th className={mergeClasses(styles.th, styles.num)}>Amount</th>
+                    <th className={styles.th}>Lands On</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {incoming.map((l) => (
+                    <tr key={l.id} className={styles.row}>
+                      <td className={mergeClasses(styles.td, styles.identity)}>
+                        <NameCell name={l.debitLine || l.debitPrioName} chips={legChips(l.fundName, l.sagName, l.pgName)} />
+                      </td>
+                      <td className={mergeClasses(styles.td, styles.num)}>{money(l.amount)}</td>
+                      <td className={styles.td}>{landsOn(l)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {adjustments(increases, "Increased By", "+")}
+            <div className={styles.totals}>Receiving {money(incoming.reduce((s, l) => s + l.amount, 0))}</div>
+          </>
+        )}
+      </div>
     </>
   );
 };
