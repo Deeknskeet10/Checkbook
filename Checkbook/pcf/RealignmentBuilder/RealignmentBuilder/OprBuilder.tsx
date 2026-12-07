@@ -13,6 +13,7 @@ import {
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
 import { Banner } from "./Banner";
+import { CB, SaveIcon, borderedClass, useButtonStyles } from "./designSystem";
 import { AmountBox } from "./AmountBox";
 import { FigureCard } from "./FigureCard";
 import {
@@ -98,6 +99,7 @@ const label = (e: Record<string, unknown>, attr: string): string => (e[`_${attr}
 
 export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
   const styles = useStyles();
+  const bordered = borderedClass(useButtonStyles());
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -590,7 +592,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
       )}
       {isActive && (
         <div className={styles.footer}>
-          <Button appearance="secondary" onClick={beginEdit}>
+          <Button appearance="secondary" className={bordered} onClick={beginEdit}>
             Edit
           </Button>
           <Text>Submit for approval from the Approval panel above.</Text>
@@ -797,10 +799,16 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
 
             <Divider />
             <div className={styles.footerCenter}>
-              <Button appearance="primary" disabled={!canSave || saving} onClick={() => void save()}>
-                {saving ? "Saving..." : "Save Realignment"}
+              <Button
+                appearance="subtle"
+                size="small"
+                className={mergeClasses(styles.saveButton, bordered)}
+                icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
+                disabled={!canSave || saving}
+                onClick={() => void save()}
+              >
+                {saving ? "Saving…" : "Save Realignment"}
               </Button>
-              {saving && <Spinner size="tiny" />}
               {!debitBalanced && hasRdf && !saving && (
                 <Text>Requirement Detail reductions must equal {money(requiredReduction)} before saving.</Text>
               )}

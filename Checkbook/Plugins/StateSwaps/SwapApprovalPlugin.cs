@@ -104,6 +104,22 @@ namespace Checkbook.Plugins.StateSwaps
 
             var swapId = context.PrimaryEntityId;
 
+            // ---- 0. Authorize, then post as SYSTEM ----
+            // The posting writes Ledgers, LOA TDP, Prio / PF / RF funding and Distributions across
+            // both states. No user role may create Ledgers, so the posting runs in SYSTEM context
+            // once the acting user is confirmed as an approver. SwapValidator already enforces this
+            // pre-op; it is re-checked here (on InitiatingUserId, the real user) so the elevation
+            // never depends on another step being registered.
+            if (!UserRoleHelper.HasAnyRole(
+                    service, tracing, context.InitiatingUserId,
+                    RoleNames.BudgetExecutor, RoleNames.CheckbookAdministrator))
+            {
+                throw new InvalidPluginExecutionException(
+                    "Only users in the Budget Executor or Checkbook Administrator roles " +
+                    "may grant Budget Execution approval on a State Swap.");
+            }
+            service = ElevatedService.ForAuthorizedPosting(service);
+
             // ---- 1. Idempotency (defense-in-depth) ----
             if (LedgerIdempotency.HasExistingLedger(service, LedgerAttributes.StateSwap, swapId))
             {

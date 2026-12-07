@@ -159,6 +159,17 @@ namespace Checkbook.Plugins.TurnIns
                 return;
             }
 
+            // ---- Authorize, then post as SYSTEM ----
+            // The posting writes Ledgers, LOA TDP, junction / Prio / RF funding and Distributions,
+            // and reads the ARNG holding LOA. No user role may create Ledgers, so it runs in SYSTEM
+            // context once the acting user (InitiatingUserId) passes the same role gate
+            // TurnInValidator applies pre-op — re-checked here so the elevation never depends on
+            // the validator step being registered.
+            bool rfLevel = !TurnInRules.IsLegacy(merged) && items.Count > 0 && items.All(i => i.IsRFOnly);
+            TurnInValidator.EnforceApprovalRoles(
+                service, tracing, context.InitiatingUserId, stateApprovedInPayload, beApprovedInPayload, rfLevel);
+            service = ElevatedService.ForAuthorizedPosting(service);
+
             // ---- Execute ----
             // Item-based (FY27+) Turn-Ins: money lives on Prioritization Funding /
             // Requirement Detail Funding junctions and the header carries no Fund/PG

@@ -1,5 +1,5 @@
 import { makeStyles, shorthands, tokens } from "@fluentui/react-components";
-import { CB } from "./designSystem";
+import { CB, buttonSize } from "./designSystem";
 
 export type WebApi = ComponentFramework.WebApi;
 
@@ -153,8 +153,10 @@ export const useStyles = makeStyles({
   table: { width: "100%", borderCollapse: "collapse" },
   th: {
     textAlign: "left",
+    height: "34px",
+    verticalAlign: "middle",
     ...shorthands.borderBottom("1px", "solid", tokens.colorNeutralStroke2),
-    ...shorthands.padding("4px", "8px"),
+    ...shorthands.padding("0", "12px"),
     fontWeight: tokens.fontWeightSemibold,
     fontSize: tokens.fontSizeBase200,
   },
@@ -177,6 +179,7 @@ export const useStyles = makeStyles({
       zIndex: 2,
       height: "40px",
       ...shorthands.padding("0", "12px"),
+      verticalAlign: "middle",
       backgroundColor: CB.tableHead,
       color: tokens.colorNeutralForeground2,
       fontSize: "11px",
@@ -200,12 +203,11 @@ export const useStyles = makeStyles({
   numCell: { textAlign: "right", whiteSpace: "nowrap" },
   // Prioritization Funding full name under its dropdown.
   pfName: { fontWeight: tokens.fontWeightSemibold, wordBreak: "break-word" },
-  // Save button (TurnInBuilder design): subtle, brand-blue label + icon. Add `larger-10` for +10%.
+  // Save button (TurnInBuilder design): subtle, brand-blue label + icon. Add `larger-1` for +10%.
   saveButton: {
-    fontSize: "14px",
     fontWeight: tokens.fontWeightSemibold,
     color: CB.brand,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":hover": { color: CB.brandHover },
     ":hover:active": { color: CB.brandPressed },
     ":disabled": { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" },

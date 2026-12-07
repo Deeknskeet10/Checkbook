@@ -342,7 +342,8 @@ namespace Checkbook.Plugins.TurnIns
         /// state flag requires State Approver or State Administrator; a
         /// payload-carried BE flag requires the Budget Executor role.
         /// </summary>
-        private static void EnforceApprovalRoles(
+        // internal: TurnInApprovalPlugin re-runs this gate before it posts in SYSTEM context.
+        internal static void EnforceApprovalRoles(
             IOrganizationService service,
             ITracingService tracing,
             Guid userId,

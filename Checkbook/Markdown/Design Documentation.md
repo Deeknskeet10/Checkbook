@@ -27,13 +27,14 @@ the HTML in the same change.
 
 ## 1. Principles
 
-1. **Quiet chrome, loud data.** Borderless buttons, soft input fills, and muted
+1. **Quiet chrome, loud data.** Borderless buttons inside tables, soft input fills, and muted
    context text. The figures and the user's edits are what stand out.
 2. **Color carries meaning, never decoration.** Green = add/success, red =
    delete/error, blue = brand/interactive, grey = neutral. A color is never
    reused for a different meaning.
 3. **Affordance on hover.** Inputs rest at a grey fill and turn white with a
-   blue border on hover. Buttons gain a background only on hover.
+   blue border on hover. Buttons outside tables carry a border at rest; every button
+   tints with its own color on hover.
 4. **State without layout shift.** Sticky header and totals stay put, disabled
    controls keep their size, and an action badge appears inline after the item
    name, in a cell that already wraps. Nothing jitters while a user works.
@@ -202,9 +203,14 @@ above when you next touch those files.
 
 ### Abbreviated money & summary cards *(proposed — experimental)*
 
-> **Status: documented only.** No PCF component implements this yet; do not
-> add it to a control until it is promoted out of "proposed". It is being
-> trialled for readability on large amounts (e.g. a $1,667,707.16 total).
+> **Status: trialled in SwapBuilder** (v0.2.9) **and PrioritizationFundingGrid's summary
+> cards** (v0.2.26: Total TDP, Currently Funded, Withhold (Available)), both on request:
+> `moneyShort()` and `MoneyCard` in their `designSystem.tsx`. Don't add it to other controls
+> until it is promoted out of "proposed". It is being trialled for readability on large
+> amounts (e.g. a $1,667,707.16 total). SwapBuilder's interim rules: two decimals,
+> under $1,000 shows the full amount, negatives as `-$1.25M`, and a value that
+> rounds up to the next unit takes it (`$999,995` → `$1.00M`). Its cards use a white
+> fill with a `colorNeutralStroke2` border, since they carry no success/danger meaning.
 
 **Money abbreviation.** Large amounts are shortened with a unit suffix:
 
@@ -232,8 +238,20 @@ above when you next touch those files.
 | **Big money** (abbreviated) | 28px | 600 | `font-family: sans-serif` |
 | **Small money** (full amount) | 16px | 400 | — |
 
+**Compacted card** (`MoneyCard compacted`): for a panel header or a section's
+heading row, where the full card is too tall. No frame or fill, right-aligned,
+4px between lines:
+
+| Part | Font size | Line height |
+|---|---|---|
+| **Card title** | 11px | 1.1 |
+| **Big money** (abbreviated) | 18px | 1 |
+| **Small money** (full amount) | 12px | 1 |
+
+Weights, `opacity: 0.8` on the title and `sans-serif` on the big money are as above.
+
 The cards keep the tinted fills of the existing stat cards (success / danger,
-§8 colors). Since the text color on a tinted card is the dark shade of its
+§8 colors; PCF: `MoneyCard tone="good" | "bad"`, neutral is white with a `colorNeutralStroke2` border). Since the text color on a tinted card is the dark shade of its
 hue, the title's `opacity: 0.8` softens it without introducing a new color.
 
 ## 4. Spacing & shape
@@ -247,44 +265,93 @@ Scale: **2 · 4 · 6 · 8 · 10 · 12 · 16 · 24 px**.
 | Table cell | `padding: 12px 16px`, min row height `56px`, `max-width: 220px`. Header band `40px`, `padding: 0 16px`. Compact (dialogs only): `8px 12px`, `44px` rows |
 | Empty state | `padding: 16px` |
 | Radius | `4px` controls and badges · `6px` chips, `+N` and numeric boxes · `8px` dialogs · full pill for status labels · `50%` dots |
-| Icons | `20px` in buttons (Refresh `18px`) · `16px` in search fields |
+| Icons | `16px` in buttons (`20px` on `.larger`) · `16px` in search fields |
+| Section | Collapsible and plain sections are flex columns with an **8px** gap (top and bottom). A **separator** adds 8px margin each side, so 16px on each side of the line (§8 *Separator*) |
 
 ---
 
 ## 5. Buttons
 
-**The default button has no border, a transparent background, a hover
-background, and an icon.** In Fluent this is
-`<Button appearance="subtle" size="small" icon={<XIcon />}>`.
+**Two standard rules.** They apply to every button unless a design directs otherwise.
+
+| Where the button is | Classes | Resting look |
+|---|---|---|
+| **Outside a table row** (toolbars, panel headers, footers, message bars, dialogs, approval bars) | **bordered + colored-hover** | Border in the label color |
+| **Part of a table** (row actions, expand chevrons, in-cell buttons, sortable headers, Load more, `+N` chips) | **colored-hover** only. Never add a border | No border |
+
+Every button starts from `<Button appearance="subtle" size="small" icon={<XIcon />}>`
+(dialog footers may keep `primary` / `secondary`).
+
+### Button size
+
+| Size | Spec | PCF |
+|---|---|---|
+| **Normal** (default) | 14px label, `padding: 8px 10px`, 16 × 16px icon, **8px** between icon and label | `buttonSize`, spread into every sized variant (`action`, `destructive`, `add`, `solid`) |
+| **.larger** | The previous normal size: `padding: 10px 14px`, 20 × 20px icon, 6px gap | `buttons.larger`, merged after the variant |
+| **.larger-1** | `.larger` + 10% (15.4px label, 22px icon) | Global CSS class in RealignmentBuilder (was `.larger-10`) |
+| **minor-action** | 12px label, `padding: 6px 10px`, 16px icon | `buttons.minorAction` (below) |
+
+The 8px icon gap is `column-gap` on the button, so an icon-only button stays centred.
+
+### Button classes
+
+| Class | Spec |
+|---|---|
+| **bordered** | 1px border in the same color as the label and icon, at rest, hover and pressed. The icon takes the label color |
+| **colored-hover** | Hover background is a tint of the button's own color: 10% on hover, 18% pressed (`color-mix(in srgb, currentColor …, transparent)`). A blue button hovers blue-tinted, a red one red-tinted |
+| **minor-action** | Smaller size for a button that adds or removes an item within the main component: `padding: 6px 10px`, 12px label, 16 × 16px icon container and icon. Size only: color, border and hover still follow the two standard rules. PCF: `buttons.minorAction`, merged last |
+| **solid** | No border. Filled with the button color, white label and icon. Darker on hover (85% color + black), much darker pressed (62%). Brand blue by default; red for destructive. Filled `primary` dialog buttons count as solid and take no border |
+
+A bordered button always gets colored-hover too, unless directed otherwise.
+
+**Exception: approval bars** (the three Approval Process controls) are borderless
+with colored-hover only, including their dialog Cancel / Close and the outcome
+buttons. Confirm denial stays solid.
+
+**When to use minor-action:** if a button adds or removes an item within the
+main component (Split, remove a block or line), it is a minor action. Buttons
+that act on the whole component (Save, Confirm, Approve, Refresh) keep the
+standard size. Applied in SwapBuilder (Split, Remove) and PrioritizationFundingGrid
+(**Allocate** in a row: bordered + colored-hover at minor-action size, brand blue).
+
+```tsx
+const buttons = useButtonStyles();
+const bordered = borderedClass(buttons);          // bordered + colored-hover
+
+<Button appearance="subtle" className={mergeClasses(buttons.action, bordered)} />          // outside a table
+<Button appearance="subtle" className={mergeClasses(buttons.icon, buttons.redTone,         // in a table row
+                                                   buttons.coloredHover)} />
+```
+
+`borderedClass(buttons, false)` gives the border alone. `solid` is
+`buttons.solid`, plus `buttons.solidDanger` for red.
+
+### Variants
 
 | Variant | Use for | Spec |
 |---|---|---|
-| **Action** (default) | Toolbar commands | `subtle`, 14px `#242424` label, `padding: 10px 14px`, colored icon before the label |
-| **Destructive** | Delete / Remove / Clear | Action spec with the label in `#9f151e` and a red trash icon. **Always** confirm in a dialog. |
-| **Icon-only** | Row actions, close, inline edit | `subtle`, no label, **required** `aria-label` + `<Tooltip relationship="label">` (HTML: `title` + `aria-label`) |
-| **Primary** | Dialog confirm **only** | `appearance="primary"`, one per dialog, rightmost |
-| **Destructive confirm** | A dialog confirm that destroys or closes something (Confirm denial) | Primary shape filled `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label + icon. Applied to the approval controls; others change when their turn comes |
-| **Secondary** | Dialog cancel/back **only** | `appearance="secondary"`, left of primary |
-| **Load more** | Grid paging row | Full width, 40px, 600 weight 15px `#5b9bd5` → `#2e5f8a` on hover |
+| **Action** (default) | Toolbar commands | `buttons.action`: 14px `#242424` label, `padding: 8px 10px`, 16px icon before the label |
+| **Add** | Add / Split | `buttons.add`: label and icon in `CB.addText` `#0f7a58` (the lighter add green is too faint for text) |
+| **Destructive** | Delete / Remove / Clear | `buttons.destructive`: label in `#9f151e` with a red trash icon. **Always** confirm in a dialog. |
+| **Icon-only** | Row actions, close, inline edit | `buttons.icon`, no label, **required** `aria-label` + `<Tooltip relationship="label">` (HTML: `title` + `aria-label`). Add `buttons.redTone` for delete so it tints red |
+| **Primary** | Dialog confirm **only** | `appearance="primary"` (solid), one per dialog, rightmost |
+| **Destructive confirm** | A dialog confirm that destroys or closes something (Confirm denial) | Primary shape filled `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label + icon. Applied to the approval controls |
+| **Secondary** | Dialog cancel/back **only** | `appearance="secondary"` + bordered, left of primary |
+| **Load more** | Grid paging row | Full width, 40px, 600 weight 15px `#5b9bd5` → `#2e5f8a` on hover; colored-hover |
 
-**Disabled (all variants):** `opacity: 0.7; filter: saturate(0); cursor: not-allowed`.
-Do **not** swap the color. The `filter` also greys out the icon's hard-coded
-SVG fill, which a `color` change cannot reach.
-
-Primary and secondary (filled or bordered) buttons appear **only** in dialog
-footers. Everywhere else, use subtle buttons.
+**Disabled (all variants):** `opacity: 0.7; filter: saturate(0); cursor: not-allowed`,
+and no hover tint. Do **not** swap the color. The `filter` also greys out the
+icon's hard-coded SVG fill, which a `color` change cannot reach.
 
 ```tsx
 // Shared button styles (pcf/<Control>/…/styles or the shared module in §9)
 toolbarButton: {
-  fontSize: "14px",
+  ...buttonSize,                              // 14px, 8px 10px, 16px icon, 8px gap
   color: tokens.colorNeutralForeground1,
-  padding: "10px 14px",
   ":disabled": { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" },
 },
 destructiveButton: {
-  fontSize: "14px",
-  padding: "10px 14px",
+  ...buttonSize,
   color: CB.danger,                          // #9f151e
   ":disabled": { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" },
 },
@@ -636,7 +703,7 @@ uppercasing, so screen readers don't spell it out letter by letter.
 |---|---|
 | **Scroll container** | `width: 100%`, `maxHeight: 560px` (~8 rows), `overflow: auto` (both axes) |
 | **Table** | Fluent `<Table size="medium">`, `tableLayout: "auto"` (Fluent defaults to `fixed`, which clips cells) + `minWidth: 760px` |
-| **Header** | 40px band, `#f7f7f7`, 8px rounded ends, no bottom border. Label 11px / **700** / UPPERCASE / `.05em`, `#424242`. Sticky `top: 0; zIndex: 2`. |
+| **Header** | 40px band, `#f7f7f7`, 8px rounded ends, no bottom border. Label 11px / **700** / UPPERCASE / `.05em`, `#424242`, `line-height: 16px` (set it: the host's is taller). Sticky `top: 0; zIndex: 2`. **Every header cell, in every table: `vertical-align: middle; padding: 0 12px;`** |
 | **Sortable header** | Double-chevron Sort icon (12px, §10) **always visible** in `#8a8a8a`. The active direction's chevron darkens to `#242424` via `aria-sort`, and the label darkens on hover. Click handler on the header's **`button` slot**. Don't use Fluent's `sortDirection` prop, because it only draws an arrow on the active column. |
 | **Numeric columns** | Right-aligned body **and** header (`justifyContent: "end"` on the `button` slot). The sort chevron goes *before* the label. |
 | **Row** | Min height **56px**, padding **`12px 16px`**, max-width 220px. Divider 1px `#f0f0f0`. Hover `#fbfbfb`. **Selected** `#f5f9ff` (blue-tinted so `#f7f7f7` inputs stay visible). |
@@ -729,8 +796,10 @@ no tinted chips, no outlined statuses, no icons on chips. See them live in
 ### Status label
 
 Tinted pill: 24px tall, full radius, `0 12px` padding, 11px / **600**, 6px
-gap, **14px icon always**. The text is the dark shade of its hue. Map states
-by meaning, never by taste:
+gap, **14px icon always**. The text is the dark shade of its hue. It also has a
+**1px border a shade darker than its fill** (`color-mix(in srgb, <text> 28%, <fill>)`),
+so the pill stays visible on an off-white background. Map states by meaning,
+never by taste:
 
 | Variant | Meaning | Fill / text | Icon | Example |
 |---|---|---|---|---|
@@ -794,6 +863,67 @@ the footer first asks "Close without saving your changes?" (**Keep editing** /
   letter-spacing, **12px icon always** (check / exclamation-in-circle).
 - **Clears automatically:** Saved after 3 seconds. Error stays until the row's
   next save succeeds, and carries the tooltip "Save failed — re-check the value".
+
+### Collapsible panel
+
+A section that can be folded away. Use it for a large block inside a component
+(SwapBuilder: **Sending** / **Receiving**, each Requirement Funding line being sent, and
+a leg's **Allocate to** when it carries Itemized Details), not for a single field.
+
+- **Frame:** `1px solid`, 8px radius, default color `var(--colorNeutralStroke2)`
+  (`tokens.colorNeutralStroke2`). A caller may override the color.
+- **Header:** grey `colorNeutralBackground2` bar, 52px min height, `8px 8px 8px 16px`
+  padding, 14px / **600** title on the left. An optional **aside** sits right of the
+  title (status labels such as **Pending** / **Accepted**, or a money card). The
+  **chevron on the right** (`ChevronIcon`: down when open, right when closed) is a
+  32px `<button>` with `aria-expanded` / `aria-controls` and a colored hover. A click
+  anywhere else on the bar also toggles, except on a control inside it. The header
+  is not itself a button, so it can hold chips, cards and buttons.
+- **Body:** `12px 16px 16px` padding, 8px gap. Actions that belong to the panel
+  (such as **Confirm**) sit at the top of the body, left-aligned, not in the header.
+- **Closed:** the body is hidden, **not unmounted**, so typed values and pickers
+  keep their state.
+- **Open by default.** Component: `CollapsiblePanel` (SwapBuilder so far).
+
+### Separator
+
+A **1px**, full-width line (`colorNeutralStroke2`) between groups inside a section, with
+**8px margin top and bottom**. Sections are flex columns with an 8px gap, so the line sits
+16px from the element above and 16px from the element below. Decorative
+(`aria-hidden`). PCF: `Separator` (SwapBuilder `designSystem.tsx`); HTML: `.cb-separator`.
+
+**Module footer:** a module's Confirm button goes at the **bottom**, below a separator,
+with its hint text and error bar between the separator and the button (SwapBuilder:
+*Confirm Sent Amount*, *Confirm Received Amount*).
+
+### Line section: name + money card (SwapBuilder)
+
+Where a table row needs more room than a row gives (a line with its legs, a leg with
+its picker and Itemized Details), drop the table header and lay each row out as a
+section: **name (600) with its Label: Value chips** on the left, a **compacted money
+card** on the right, vertically centered (§3 *Abbreviated money & summary cards*).
+The card holds the amount the section is *about* (what the line is **Sending**, what
+the leg is **Receiving**); context amounts such as the line's Funded go in a chip
+(`FUNDED: $636.88K`, abbreviated, listed first). Sections are divided by the 1px
+`#f0f0f0` row line, or are collapsible panels.
+
+### Funded: before → after
+
+In an Itemized Details table where an amount is entered against each detail, the
+Funded cell shows the current amount and, **only when the entry is above zero**, the
+change and the result underneath:
+
+```
+$1,143,960.00
+(−$1.23)          ← change, colored
+$1,143,958.77     ← new amount, colored, bold
+```
+
+| Side | Change | Color |
+|---|---|---|
+| Receiving (allocation) | `(+$x)` | green `CB.addText` `#0f7a58` |
+| Sending (reduction) | `(−$x)` | blue `CB.brandPressed` `#1560bd` |
+| Sending more than the detail's Funded | `(−$x)` | red `CB.danger` `#9f151e` (change and new amount) |
 
 ### Components (PCF)
 
@@ -1021,7 +1151,7 @@ The old 2px `outline` on the current step is **removed** (it would be clipped by
 
 | Element | Spec |
 |---|---|
-| **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#2086ff` (hover `#1a74e0`, pressed `#1560bd`), 14px / 600, `10px 14px` |
+| **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#2086ff` (hover `#1a74e0`, pressed `#1560bd`), 14px / 600, `8px 10px`, 16px icon |
 | **Deny** | Same shape as Approve with the X icon, label and icon `#9f151e` |
 | **Dialog footer** | Secondary Cancel, then **Confirm denial** as a destructive confirm: solid `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and X icon (§5) |
 | **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason behind its Denial Reason button |
@@ -1049,6 +1179,15 @@ Controls without a shared `designSystem.tsx` (both approval controls today) run 
   to…"). Use a separate message for "No X match your search."
 - **Errors:** inline `colorPaletteRedForeground1` text in dialogs. Banners for
   component-level problems. Never `alert()`.
+- **Error bar** (`ErrorBar`, SwapBuilder so far; replaces Fluent's
+  `MessageBar intent="error"`): full width, `10px 14px` padding, 6px radius, pale
+  red fill `#fdf3f4`, **3px left rule `#d13438`**, 14px text `#b91c1c` (5.9:1), **no
+  icon**, `role="alert"`. Info and warning banners stay Fluent `MessageBar`s.
+- **Balance status in a Total row:** **Balanced** is `success`; **"$x left to …"** is
+  `warning` (incomplete, not wrong); anything **invalid** is `danger`: a total over
+  what's required ("$x over"), or any single amount out of range (negative, or above
+  that row's limit). An out-of-range amount with an otherwise matching total reads
+  "Invalid amount".
 - **Waiting for data (disabled control):** when a whole PCF can't work yet because
   the record is missing data it needs (unsaved record, Fiscal Year or Fund Center
   not set, a record type the control doesn't handle), it renders **one style
@@ -1289,7 +1428,9 @@ HTML web resources can't use Fluent React, so they use the CSS kit instead:
 
 | Need | Classes |
 |---|---|
-| Action / destructive / icon-only button | `cb-btn` · `cb-btn cb-btn-danger` · `cb-btn cb-btn-icon` |
+| Action / add / destructive / icon-only button | `cb-btn` · `cb-btn cb-btn-add` · `cb-btn cb-btn-danger` · `cb-btn cb-btn-icon`. Bordered by default; inside a `table.cb-table` the border drops automatically |
+| Solid button | `cb-btn cb-btn-solid` (add `cb-btn-danger` for red) |
+| Minor action (add / remove an item) | add `cb-btn-minor` |
 | Dialog buttons | `cb-btn cb-btn-primary` · `cb-btn cb-btn-secondary` |
 | Inputs | `cb-input` · `cb-input cb-input-number` (other numerics) · `cb-select` · `cb-textarea` · `cb-search` wrapper |
 | Money / quantity | `label.cb-num` > `span.cb-num-adorn` (`$` / `#`) + `input.cb-money` / `input.cb-qty`, plus the `checkbook-numeric` script (§6.2) |
@@ -1312,10 +1453,13 @@ Copy into the PR description for any new or restyled component.
 
 - [ ] PCF wraps in `<FluentProvider theme={checkbookTheme}>`. HTML includes `checkbook-kit` and `cb-root`.
 - [ ] No hex outside §2. No Fluent v8 colors.
-- [ ] Toolbar/row buttons are `subtle`, borderless, have an icon, and show a hover background.
+- [ ] Buttons outside table rows are bordered + colored-hover (§5).
+- [ ] Buttons that are part of a table are colored-hover only, no border (§5).
+- [ ] Action buttons have an icon.
+- [ ] Buttons that add or remove an item within the component are minor-action (§5).
 - [ ] Icon-only buttons have an `aria-label` and a tooltip.
 - [ ] Disabled = `opacity: .7; filter: saturate(0)`, no color swap.
-- [ ] Primary/secondary buttons only in dialog footers.
+- [ ] `primary` / `secondary` appearances only in dialog footers.
 - [ ] Checkbox / radio / switch per §6.1: `#d9d9d9` outline, `#2086ff` when on, blue label on hover. Switch uses `goodbad` only when both states carry meaning.
 - [ ] Editable inputs: `#f7f7f7` fill, `#b2c3f4` 2px hover border. Read-only: no fill. Locked: plain text.
 - [ ] Numbers right-aligned (header too), tabular, USD, no spinners.

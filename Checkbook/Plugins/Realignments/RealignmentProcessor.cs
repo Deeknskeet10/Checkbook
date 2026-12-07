@@ -5,6 +5,7 @@ using Checkbook.Plugins.Base;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
 using Checkbook.Plugins.Realignments.Helpers;
+using Checkbook.Plugins.Validation;
 
 namespace Checkbook.Plugins.Realignments
 {
@@ -165,6 +166,16 @@ namespace Checkbook.Plugins.Realignments
             }
 
             tracing.Trace("RealignmentProcessor: Approved and beginning execution.");
+
+            // ---- Authorize, then post as SYSTEM ----
+            // The posting writes Ledgers, LOA TDP, Prio / junction / RF funding and Distributions.
+            // No user role may create Ledgers, so it runs in SYSTEM context once the acting user
+            // (InitiatingUserId) passes the same role + debiting-state BU gate RealignmentValidator
+            // applies pre-op — re-checked here so the elevation never depends on that step.
+            RealignmentValidator.EnforceApprovalRoles(
+                service, tracing, context.InitiatingUserId,
+                stateApprovedInPayload, beApprovedInPayload, context.PrimaryEntityId);
+            service = ElevatedService.ForAuthorizedPosting(service);
 
             // Item-based realignments carry child items (each a Fund/SAG move);
             // legacy single-row realignments have none.

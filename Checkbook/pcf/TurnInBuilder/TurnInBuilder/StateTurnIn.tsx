@@ -55,6 +55,8 @@ import {
   SaveIcon,
   StatusLabel,
   TagLabel,
+  borderedClass,
+  useButtonStyles,
 } from "./designSystem";
 
 /**
@@ -151,6 +153,7 @@ export const StateTurnIn: React.FC<StateTurnInProps> = ({
   fundCenterId,
 }) => {
   const styles = useStyles();
+  const bordered = borderedClass(useButtonStyles());
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -518,7 +521,7 @@ export const StateTurnIn: React.FC<StateTurnInProps> = ({
             <Button
               appearance="subtle"
               size="small"
-              className={styles.action}
+              className={mergeClasses(styles.action, bordered)}
               icon={<EditIcon />}
               onClick={beginEdit}
             >
@@ -652,7 +655,7 @@ export const StateTurnIn: React.FC<StateTurnInProps> = ({
           <Button
             appearance="subtle"
             size="small"
-            className={styles.destructive}
+            className={mergeClasses(styles.destructive, bordered)}
             icon={<DeleteIcon />}
             aria-label={`Remove ${b.prio.name}`}
             onClick={() => removePrio(b.prio.id)}
@@ -935,7 +938,7 @@ export const StateTurnIn: React.FC<StateTurnInProps> = ({
               <Button
                 appearance="subtle"
                 size="small"
-                className={styles.saveButton}
+                className={mergeClasses(styles.saveButton, bordered)}
                 icon={
                   saving ? (
                     <Spinner size="extra-tiny" aria-label="Saving" />

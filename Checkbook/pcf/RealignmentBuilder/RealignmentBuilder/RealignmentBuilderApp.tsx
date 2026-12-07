@@ -15,7 +15,7 @@ import { Banner } from "./Banner";
 import { ListDropdown } from "./ListDropdown";
 import { AmountBox } from "./AmountBox";
 import { FigureCard } from "./FigureCard";
-import { CB, ChipData, ChipList, SaveIcon } from "./designSystem";
+import { CB, ChipData, ChipList, SaveIcon, borderedClass, useButtonStyles } from "./designSystem";
 import { loadActualStates, loadPrioFunding, searchFundCenters, PfFunding } from "./lookups";
 
 import {
@@ -128,6 +128,7 @@ const fundingChips = (pf: PfFunding): ChipData[] =>
 /** State entry path: debit Prioritization Funding -> credit Prioritization Funding. */
 export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, userId, isAdmin }) => {
   const styles = useStyles();
+  const bordered = borderedClass(useButtonStyles());
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -833,7 +834,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
       )}
       {isActive && (
         <div className={styles.footer}>
-          <Button appearance="secondary" onClick={beginEdit}>
+          <Button appearance="secondary" className={bordered} onClick={beginEdit}>
             Edit items
           </Button>
           <Text>Submit for approval from the Approval panel above.</Text>
@@ -1136,7 +1137,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
               <Button
                 appearance="subtle"
                 size="small"
-                className={mergeClasses(styles.saveButton, "larger-10")}
+                className={mergeClasses(styles.saveButton, bordered, "larger-1")}
                 icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
                 disabled={!canSave || saving}
                 onClick={() => void save()}

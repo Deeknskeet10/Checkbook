@@ -1,5 +1,5 @@
 import { makeStyles, shorthands, tokens } from "@fluentui/react-components";
-import { CB } from "./designSystem";
+import { CB, buttonSize } from "./designSystem";
 
 export type WebApi = ComponentFramework.WebApi;
 
@@ -289,7 +289,8 @@ export const useStyles = makeStyles({
   table: { width: "100%", borderCollapse: "separate", borderSpacing: 0 },
   th: {
     height: "40px",
-    ...shorthands.padding("0", "16px"),
+    ...shorthands.padding("0", "12px"),
+    verticalAlign: "middle",
     textAlign: "left",
     backgroundColor: CB.tableHead,
     color: tokens.colorNeutralForeground2,
@@ -348,18 +349,16 @@ export const useStyles = makeStyles({
 
   // §5 buttons: subtle, borderless, icon first, background only on hover.
   action: {
-    fontSize: "14px",
     fontWeight: tokens.fontWeightRegular,
     color: tokens.colorNeutralForeground1,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":disabled": disabled,
     "&[aria-disabled='true']": disabled,
   },
   destructive: {
-    fontSize: "14px",
     fontWeight: tokens.fontWeightRegular,
     color: CB.danger,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":hover": { color: CB.danger },
     ":hover:active": { color: CB.danger },
     ":disabled": disabled,
@@ -367,10 +366,9 @@ export const useStyles = makeStyles({
   },
   /** [save icon] Save: no background at rest, brand-blue label and icon. */
   saveButton: {
-    fontSize: "14px",
     fontWeight: tokens.fontWeightSemibold,
     color: CB.brand,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":hover": { color: CB.brandHover },
     ":hover:active": { color: CB.brandPressed },
     ":disabled": disabled,
@@ -466,7 +464,7 @@ export const useStyles = makeStyles({
    * their tallest cell (item name + chips), row hover tint.
    */
   gridTable: {
-    "& th": { ...shorthands.padding("0", "8px") },
+    "& th": { ...shorthands.padding("0", "12px") },
     "& td": { height: "auto", ...shorthands.padding("6px", "8px") },
     "& tbody tr:hover": { backgroundColor: CB.rowHover },
   },

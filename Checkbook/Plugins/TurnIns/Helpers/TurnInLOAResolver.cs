@@ -195,7 +195,10 @@ namespace Checkbook.Plugins.TurnIns.Helpers
                 throw new InvalidPluginExecutionException(
                     $"LOA {item.LOA.Id} has no Fund; cannot resolve the ARNG LOA to return funds to.");
 
-            var fundRecord = service.Retrieve(
+            // The ARNG holding LOA belongs to the national BU, not the approver's: look it up in
+            // SYSTEM context (read-only; the match is validated below).
+            var reader = ElevatedService.OrElse(service);
+            var fundRecord = reader.Retrieve(
                 EntityNames.Fund, item.LOAFund.Id, new ColumnSet(FundAttributes.Appropriation));
             var appn = fundRecord.GetAttributeValue<OptionSetValue>(FundAttributes.Appropriation);
             if (appn == null)
@@ -221,12 +224,14 @@ namespace Checkbook.Plugins.TurnIns.Helpers
             // ARNG LOAs differing only by Category are ambiguous. Funded Program rides on Fund.
             AddCategoryCondition(q, item.LOACategory);
 
-            var matches = service.RetrieveMultiple(q).Entities;
+            var matches = reader.RetrieveMultiple(q).Entities;
             if (matches.Count == 0)
                 throw new InvalidPluginExecutionException(
                     $"No ARNG LOA found to return funds to for LOA {item.LOA.Id} " +
-                    $"(Fund={item.LOAFund.Id}, OPR={creditOprId}, {(byPg ? "PG" : "SAG")}={key.Id}). " +
-                    $"Verify the ARNG holding LOA exists and env var '{CreditOprEnvVar}' points to the ARNG OPR.");
+                    $"(Fund={item.LOAFund.Id}, OPR={creditOprId}, {(byPg ? "PG" : "SAG")}={key.Id}, " +
+                    $"Category={item.LOACategory?.ToString() ?? "(none)"}). " +
+                    DescribeNearMisses(reader, item.LOAFund.Id, creditOprId, byPg, key.Id, item.LOACategory) +
+                    $" Verify the ARNG holding LOA exists and env var '{CreditOprEnvVar}' points to the ARNG OPR.");
             if (matches.Count > 1)
                 throw new InvalidPluginExecutionException(
                     $"Multiple ({matches.Count}) ARNG LOAs match Fund={item.LOAFund.Id}, " +
@@ -338,6 +343,43 @@ namespace Checkbook.Plugins.TurnIns.Helpers
                     "the BE OPR's holding LOA should be unique per (Fund, PG/SAG).");
 
             return matches[0].ToEntityReference();
+        }
+
+        /// <summary>
+        /// Why the ARNG LOA lookup missed: lists the LOAs that DO have this Fund + OPR (active or
+        /// not) with their PG/SAG, Category and state, so the failing filter is visible in the error.
+        /// </summary>
+        private static string DescribeNearMisses(
+            IOrganizationService reader, Guid fundId, Guid oprId, bool byPg, Guid keyId, int? category)
+        {
+            var keyAttr = byPg ? FundingLineAttributes.PG : FundingLineAttributes.SAG;
+            var q = new QueryExpression(EntityNames.FundingLine)
+            {
+                ColumnSet = new ColumnSet(FundingLineAttributes.Name, keyAttr,
+                    FundingLineAttributes.Category, FundingLineAttributes.StateCode),
+                TopCount = 5,
+                NoLock = true,
+            };
+            q.Criteria.AddCondition(FundingLineAttributes.Fund, ConditionOperator.Equal, fundId);
+            q.Criteria.AddCondition(FundingLineAttributes.DisbursingOfficial, ConditionOperator.Equal, oprId);
+            var rows = reader.RetrieveMultiple(q).Entities;
+            if (rows.Count == 0)
+                return "No LOA at all has this Fund with that OPR — the ARNG LOA is missing, or the env var names a different OPR.";
+
+            var parts = rows.Select(r =>
+            {
+                var k = r.GetAttributeValue<EntityReference>(keyAttr);
+                var cat = r.GetAttributeValue<OptionSetValue>(FundingLineAttributes.Category)?.Value;
+                var active = r.GetAttributeValue<OptionSetValue>(FundingLineAttributes.StateCode)?.Value
+                             == StateCodeValues.Active;
+                var why = new List<string>();
+                if (k == null || k.Id != keyId) why.Add($"{(byPg ? "PG" : "SAG")} {(k == null ? "empty" : k.Name ?? k.Id.ToString())}");
+                if (cat != category) why.Add($"Category {cat?.ToString() ?? "(none)"}");
+                if (!active) why.Add("inactive");
+                return $"'{r.GetAttributeValue<string>(FundingLineAttributes.Name)}'" +
+                       (why.Count > 0 ? $" differs by {string.Join(", ", why)}" : "");
+            });
+            return $"LOAs with this Fund + OPR: {string.Join("; ", parts)}.";
         }
 
         private static void AddCategoryCondition(QueryExpression q, int? category)

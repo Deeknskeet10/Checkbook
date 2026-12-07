@@ -205,24 +205,55 @@ When a row says "**Requires PreImage**", register a pre-image with
 **Name** = **Entity Alias** = `PreImage` containing the listed attributes.
 Mode is **Synchronous** unless explicitly noted Async.
 
-> ⚠ **Execution identity vs. the acting user — read before writing any role
-> gate.** These steps run under an elevated generic account (Microsoft CDS /
-> service account with admin-level roles), **not** the logged-in user. Inside a
-> plugin that means:
-> - `context.UserId` is the *service account* — it holds admin roles and sits
->   in no state owner team / state BU. Authorizing against it silently
->   rubber-stamps every role gate and, worse, makes cross-state BU-scope checks
->   (`StateMembershipHelper.IsUserInStateBU`) pass as "admin" and skip entirely.
-> - `context.InitiatingUserId` is the **actual approver** — this is what every
->   role/team/BU authorization check must use.
+> ### Execution identity — how these steps authorize and read
 >
-> This bit the Turn-In "states must turn in through a Prioritization" rule and
-> the Realignment/Swap cross-state guards (all gated on `context.UserId`, so
-> they failed open). Fixed 2026-09-17: `TurnInValidator`, `RealignmentValidator`,
-> and `SwapValidator` now authorize on `context.InitiatingUserId`. Newer plugins
-> (`DeactivationRoleGuard`, `ToggleFundedAmountLockPlugin`,
-> `ToggleSpendPlanLockPlugin`, `CastVotePlugin`) already follow this.
-> **When adding a role/BU check, use `InitiatingUserId`.**
+> **Registration default is `Calling User`.** The code must not depend on that: a step may
+> be registered under another identity in some environment (earlier environments ran several
+> steps under an elevated generic account — Microsoft CDS / service account with admin
+> roles), and the plugins must behave correctly either way. Two rules make that true:
+>
+> **1. Authorize on the acting user, never on `context.UserId`.**
+> - `context.UserId` is the step's *execution identity*: the calling user, or the service
+>   account if the step is registered to run as one. A service account holds admin roles and
+>   sits in no state owner team / state BU, so authorizing against it silently rubber-stamps
+>   every role gate and makes cross-state BU-scope checks
+>   (`StateMembershipHelper.IsUserInStateBU`) pass as "admin" and skip entirely.
+> - `context.InitiatingUserId` is the **actual user** — every role / team / BU authorization
+>   check must use it. This bit the Turn-In "states must turn in through a Prioritization"
+>   rule and the Realignment/Swap cross-state guards (gated on `context.UserId`, so they
+>   failed open). Fixed 2026-09-17: `TurnInValidator`, `RealignmentValidator` and
+>   `SwapValidator` use `InitiatingUserId`; newer plugins (`DeactivationRoleGuard`,
+>   `ToggleFundedAmountLockPlugin`, `ToggleSpendPlanLockPlugin`, `CastVotePlugin`) already do.
+>   **When adding a role/BU check, use `InitiatingUserId`.**
+>
+> **2. Cross-state reads use `ElevatedService`, not a registration setting.** A State Swap
+> leg spans two states, and each state's Prioritization Funding / Prioritization / Itemized
+> Detail rows are owned by its own business unit, so a calling user cannot read the other
+> side (the query returns nothing, e.g. "Could not load the debit Prioritization Funding").
+> The few swap lookups that need it — `SwapPfContext.Load`, the overdraw read in
+> `SwapValidator`, the itemized-detail read in `SwapRules`, the FY26 Prioritization read in
+> `SwapItemDerivedFieldsPlugin` — go through `Helpers/ElevatedService.OrElse(service)`, a
+> **read-only SYSTEM-context** service (`CreateOrganizationService(null)`) that ships inside
+> the DLL. Nothing to configure per environment (a "Run in User's Context" user is a
+> per-environment record ID and does not travel with a solution). Use `OrElse` only for reads
+> whose result is then validated.
+>
+> **3. Financial postings use `ElevatedService.ForAuthorizedPosting`.** No user role has Create on
+> `book_ledger` (only System Administrator), so a plugin that posts Ledgers / TDP / funding /
+> Distributions on an approval must post as SYSTEM — but **only after authorizing the acting
+> user itself** on `InitiatingUserId`, so the elevation never depends on another step (e.g. a
+> pre-op validator) being registered. Applied in `SwapApprovalPlugin` (BE approval: re-checks
+> Budget Executor / Checkbook Administrator, then posts) and `TurnInApprovalPlugin` (re-runs
+> `TurnInValidator.EnforceApprovalRoles`, then posts; the ARNG holding-LOA lookup in
+> `TurnInLOAResolver` also reads as SYSTEM and names the near-miss LOAs when nothing matches).
+> `RealignmentProcessor` does the same (re-runs `RealignmentValidator.EnforceApprovalRoles`,
+> including the debiting-state BU scope, then posts). Denials write no Ledgers and stay on the
+> calling user.
+>
+> **Column security:** users also need access to the secured funding columns
+> (`book_newfundedamounttdp`, `book_fundedamount`, `book_validatedamount`,
+> `book_requestedamount`, …). Add each state's owner teams to the column security profile, or
+> Prioritization pickers and funded amounts load empty.
 
 ---
 

@@ -672,7 +672,8 @@ namespace Checkbook.Plugins.Validation
         /// requires the Budget Executor role. Checkbook Administrators bypass both
         /// the role and the BU scope.
         /// </summary>
-        private static void EnforceApprovalRoles(
+        // internal: RealignmentProcessor re-runs this gate before it posts in SYSTEM context.
+        internal static void EnforceApprovalRoles(
             IOrganizationService service,
             ITracingService tracing,
             Guid userId,

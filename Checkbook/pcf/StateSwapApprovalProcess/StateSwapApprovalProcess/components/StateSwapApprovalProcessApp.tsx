@@ -221,6 +221,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
 }) => {
   const styles = useStyles();
   const buttons = useButtonStyles();
+  const tint = buttons.coloredHover;
   const [record, setRecord] = React.useState<SwapRecord | null>(null);
   const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
   const [userBUId, setUserBUId] = React.useState<string | null>(null);
@@ -488,7 +489,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
             {current === "stateA" && (
               <Button
                 appearance="subtle"
-                className={buttons.approve}
+                className={mergeClasses(buttons.approve, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveStateA || notReady}
                 onClick={() => void updateFields({ [STATE_A_APPROVED]: true })}
@@ -499,7 +500,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
             {current === "stateB" && (
               <Button
                 appearance="subtle"
-                className={buttons.approve}
+                className={mergeClasses(buttons.approve, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveStateB || notReady}
                 onClick={() => void updateFields({ [STATE_B_APPROVED]: true })}
@@ -510,7 +511,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
             {current === "be" && (
               <Button
                 appearance="subtle"
-                className={buttons.approve}
+                className={mergeClasses(buttons.approve, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveBE || notReady}
                 onClick={() => void updateFields({ [BE_APPROVED]: true })}
@@ -529,7 +530,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
               <DialogTrigger disableButtonEnhancement>
                 <Button
                   appearance="subtle"
-                  className={buttons.deny}
+                  className={mergeClasses(buttons.deny, tint)}
                   icon={<CloseIcon />}
                   disabled={busy || isDisabled || !canDeny}
                 >
@@ -559,7 +560,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
                   </DialogContent>
                   <DialogActions>
                     <DialogTrigger disableButtonEnhancement>
-                      <Button appearance="secondary" disabled={busy}>
+                      <Button appearance="subtle" className={mergeClasses(buttons.neutral, tint)} disabled={busy}>
                         Cancel
                       </Button>
                     </DialogTrigger>

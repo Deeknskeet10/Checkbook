@@ -4,15 +4,16 @@
   font-size: 13px;
 }
 
-/* .larger-10: a button 10% larger than the standard action button (14px label, 20px icon).
+/* .larger-1: +10% over the previous button size (14px label, 20px icon); was .larger-10.
+   (buttons.larger in designSystem.tsx is that previous size itself.)
    !important beats Fluent's atomic font-size class regardless of stylesheet order. */
-.larger-10 {
+.larger-1 {
   font-size: 15.4px !important;
 }
-.larger-10 .fui-Button__icon {
+.larger-1 .fui-Button__icon {
   font-size: 15.4px !important;
 }
-.larger-10 svg {
+.larger-1 svg {
   width: 22px !important;
   height: 22px !important;
 }

@@ -87,6 +87,7 @@ Done:
 - [x] Table 1 (Selected Prioritization): Requirement Fundings (name + FUND / SAG chips) · Funded · Sending (§6.2 money boxes, Split / remove-leg buttons).
 - [x] Table 2 (Itemized): Item (name + TDC / MDEP chips) · Funded · Requested · Reduced By (Increased By on the receive side), total row with Balanced / left status label.
 - [x] §7 tables (header band, hairlines, numeric alignment), §5 subtle buttons (Remove, Split, Save), §6 editable Combobox / Dropdown.
+- [x] §5 button classes: every button is bordered + colored-hover so it reads as clickable; Split is add-green throughout (v0.2.4).
 
 Still to do against §12:
 - [ ] Final §12 pass, ship, UX test (both panels editable at once for admins: check a save in one panel doesn't surprise them by reloading the other).
@@ -113,13 +114,32 @@ Still to do against §12:
 | ⬜ SpendPlanCalendar | |
 | ⬜ SpendPlanGrid | |
 | ⬜ StateSpendPlanGrid | One input already has the editable fill; nothing else. |
-| ⬜ StateSwapApprovalProcess | §8 Approval process stepper, Approved / Denied outcome overlay, Approve / Deny buttons, Deny dialog, banners and `checkbookTheme` (v0.2.4), requested 2026-12-04 outside the one-at-a-time rollout. Not yet through the §12 pass. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.2.6). Outcome overlay covers the panel padding (v0.2.8). |
+| ⬜ StateSwapApprovalProcess | §8 Approval process stepper, Approved / Denied outcome overlay, Approve / Deny buttons, Deny dialog, banners and `checkbookTheme` (v0.2.4), requested 2026-12-04 outside the one-at-a-time rollout. Not yet through the §12 pass. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.2.6). Outcome overlay covers the panel padding (v0.2.8). §5 bordered + colored-hover on Approve, Deny, Cancel, Close, Denial Reason and Return to editing (v0.2.10), with SwapBuilder (same form). |
 | ⬜ SwapBuilder | |
 | ⬜ TicketVotingGrid | |
 | ⬜ TurnInApprovalProcess | New §8 Approval process stepper (v0.1.7), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.8), then a Deny confirm dialog that saves `book_denialreason` (v0.1.9), red Confirm denial (v0.1.10), requested with RealignmentApprovalProcess; related to TurnInBuilder (same form). The rest of the control is not upgraded. Approved / Denied outcome overlay (v0.1.11), requested 2026-12-04. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.1.13). Outcome overlay covers the panel padding (v0.1.15). |
 | ⬜ UnfundedRequestsRank | |
 | ⬜ ValidateAndFundGrid | Has its own older local `MoneyInput`; replace with the shared §6.2 one. |
 | ⬜ ValidateAndFundRequirementDetailsGrid | Has its own older local `MoneyInput`; replace with the shared §6.2 one. |
+
+---
+
+## §5 button rules (rolled out 2026-12-05)
+
+Requested for every control that had already received updates, outside the
+one-at-a-time rule: bordered + colored-hover outside tables, colored-hover only on
+buttons that are part of a table. Not yet UX-tested.
+
+| PCF | Version |
+|---|---|
+| ItemizedDetailsGrid | 0.4.17 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`) · 0.4.16 (header cells `vertical-align: middle; padding: 0 12px`, darker Status label border) |
+| PrioritizationFundingGrid | 0.2.26 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`; header cells `padding: 0 12px` on every cell (the 44px / 18px first / last insets removed) and `line-height: 16px`; Total TDP / Currently Funded / Withhold are §3 summary money cards; Allocate is bordered + colored hover at minor-action size, 16px icon) · 0.2.25 (same header and Status label change) |
+| TurnInBuilder | 0.2.12 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`) · 0.2.11 (same header and Status label change) |
+| RealignmentBuilder | 0.3.14 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`; `.larger-10` renamed `.larger-1`) · 0.3.13 (same header and Status label change) |
+| SwapBuilder | 0.2.13 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`; Confirm Sent / Received Amount moved to the bottom of their module below a new Separator; leg sections use the 8px section gap) · 0.2.12 (users outside both states see neither panel; info / warning bars match the error bar) · 0.2.11 (red Total status when an amount is invalid or over; new error bar) · 0.2.10 (Funded is a FUNDED chip; compacted Sending / Receiving card on each line and leg) · 0.2.9 (Pending / Accepted in the Sending and Receiving headers; send lines and receive legs as sections with money cards, no table header; searchable Allocate to with abbreviated amounts; Funded before → after in Itemized Details; Increased By → Allocation) · 0.2.8 (header and Status label change; Sending and Receiving are collapsible panels) · 0.2.7 (red remove-leg ✕; Split and remove-leg lose their v0.2.4 border: they sit in table rows. Split and Remove are the smaller minor-action size) |
+| RealignmentApprovalProcess | 0.1.20 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`) · 0.1.19 (borderless, colored hover only) |
+| TurnInApprovalProcess | 0.1.19 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`) · 0.1.18 (borderless, colored hover only) |
+| StateSwapApprovalProcess | 0.2.13 (smaller buttons: 14px, `8px 10px`, 16px icon, 8px gap; old size is `buttons.larger`) · 0.2.12 (borderless, colored hover only) |
 
 ---
 

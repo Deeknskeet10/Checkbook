@@ -358,7 +358,8 @@ namespace Checkbook.Plugins.StateSwaps
                 var prioId = pair.Key;
                 var requested = pair.Value;
 
-                var prio = service.Retrieve(
+                // Either state may be the debit side: system context, read-only.
+                var prio = ElevatedService.OrElse(service).Retrieve(
                     EntityNames.Prioritization,
                     prioId,
                     new ColumnSet(

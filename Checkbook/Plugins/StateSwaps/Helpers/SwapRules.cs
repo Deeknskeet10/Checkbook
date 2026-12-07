@@ -158,7 +158,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                 if (row.Amount <= 0m)
                     throw new InvalidPluginExecutionException("Swap detail adjustment amounts must be greater than zero.");
 
-                var detail = service.Retrieve(EntityNames.ItemizedDetails, row.Target.Id,
+                // Either state's detail may be read here (the approver is one state): system context, read-only.
+                var detail = ElevatedService.OrElse(service).Retrieve(EntityNames.ItemizedDetails, row.Target.Id,
                     new ColumnSet(ItemizedDetailsAttributes.Prioritization, ItemizedDetailsAttributes.FundedAmount));
                 var prio = detail.GetAttributeValue<EntityReference>(ItemizedDetailsAttributes.Prioritization);
                 if (prio == null || !requiredByPrio.ContainsKey(prio.Id))

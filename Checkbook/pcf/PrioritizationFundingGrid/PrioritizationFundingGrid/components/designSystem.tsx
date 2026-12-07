@@ -51,6 +51,8 @@ export const CB = {
   controlHoverBg: "#f1f6ff",
 
   add: "#16ca92",
+  /** Add green dark enough for a label and border (5.3:1 on white). */
+  addText: "#0f7a58",
   danger: "#9f151e",
   iconNeutral: "#727272",
   iconSubtle: "#989898",
@@ -308,22 +310,51 @@ export const useChoiceStyles = makeStyles({
 
 const disabledButton = { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" } as const;
 
+/**
+ * Normal button size (§5): 14px label, 8px 10px padding, 16px icon, 8px between icon and label.
+ * The gap is column-gap, so an icon-only button stays centred. Every sized variant spreads it;
+ * merge buttons.larger after a variant for the previous, larger size.
+ */
+export const buttonSize = {
+  fontSize: "14px",
+  ...shorthands.padding("8px", "10px"),
+  columnGap: "8px",
+  "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+  "& .fui-Button__icon svg": { width: "16px", height: "16px" },
+};
+
 export const useButtonStyles = makeStyles({
   /** Action (default): subtle, icon + 14px label. */
   action: {
-    fontSize: "14px",
     color: tokens.colorNeutralForeground1,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":disabled": disabledButton,
     "&[aria-disabled='true']": disabledButton,
   },
   /** Destructive: action spec, red label. */
   destructive: {
-    fontSize: "14px",
     color: CB.danger,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
+    ":hover": { color: CB.danger },
+    ":hover:active": { color: CB.danger },
     ":disabled": disabledButton,
     "&[aria-disabled='true']": disabledButton,
+  },
+  /** Add / Split: add-green label and icon. */
+  add: {
+    color: CB.addText,
+    ...buttonSize,
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "currentColor" },
+    ":hover": { color: CB.addText },
+    ":hover:active": { color: CB.addText },
+    ":disabled": disabledButton,
+    "&[aria-disabled='true']": disabledButton,
+  },
+  /** Red text colour only, so an icon-only delete button tints red. */
+  redTone: {
+    color: CB.danger,
+    ":hover": { color: CB.danger },
+    ":hover:active": { color: CB.danger },
   },
   /** Icon-only: 30px square, 16px icon. Always pair with aria-label + Tooltip. */
   icon: {
@@ -333,6 +364,72 @@ export const useButtonStyles = makeStyles({
     ...shorthands.padding("0"),
     ":disabled": disabledButton,
     "&[aria-disabled='true']": disabledButton,
+  },
+  /**
+   * Bordered: border, label and icon share the button's text colour in every state.
+   * Compose through borderedClass() so the tinted hover comes with it.
+   */
+  bordered: {
+    ...shorthands.border("1px", "solid", "currentColor"),
+    "& .fui-Button__icon": { color: "inherit" },
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "currentColor" },
+    "& .fui-Button__icon [stroke]": { stroke: "currentColor" },
+    ":hover": { ...shorthands.borderColor("currentColor"), "& .fui-Button__icon": { color: "inherit" } },
+    ":hover:active": { ...shorthands.borderColor("currentColor"), "& .fui-Button__icon": { color: "inherit" } },
+  },
+  /** Colored hover: the background takes a tint of the button's text colour. */
+  coloredHover: {
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)", "& .fui-Button__icon": { color: "inherit" } },
+    ":hover:active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)", "& .fui-Button__icon": { color: "inherit" } },
+    ":disabled:hover": { backgroundColor: "transparent" },
+    "&[aria-disabled='true']:hover": { backgroundColor: "transparent" },
+    "&[aria-disabled='true']:hover:active": { backgroundColor: "transparent" },
+  },
+  /**
+   * Solid: no border, filled, white label and icon; darker on hover, much darker when pressed.
+   * Brand blue unless solidDanger is merged after it.
+   */
+  solid: {
+    ...buttonSize,
+    ...shorthands.borderStyle("none"),
+    backgroundColor: `var(--cb-btn-tone, ${CB.brand})`,
+    color: "#fff",
+    "& .fui-Button__icon": { color: "#fff" },
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "#fff" },
+    "& .fui-Button__icon [stroke]": { stroke: "#fff" },
+    ":hover": {
+      backgroundColor: `color-mix(in srgb, var(--cb-btn-tone, ${CB.brand}) 85%, #000)`,
+      color: "#fff",
+      "& .fui-Button__icon": { color: "#fff" },
+    },
+    ":hover:active": {
+      backgroundColor: `color-mix(in srgb, var(--cb-btn-tone, ${CB.brand}) 62%, #000)`,
+      color: "#fff",
+      "& .fui-Button__icon": { color: "#fff" },
+    },
+    ":disabled": { ...disabledButton, color: "#fff" },
+    ":disabled:hover": { backgroundColor: `var(--cb-btn-tone, ${CB.brand})` },
+  },
+  solidDanger: { "--cb-btn-tone": CB.danger },
+  /**
+   * Minor action: adds or removes an item within the main component (Split, Remove, Allocate in a row).
+   * Size only: merge it last, over a variant and its bordered / coloredHover classes.
+   */
+  minorAction: {
+    fontSize: "12px",
+    ...shorthands.padding("6px", "10px"),
+    "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+    "& .fui-Button__icon svg": { width: "16px", height: "16px" },
+  },
+  /**
+   * Larger: the previous normal size (10px 14px padding, 20px icon, 6px gap).
+   * Size only: merge it after a variant and its bordered / coloredHover classes.
+   */
+  larger: {
+    ...shorthands.padding("10px", "14px"),
+    columnGap: "6px",
+    "& .fui-Button__icon": { width: "20px", height: "20px", fontSize: "20px" },
+    "& .fui-Button__icon svg": { width: "20px", height: "20px" },
   },
   /** Load more: full width, 40px, link blue. */
   loadMore: {
@@ -344,8 +441,16 @@ export const useButtonStyles = makeStyles({
     borderRadius: 0,
     color: CB.link,
     ":hover": { color: CB.linkHover },
+    ":hover:active": { color: CB.linkHover },
   },
 });
+
+/**
+ * §5 standard: a button outside a table row is bordered with a colored hover. Inside a table,
+ * use buttons.coloredHover alone. Pass false only when a design says otherwise.
+ */
+export const borderedClass = (b: { bordered: string; coloredHover: string }, coloredHover = true): string =>
+  mergeClasses(b.bordered, coloredHover && b.coloredHover);
 
 // ─── Numeric inputs: Money ($) / Quantity (#) (§6.2) ────────────────────────
 
@@ -587,7 +692,8 @@ const useTagStyles = makeStyles({
     fontWeight: 600,
     color: CB.chipMoreText,
     cursor: "pointer",
-    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)" },
+    ":hover:active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)" },
   },
   popover: { display: "flex", flexWrap: "wrap", gap: "6px", maxWidth: "300px", padding: "10px" },
   badge: {
@@ -665,7 +771,7 @@ export const StatusLabel: React.FC<{ kind: StatusKind; children: React.ReactNode
   const s = useTagStyles();
   const { bg, fg, Icon } = STATUS[kind];
   return (
-    <span className={s.status} style={{ backgroundColor: bg, color: fg }}>
+    <span className={s.status} style={{ backgroundColor: bg, color: fg, border: `1px solid color-mix(in srgb, ${fg} 28%, ${bg})` }}>
       <Icon />
       {children}
     </span>
@@ -892,6 +998,7 @@ export const NoteCell: React.FC<{
     close();
   };
 
+  const bordered = borderedClass(useButtonStyles());
   const actionLabel = editable ? "Edit" : "More";
   return (
     <>
@@ -947,7 +1054,7 @@ export const NoteCell: React.FC<{
               {confirming ? (
                 <>
                   <span className={s.confirmText}>Close without saving your changes?</span>
-                  <Button appearance="secondary" onClick={() => setConfirming(false)}>
+                  <Button appearance="secondary" className={bordered} onClick={() => setConfirming(false)}>
                     Keep editing
                   </Button>
                   <Button appearance="primary" onClick={close}>
@@ -961,7 +1068,7 @@ export const NoteCell: React.FC<{
                       Save
                     </Button>
                   )}
-                  <Button appearance="secondary" onClick={requestClose}>
+                  <Button appearance="secondary" className={bordered} onClick={requestClose}>
                     Close
                   </Button>
                 </>
@@ -997,6 +1104,85 @@ export const ItemName: React.FC<{ name: React.ReactNode; result?: ActionResult }
           </span>
         </Tooltip>
       )}
+    </div>
+  );
+};
+
+// ─── Abbreviated money + money card (§3; SwapBuilder trial, summary cards here) ──
+
+const USD_FULL = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const MONEY_UNITS: [number, string][] = [
+  [1e12, "T"],
+  [1e9, "B"],
+  [1e6, "M"],
+  [1e3, "K"],
+];
+
+/** $3,503,652 → "$3.50M". Two decimals; under $1,000 is the full amount. A reading aid: show the full amount too. */
+export function moneyShort(n: number): string {
+  const a = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  for (const [unit, suffix] of MONEY_UNITS) {
+    // 999,995 rounds up to "$1.00M", not "$1000.00K".
+    if (a >= unit * 0.999995) return `${sign}$${(a / unit).toFixed(2)}${suffix}`;
+  }
+  return USD_FULL.format(n);
+}
+
+export type MoneyCardTone = "neutral" | "good" | "bad";
+
+const useMoneyCardStyles = makeStyles({
+  card: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    rowGap: "2px",
+    minWidth: "160px",
+    boxSizing: "border-box",
+    ...shorthands.padding("12px", "16px"),
+    ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
+    ...shorthands.borderRadius("8px"),
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontVariantNumeric: "tabular-nums",
+  },
+  // Tinted like the success / danger status labels (§8); text takes the dark shade of the hue.
+  good: {
+    backgroundColor: STATUS.success.bg,
+    color: STATUS.success.fg,
+    ...shorthands.borderColor(`color-mix(in srgb, ${STATUS.success.fg} 28%, ${STATUS.success.bg})`),
+  },
+  bad: {
+    backgroundColor: STATUS.danger.bg,
+    color: STATUS.danger.fg,
+    ...shorthands.borderColor(`color-mix(in srgb, ${STATUS.danger.fg} 28%, ${STATUS.danger.bg})`),
+  },
+  title: { fontSize: tokens.fontSizeBase200, lineHeight: "16px", fontWeight: 600, opacity: 0.8 },
+  big: { fontSize: "28px", lineHeight: "32px", fontWeight: 600, fontFamily: "sans-serif", whiteSpace: "nowrap" },
+  small: { fontSize: "16px", lineHeight: "20px", fontWeight: 400, whiteSpace: "nowrap", opacity: 0.8 },
+});
+
+/**
+ * Summary card (§3): title, abbreviated amount, full amount in parentheses underneath.
+ * Neutral is white with a stroke border; good / bad take the success / danger tint.
+ */
+export const MoneyCard: React.FC<{ title: string; amount: number; tone?: MoneyCardTone; className?: string }> = ({
+  title,
+  amount,
+  tone = "neutral",
+  className,
+}) => {
+  const s = useMoneyCardStyles();
+  return (
+    <div className={mergeClasses(s.card, tone === "good" && s.good, tone === "bad" && s.bad, className)}>
+      <span className={s.title}>{title}</span>
+      <span className={s.big}>{moneyShort(amount)}</span>
+      <span className={s.small}>({USD_FULL.format(amount)})</span>
     </div>
   );
 };

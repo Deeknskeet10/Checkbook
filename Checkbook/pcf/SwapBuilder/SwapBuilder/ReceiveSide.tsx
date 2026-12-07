@@ -1,9 +1,7 @@
 import * as React from "react";
 import {
   Button,
-  Dropdown,
-  MessageBar,
-  MessageBarBody,
+  Combobox,
   Option,
   Spinner,
   Text,
@@ -16,6 +14,7 @@ import {
   SET,
   Leg,
   Adjustment,
+  FlowStatus,
   StateRef,
   PfLine,
   DetailRow,
@@ -26,11 +25,22 @@ import {
   saveAdjustments,
   num,
   money,
+  matches,
   errorText,
   useStyles,
 } from "./shared";
-import { DetailGrid, NameCell, detailBalanced, detailInvalid, legChips } from "./details";
-import { CB, SaveIcon, TagLabel } from "./designSystem";
+import { DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, legChips } from "./details";
+import {
+  CB,
+  CollapsiblePanel,
+  ErrorBar,
+  SaveIcon,
+  Separator,
+  TagLabel,
+  borderedClass,
+  moneyShort,
+  useButtonStyles,
+} from "./designSystem";
 
 /**
  * Receiving side: for each leg the other state sends, the user picks the line it lands on
@@ -47,6 +57,8 @@ export interface ReceiveSideProps {
   otherState: StateRef;
   incoming: Leg[];
   myIncreases: Adjustment[];
+  /** Whether this state has saved its allocation of what it receives (saved data). */
+  status: FlowStatus;
   onSaved: () => void;
 }
 
@@ -63,14 +75,18 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
   otherState,
   incoming,
   myIncreases,
+  status,
   onSaved,
 }) => {
   const styles = useStyles();
+  const bordered = borderedClass(useButtonStyles());
   const [candidates, setCandidates] = React.useState<PfLine[] | null>(null);
   const [choice, setChoice] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(incoming.map((l) => [l.id, l.creditPfId]))
   );
   const [details, setDetails] = React.useState<Record<string, DetailBlock>>({});
+  // Text typed into a leg's "Allocate to" box; undefined shows the picked line.
+  const [typed, setTyped] = React.useState<Record<string, string | undefined>>({});
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
@@ -158,18 +174,114 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     }
   };
 
-  const optionText = (c: PfLine): string => `${c.prioName} — ${c.rfName} (Funded ${money(c.funded)})`;
+  const optionText = (c: PfLine): string => `${c.prioName} — ${c.rfName} (Funded ${moneyShort(c.funded)})`;
   const total = incoming.reduce((s, l) => s + l.amount, 0);
   const unpicked = incoming.filter((l) => !(choice[l.id] ?? "")).length;
 
+  // How many legs land on each itemized Prioritization: with one, its Itemized Details sit
+  // inside that leg's "Allocate to" section; with several, after all legs (they share them).
+  const legsPerPrio = new Map<string, number>();
+  for (const l of incoming) {
+    const c = byId.get(choice[l.id] ?? "");
+    if (c?.itemized) legsPerPrio.set(c.prioId, (legsPerPrio.get(c.prioId) ?? 0) + 1);
+  }
+
+  const detailBlock = (prioId: string, required: number, name: string): React.ReactElement => {
+    const b = details[prioId];
+    return !b || b.loading ? (
+      <Spinner size="tiny" label={`Loading ${name}…`} />
+    ) : (
+      // Table 2 — Itemized: the details rise by what this Prioritization receives.
+      <DetailGrid mode="increase" rows={b.rows} required={required} onChange={(id, v) => setDetail(prioId, id, v)} />
+    );
+  };
+
+  const renderLeg = (l: Leg): React.ReactElement => {
+    const legName = l.debitLine || l.debitPrioName;
+    const fits = (candidates ?? []).filter((c) => c.fundId === l.fundId && c.pgId === l.pgId);
+    const pick = choice[l.id] ?? "";
+    const picked = byId.get(pick);
+    const label = picked ? optionText(picked) : pick ? `${l.creditPrioName} — ${l.creditLine}` : "";
+    const query = typed[l.id];
+    const shown = fits.filter((c) => matches(optionText(c), query));
+    const clearTyped = (): void => setTyped((t) => ({ ...t, [l.id]: undefined }));
+
+    const picker =
+      fits.length === 0 && !pick ? (
+        <Text className={styles.muted}>No funded line of yours has this Fund and PG.</Text>
+      ) : (
+        <Combobox
+          appearance="filled-lighter"
+          className={mergeClasses(styles.editable, styles.lineSelect)}
+          listbox={{ className: styles.listbox }}
+          aria-label={`Allocate ${money(l.amount)} from ${legName} to`}
+          placeholder="Type to search your lines"
+          value={query ?? label}
+          selectedOptions={pick ? [pick] : []}
+          onChange={(e) => setTyped((t) => ({ ...t, [l.id]: e.target.value }))}
+          onOptionSelect={(_, d) => {
+            if (d.optionValue) setChoice((c) => ({ ...c, [l.id]: d.optionValue ?? "" }));
+            clearTyped();
+          }}
+          onOpenChange={(_, d) => {
+            if (!d.open) clearTyped();
+          }}
+        >
+          {shown.map((c) => (
+            <Option key={c.id} value={c.id} text={optionText(c)}>
+              {optionText(c)}
+            </Option>
+          ))}
+          {shown.length === 0 && (
+            <Option key="__none" value="" text="" disabled>
+              No lines match your search
+            </Option>
+          )}
+        </Combobox>
+      );
+
+    const inline = picked?.itemized && legsPerPrio.get(picked.prioId) === 1 ? picked : undefined;
+    return (
+      <div key={l.id} className={styles.legSection}>
+        <LineHead name={legName} chips={legChips(l.fundName, l.sagName, l.pgName)} cardTitle="Receiving" amount={l.amount} />
+        {inline ? (
+          <CollapsiblePanel
+            label={`Allocate to, ${legName}`}
+            title={
+              <>
+                Allocate to <span className={styles.pickedHint}>· {inline.prioName}</span>
+              </>
+            }
+          >
+            {picker}
+            {detailBlock(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? l.amount, inline.prioName)}
+          </CollapsiblePanel>
+        ) : (
+          <div className={styles.pickerField}>
+            <Text className={styles.fieldLabel}>Allocate to</Text>
+            {picker}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <div className={styles.section}>
-      <Text className={styles.title}>Receives from {otherState.name}</Text>
-      {error && (
-        <MessageBar intent="error">
-          <MessageBarBody>{error}</MessageBarBody>
-        </MessageBar>
-      )}
+    <CollapsiblePanel
+      title={
+        <>
+          Receiving {money(total)} from {otherState.name}
+          {unpicked > 0 && (
+            <span className={styles.muted}>
+              {" "}
+              · {unpicked} leg{unpicked === 1 ? "" : "s"} not placed yet
+            </span>
+          )}
+        </>
+      }
+      label={`Receiving from ${otherState.name}`}
+      aside={<FlowLabel status={status} />}
+    >
       {incoming.length === 0 ? (
         <Text className={styles.muted}>{otherState.name} has not sent anything to {myState.name} yet.</Text>
       ) : candidates === null ? (
@@ -177,106 +289,45 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       ) : (
         <>
           <Text className={styles.muted}>
-            Pick the line each leg lands on: a funded line on one of your NPM Review Prioritizations with the same Fund
-            and PG. Requested is raised only when the new Funded would exceed it.
+            Allocate each leg to a funded line on one of your NPM Review Prioritizations with the same Fund and PG.
+            Requested is raised only when the new Funded would exceed it.
           </Text>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th className={styles.th}>From {otherState.name}</th>
-                  <th className={mergeClasses(styles.th, styles.num)}>Amount</th>
-                  <th className={styles.th}>Lands On</th>
-                </tr>
-              </thead>
-              <tbody>
-                {incoming.map((l) => {
-                  const matches = candidates.filter((c) => c.fundId === l.fundId && c.pgId === l.pgId);
-                  const pick = choice[l.id] ?? "";
-                  const picked = byId.get(pick);
-                  const label = picked ? optionText(picked) : pick ? `${l.creditPrioName} — ${l.creditLine}` : "";
-                  return (
-                    <tr key={l.id} className={styles.row}>
-                      <td className={mergeClasses(styles.td, styles.identity)}>
-                        <NameCell name={l.debitLine || l.debitPrioName} chips={legChips(l.fundName, l.sagName, l.pgName)} />
-                      </td>
-                      <td className={mergeClasses(styles.td, styles.num)}>{money(l.amount)}</td>
-                      <td className={styles.td}>
-                        {matches.length === 0 && !pick ? (
-                          <Text className={styles.muted}>No funded line of yours has this Fund and PG.</Text>
-                        ) : (
-                          <Dropdown
-                            appearance="filled-lighter"
-                            className={mergeClasses(styles.editable, styles.lineSelect)}
-                            listbox={{ className: styles.listbox }}
-                            aria-label={`Line ${money(l.amount)} from ${l.debitLine || l.debitPrioName} lands on`}
-                            placeholder="Select a line"
-                            value={label}
-                            selectedOptions={pick ? [pick] : []}
-                            onOptionSelect={(_, d) => setChoice((c) => ({ ...c, [l.id]: d.optionValue ?? "" }))}
-                          >
-                            {matches.map((c) => (
-                              <Option key={c.id} value={c.id} text={optionText(c)}>
-                                {optionText(c)}
-                              </Option>
-                            ))}
-                          </Dropdown>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <div>{incoming.map(renderLeg)}</div>
 
-          {[...itemizedRequired].map(([prioId, req]) => {
-            const b = details[prioId];
-            return (
+          {[...itemizedRequired]
+            .filter(([prioId]) => (legsPerPrio.get(prioId) ?? 0) > 1)
+            .map(([prioId, req]) => (
               <div key={prioId} className={styles.section}>
                 <div className={styles.balanceRow}>
                   <Text className={styles.blockTitle}>{req.name}</Text>
                   <TagLabel>Itemized</TagLabel>
                 </div>
-                {!b || b.loading ? (
-                  <Spinner size="tiny" label={`Loading ${req.name}…`} />
-                ) : (
-                  // Table 2 — Itemized: the details rise by what this Prioritization receives.
-                  <DetailGrid mode="increase" rows={b.rows} required={req.amount} onChange={(id, v) => setDetail(prioId, id, v)} />
-                )}
+                {detailBlock(prioId, req.amount, req.name)}
               </div>
-            );
-          })}
-
-          <div className={styles.totals}>
-            <span>
-              Receiving {money(total)}
-              {unpicked > 0 && (
-                <span className={styles.muted}>
-                  {" "}
-                  · {unpicked} leg{unpicked === 1 ? "" : "s"} not placed yet
-                </span>
-              )}
-            </span>
-            <span className={styles.spacer} />
-            <Button
-              appearance="subtle"
-              size="small"
-              className={styles.saveButton}
-              icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
-              disabled={!canSave}
-              onClick={() => void save()}
-            >
-              {saving ? "Saving…" : "Save Where It Lands"}
-            </Button>
-          </div>
-          {!blocksOk && !saving && (
-            <Text className={styles.muted}>
-              Each itemized Prioritization must increase its details by what it receives before saving.
-            </Text>
-          )}
+            ))}
         </>
       )}
-    </div>
+
+      {/* Confirm sits at the bottom of the module, below a separator. */}
+      <Separator />
+      {candidates !== null && !blocksOk && !saving && (
+        <Text className={styles.muted}>
+          Each itemized Prioritization must increase its details by what it receives before saving.
+        </Text>
+      )}
+      {error && <ErrorBar>{error}</ErrorBar>}
+      <div className={styles.balanceRow}>
+        <Button
+          appearance="subtle"
+          size="small"
+          className={mergeClasses(styles.saveButton, bordered)}
+          icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
+          disabled={!canSave}
+          onClick={() => void save()}
+        >
+          {saving ? "Confirming…" : "Confirm Received Amount"}
+        </Button>
+      </div>
+    </CollapsiblePanel>
   );
 };

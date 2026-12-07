@@ -95,7 +95,11 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                     </entity>
                 </fetch>";
 
-            foreach (var row in service.RetrieveMultiple(new FetchExpression(fetch)).Entities)
+            // A leg spans two states: the other state's line is owned by its business unit, so the
+            // calling user cannot read it. Read-only SYSTEM lookup; callers validate the result
+            // (states belong to the swap, same Fund/PG, funded, NPM Review).
+            var reader = ElevatedService.OrElse(service);
+            foreach (var row in reader.RetrieveMultiple(new FetchExpression(fetch)).Entities)
             {
                 result[row.Id] = new SwapPfContext
                 {

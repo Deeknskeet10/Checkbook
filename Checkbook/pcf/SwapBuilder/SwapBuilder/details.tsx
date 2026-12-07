@@ -1,7 +1,7 @@
 import * as React from "react";
-import { MessageBar, MessageBarBody, Text, mergeClasses } from "@fluentui/react-components";
-import { DetailRow, EPS, num, money, useStyles } from "./shared";
-import { ChipData, ChipList, ItemName, MoneyInput, StatusLabel } from "./designSystem";
+import { Text, mergeClasses } from "@fluentui/react-components";
+import { DetailRow, EPS, FlowStatus, num, money, useStyles } from "./shared";
+import { CB, ChipData, ChipList, ErrorBar, ItemName, MoneyCard, MoneyInput, StatusLabel, moneyShort } from "./designSystem";
 
 // ---- shared cells ------------------------------------------------------------
 
@@ -35,6 +35,13 @@ export const lineChips = (fund: string, sag: string): ChipData[] =>
     ["fund", "FUND", fund],
     ["sag", "SAG", sag],
   ]);
+/** FUNDED (abbreviated) / FUND / SAG chips under a Requirement Funding line being sent. */
+export const fundedLineChips = (funded: number, fund: string, sag: string): ChipData[] =>
+  chips([
+    ["funded", "FUNDED", moneyShort(funded)],
+    ["fund", "FUND", fund],
+    ["sag", "SAG", sag],
+  ]);
 /** FUND / SAG / PG chips under an incoming leg: a leg lands on a line with the same Fund and PG. */
 export const legChips = (fund: string, sag: string, pg: string): ChipData[] =>
   chips([
@@ -56,6 +63,54 @@ export const NameCell: React.FC<{ name: string; chips: ChipData[] }> = ({ name, 
     <ChipList chips={list} />
   </>
 );
+
+/** Line / leg heading (no table header): name + chips left, compacted money card right. */
+export const LineHead: React.FC<{ name: string; chips: ChipData[]; cardTitle: string; amount: number }> = ({
+  name,
+  chips: list,
+  cardTitle,
+  amount,
+}) => {
+  const styles = useStyles();
+  return (
+    <div className={styles.lineHead}>
+      <div className={styles.lineName}>
+        <NameCell name={name} chips={list} />
+      </div>
+      <MoneyCard compacted title={cardTitle} amount={amount} />
+    </div>
+  );
+};
+
+/** Pending / Accepted status labels for a Sending or Receiving panel header. */
+export const FlowLabel: React.FC<{ status: FlowStatus }> = ({ status }) =>
+  status === "accepted" ? (
+    <StatusLabel kind="success">Accepted</StatusLabel>
+  ) : status === "pending" ? (
+    <StatusLabel kind="warning">Pending</StatusLabel>
+  ) : null;
+
+/**
+ * Funded before → after: the current amount, then (when the entry is above zero) the change
+ * and the new amount (bold). Increases are green, reductions blue; a reduction larger than
+ * the funding turns both red.
+ */
+export const FundedChange: React.FC<{ funded: number; change: number; mode: DetailMode }> = ({ funded, change, mode }) => {
+  const styles = useStyles();
+  if (!(change > EPS)) return <>{money(funded)}</>;
+  const reduce = mode === "reduce";
+  const color = reduce && change > funded + EPS ? CB.danger : reduce ? CB.brandPressed : CB.addText;
+  return (
+    <div className={styles.stack}>
+      <span>{money(funded)}</span>
+      <span style={{ color }}>
+        ({reduce ? "−" : "+"}
+        {money(change)})
+      </span>
+      <span style={{ color, fontWeight: 600 }}>{money(reduce ? funded - change : funded + change)}</span>
+    </div>
+  );
+};
 
 // ---- Table 2: Itemized ---------------------------------------------------------
 
@@ -83,6 +138,7 @@ export const DetailGrid: React.FC<{
   const entered = detailTotal(rows);
   const left = required - entered;
   const verb = mode === "reduce" ? "reduce" : "increase";
+  const invalid = detailInvalid(rows, mode);
   return (
     <div className={styles.section}>
       <Text className={styles.muted}>
@@ -100,7 +156,7 @@ export const DetailGrid: React.FC<{
                 <th className={mergeClasses(styles.th, styles.num)}>Funded</th>
                 <th className={mergeClasses(styles.th, styles.num)}>Requested</th>
                 <th className={mergeClasses(styles.th, styles.num)}>
-                  {mode === "reduce" ? "Reduced By" : "Increased By"}
+                  {mode === "reduce" ? "Reduced By" : "Allocation"}
                 </th>
               </tr>
             </thead>
@@ -110,7 +166,9 @@ export const DetailGrid: React.FC<{
                   <td className={mergeClasses(styles.td, styles.identity)}>
                     <NameCell name={r.item} chips={detailChips(r.tdc, r.mdep)} />
                   </td>
-                  <td className={mergeClasses(styles.td, styles.num)}>{money(r.funded)}</td>
+                  <td className={mergeClasses(styles.td, styles.num)}>
+                    <FundedChange funded={r.funded} change={num(r.value)} mode={mode} />
+                  </td>
                   <td className={mergeClasses(styles.td, styles.num)}>{money(r.requested)}</td>
                   <td className={mergeClasses(styles.td, styles.num)}>
                     <AmountInput
@@ -127,10 +185,16 @@ export const DetailGrid: React.FC<{
                 <td className={styles.td} colSpan={3}>
                   <div className={styles.balanceRow}>
                     <span>Total</span>
+                    {/* Red for anything invalid (an amount below zero or above a detail's funding,
+                        or a total over what's required); yellow only while some is left to enter. */}
                     {detailBalanced(rows, required) ? (
-                      <StatusLabel kind="success">Balanced</StatusLabel>
+                      invalid ? (
+                        <StatusLabel kind="danger">Invalid amount</StatusLabel>
+                      ) : (
+                        <StatusLabel kind="success">Balanced</StatusLabel>
+                      )
                     ) : (
-                      <StatusLabel kind="warning">
+                      <StatusLabel kind={invalid || left < 0 ? "danger" : "warning"}>
                         {left > 0 ? `${money(left)} left to ${verb}` : `${money(-left)} over`}
                       </StatusLabel>
                     )}
@@ -147,14 +211,12 @@ export const DetailGrid: React.FC<{
           </table>
         </div>
       )}
-      {detailInvalid(rows, mode) && (
-        <MessageBar intent="error">
-          <MessageBarBody>
-            {mode === "reduce"
-              ? "A reduction is negative or exceeds the funding on that Itemized Detail."
-              : "An increase is negative."}
-          </MessageBarBody>
-        </MessageBar>
+      {invalid && (
+        <ErrorBar>
+          {mode === "reduce"
+            ? "A reduction is negative or exceeds the funding on that Itemized Detail."
+            : "An increase is negative."}
+        </ErrorBar>
       )}
     </div>
   );

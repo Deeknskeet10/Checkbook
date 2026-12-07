@@ -53,6 +53,8 @@ import {
   EditIcon,
   SaveIcon,
   StatusLabel,
+  borderedClass,
+  useButtonStyles,
 } from "./designSystem";
 
 /**
@@ -139,6 +141,7 @@ export const RfTurnIn: React.FC<RfTurnInProps> = ({
   fiscalYear,
 }) => {
   const styles = useStyles();
+  const bordered = borderedClass(useButtonStyles());
 
   const [loading, setLoading] = React.useState(true);
   const [rfsLoading, setRfsLoading] = React.useState(true);
@@ -498,7 +501,7 @@ export const RfTurnIn: React.FC<RfTurnInProps> = ({
           <Button
             appearance="subtle"
             size="small"
-            className={styles.action}
+            className={mergeClasses(styles.action, bordered)}
             icon={<EditIcon />}
             onClick={beginEdit}
           >
@@ -889,7 +892,7 @@ export const RfTurnIn: React.FC<RfTurnInProps> = ({
               <Button
                 appearance="subtle"
                 size="small"
-                className={styles.saveButton}
+                className={mergeClasses(styles.saveButton, bordered)}
                 icon={
                   saving ? (
                     <Spinner size="extra-tiny" aria-label="Saving" />

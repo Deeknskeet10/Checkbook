@@ -77,7 +77,7 @@ export const CloseIcon: React.FC = () => (
   </Svg>
 );
 
-// ─── Buttons (§5): subtle, icon + 14px label ────────────────────────────────
+// ─── Buttons (§5): subtle, 14px label + 16px icon, 8px 10px; bordered with a colored hover ──
 
 const disabledButton = { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" } as const;
 
@@ -86,8 +86,10 @@ const tinted = (rest: string, hover: string, pressed: string) => ({
   fontSize: "14px",
   fontWeight: 600,
   color: rest,
-  ...shorthands.padding("10px", "14px"),
-  "& .fui-Button__icon": { color: "inherit" },
+  ...shorthands.padding("8px", "10px"),
+  columnGap: "8px",
+  "& .fui-Button__icon svg": { width: "16px", height: "16px" },
+  "& .fui-Button__icon": { color: "inherit", width: "16px", height: "16px", fontSize: "16px" },
   ":hover": { color: hover, "& .fui-Button__icon": { color: "inherit" } },
   ":hover:active": { color: pressed, "& .fui-Button__icon": { color: "inherit" } },
   ":disabled": { ...disabledButton, color: rest },
@@ -101,9 +103,38 @@ const solid = (fill: string) => ({
 });
 
 export const useButtonStyles = makeStyles({
+  /**
+   * Bordered: border, label and icon share the button's text colour in every state.
+   * Compose through borderedClass() so the tinted hover comes with it.
+   */
+  bordered: {
+    ...shorthands.border("1px", "solid", "currentColor"),
+    "& .fui-Button__icon": { color: "inherit" },
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "currentColor" },
+    "& .fui-Button__icon [stroke]": { stroke: "currentColor" },
+    ":hover": { ...shorthands.borderColor("currentColor"), "& .fui-Button__icon": { color: "inherit" } },
+    ":hover:active": { ...shorthands.borderColor("currentColor"), "& .fui-Button__icon": { color: "inherit" } },
+  },
+  /** Colored hover: the background takes a tint of the button's text colour. */
+  coloredHover: {
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)", "& .fui-Button__icon": { color: "inherit" } },
+    ":hover:active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)", "& .fui-Button__icon": { color: "inherit" } },
+    ":disabled:hover": { backgroundColor: "transparent" },
+    "&[aria-disabled='true']:hover": { backgroundColor: "transparent" },
+    "&[aria-disabled='true']:hover:active": { backgroundColor: "transparent" },
+  },
   approve: tinted(BRAND, BRAND_HOVER, BRAND_PRESSED),
   deny: tinted(DANGER, DANGER, DANGER),
-  /** Add to appearance="primary" on "Confirm denial". */
+  /** Larger: the previous normal size. Size only: merge it after approve / deny. */
+  larger: {
+    ...shorthands.padding("10px", "14px"),
+    columnGap: "6px",
+    "& .fui-Button__icon": { width: "20px", height: "20px", fontSize: "20px" },
+    "& .fui-Button__icon svg": { width: "20px", height: "20px" },
+  },
+  /** Dialog Cancel. */
+  neutral: { ":disabled": disabledButton },
+  /** Solid (§5), red. Add to appearance="primary" on "Confirm denial". */
   confirmDeny: {
     ...solid(DANGER),
     ":hover": solid(DANGER_HOVER),
@@ -111,6 +142,10 @@ export const useButtonStyles = makeStyles({
     ":disabled": { ...disabledButton, ...solid(DANGER) },
   },
 });
+
+/** Bordered button. Adds the colored hover too; pass false only when a design says otherwise. */
+export const borderedClass = (b: { bordered: string; coloredHover: string }, coloredHover = true): string =>
+  mergeClasses(b.bordered, coloredHover && b.coloredHover);
 
 // ─── Banner (cb-banner, as in RealignmentBuilder) ───────────────────────────
 
@@ -216,10 +251,11 @@ const useOutcomeStyles = makeStyles({
 /** "Denial Reason" button under the Denied icon; opens a dialog with one Close button. */
 const DenialReason: React.FC<{ reason: string | null }> = ({ reason }) => {
   const s = useOutcomeStyles();
+  const tint = useButtonStyles().coloredHover;
   return (
     <Dialog>
       <DialogTrigger disableButtonEnhancement>
-        <Button appearance="secondary" size="small" className={s.button}>
+        <Button appearance="subtle" size="small" className={mergeClasses(s.button, tint)}>
           Denial Reason
         </Button>
       </DialogTrigger>
@@ -229,7 +265,7 @@ const DenialReason: React.FC<{ reason: string | null }> = ({ reason }) => {
           <DialogContent className={s.reason}>{reason ?? "No reason recorded."}</DialogContent>
           <DialogActions>
             <DialogTrigger disableButtonEnhancement>
-              <Button appearance="secondary">Close</Button>
+              <Button appearance="subtle" className={tint}>Close</Button>
             </DialogTrigger>
           </DialogActions>
         </DialogBody>
@@ -250,6 +286,7 @@ export const OutcomeStage: React.FC<{
   children: React.ReactNode;
 }> = ({ outcome, denialReason, action, children }) => {
   const s = useOutcomeStyles();
+  const tint = useButtonStyles().coloredHover;
   return (
     <div className={s.stage}>
       <div aria-hidden="true">{children}</div>
@@ -271,9 +308,9 @@ export const OutcomeStage: React.FC<{
             <DenialReason reason={denialReason ?? null} />
             {action && (
               <Button
-                appearance="secondary"
+                appearance="subtle"
                 size="small"
-                className={s.button}
+                className={mergeClasses(s.button, tint)}
                 disabled={action.disabled}
                 onClick={action.onClick}
               >

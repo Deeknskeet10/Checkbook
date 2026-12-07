@@ -288,6 +288,7 @@ export const RealignmentApprovalProcessApp: React.FC<
 > = ({ webAPI, userSettings, entityId, resolveEntityId, entityName, isDisabled }) => {
   const styles = useStyles();
   const buttons = useButtonStyles();
+  const tint = buttons.coloredHover;
   const [record, setRecord] = React.useState<RealignmentRecord | null>(null);
   const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
   const [userBUId, setUserBUId] = React.useState<string | null>(null);
@@ -584,7 +585,7 @@ export const RealignmentApprovalProcessApp: React.FC<
             {awaitingState && (
               <Button
                 appearance="subtle"
-                className={buttons.approve}
+                className={mergeClasses(buttons.approve, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveState}
                 onClick={() => void updateFields({ [STATE_APPROVED]: APPROVED_VALUE })}
@@ -595,7 +596,7 @@ export const RealignmentApprovalProcessApp: React.FC<
             {awaitingBE && (
               <Button
                 appearance="subtle"
-                className={buttons.approve}
+                className={mergeClasses(buttons.approve, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !hasBERole}
                 onClick={() => void updateFields({ [BE_DECISION]: APPROVED_VALUE })}
@@ -614,7 +615,7 @@ export const RealignmentApprovalProcessApp: React.FC<
               <DialogTrigger disableButtonEnhancement>
                 <Button
                   appearance="subtle"
-                  className={buttons.deny}
+                  className={mergeClasses(buttons.deny, tint)}
                   icon={<CloseIcon />}
                   disabled={busy || isDisabled || !canDeny}
                 >
@@ -643,7 +644,7 @@ export const RealignmentApprovalProcessApp: React.FC<
                   </DialogContent>
                   <DialogActions>
                     <DialogTrigger disableButtonEnhancement>
-                      <Button appearance="secondary" disabled={busy}>
+                      <Button appearance="subtle" className={mergeClasses(buttons.neutral, tint)} disabled={busy}>
                         Cancel
                       </Button>
                     </DialogTrigger>

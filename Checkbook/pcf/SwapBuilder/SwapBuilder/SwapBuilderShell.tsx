@@ -1,5 +1,5 @@
 import * as React from "react";
-import { FluentProvider, MessageBar, MessageBarBody, Spinner, Text, mergeClasses } from "@fluentui/react-components";
+import { FluentProvider, Spinner, Text, mergeClasses } from "@fluentui/react-components";
 import {
   WebApi,
   SWAP,
@@ -17,10 +17,12 @@ import {
   money,
   cleanId,
   errorText,
+  flowStatus,
+  FlowStatus,
   useStyles,
 } from "./shared";
-import { checkbookTheme, StatusLabel } from "./designSystem";
-import { NameCell, detailChips, legChips, lineChips } from "./details";
+import { CollapsiblePanel, ErrorBar, NoticeBar, checkbookTheme, StatusLabel } from "./designSystem";
+import { FlowLabel, NameCell, detailChips, legChips, lineChips } from "./details";
 import { SendSide } from "./SendSide";
 import { ReceiveSide } from "./ReceiveSide";
 
@@ -157,11 +159,9 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
         <Text>{text}</Text>
       </div>
     );
-  const banner = (intent: "info" | "warning" | "error", text: string): React.ReactElement => (
-    <MessageBar intent={intent}>
-      <MessageBarBody>{text}</MessageBarBody>
-    </MessageBar>
-  );
+  // §8 feedback bars: error / warning / info share one design (tint, left rule, no icon).
+  const banner = (intent: "info" | "warning" | "error", text: string): React.ReactElement =>
+    intent === "error" ? <ErrorBar>{text}</ErrorBar> : <NoticeBar kind={intent}>{text}</NoticeBar>;
 
   if (!id) return awaiting("Save the State Swap first (Name, Fiscal Year, State A and State B) to build its legs.");
   if (loading && !data) return wrap(<Spinner size="tiny" label="Loading State Swap…" />);
@@ -175,7 +175,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
   const stateB = data.stateB;
   const party: Side | null =
     data.userBu && data.userBu === data.stateABu ? "A" : data.userBu && data.userBu === data.stateBBu ? "B" : null;
-  const sides: Side[] = data.isAdmin || party === null ? ["A", "B"] : [party];
+  // Admins see both; a party sees only its own state; anyone else sees neither.
+  const sides: Side[] = data.isAdmin ? ["A", "B"] : party ? [party] : [];
   const locked = !data.active || data.approved;
   const canEdit = (side: Side): boolean => !locked && (data.isAdmin || party === side);
   // The listener above reloads this control too (and the approval bar re-reads readiness).
@@ -190,10 +191,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           "warning",
           "A state has approved this swap (or it has been processed), so its legs are locked. A denial re-opens editing."
         )}
-      {!locked &&
-        !data.isAdmin &&
-        party === null &&
-        banner("info", `Only ${stateA.name} and ${stateB.name} users can edit this swap.`)}
+      {sides.length === 0 &&
+        banner("info", `Only ${stateA.name} and ${stateB.name} users can view this swap.`)}
       <div className={mergeClasses(styles.panels, sides.length === 2 && styles.panelsTwo)}>
         {sides.map((side) => {
           const mine = side === "A" ? stateA : stateB;
@@ -202,6 +201,9 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           const incoming = data.legs.filter((l) => l.debitStateId === other.id);
           const myReductions = data.reductions.filter((a) => a.stateId === mine.id);
           const myIncreases = data.increases.filter((a) => a.stateId === mine.id);
+          // Pending / Accepted: has the receiver allocated each direction? (saved data)
+          const sendStatus = flowStatus(sent, data.increases.filter((a) => a.stateId === other.id));
+          const receiveStatus = flowStatus(incoming, myIncreases);
           return (
             <section key={side} className={styles.panel} aria-label={`State ${side}: ${mine.name}`}>
               <div className={styles.panelHead}>
@@ -227,9 +229,9 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                     otherState={other}
                     myLegs={sent}
                     myReductions={myReductions}
+                    status={sendStatus}
                     onSaved={done}
                   />
-                  <div className={styles.rule} />
                   <ReceiveSide
                     key={`receive-${side}-${reloadKey}`}
                     webAPI={webAPI}
@@ -239,6 +241,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                     otherState={other}
                     incoming={incoming}
                     myIncreases={myIncreases}
+                    status={receiveStatus}
                     onSaved={done}
                   />
                 </>
@@ -250,6 +253,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                   incoming={incoming}
                   reductions={myReductions}
                   increases={myIncreases}
+                  sendStatus={sendStatus}
+                  receiveStatus={receiveStatus}
                 />
               )}
             </section>
@@ -268,7 +273,9 @@ const StateSummary: React.FC<{
   incoming: Leg[];
   reductions: Adjustment[];
   increases: Adjustment[];
-}> = ({ me, other, sent, incoming, reductions, increases }) => {
+  sendStatus: FlowStatus;
+  receiveStatus: FlowStatus;
+}> = ({ me, other, sent, incoming, reductions, increases, sendStatus, receiveStatus }) => {
   const styles = useStyles();
 
   const landsOn = (l: Leg): React.ReactElement =>
@@ -314,8 +321,10 @@ const StateSummary: React.FC<{
 
   return (
     <>
-      <div className={styles.section}>
-        <Text className={styles.title}>Sends to {other.name}</Text>
+      <CollapsiblePanel
+        title={`Sending ${money(sent.reduce((s, l) => s + l.amount, 0))} to ${other.name}`}
+        aside={<FlowLabel status={sendStatus} />}
+      >
         {sent.length === 0 ? (
           <Text className={styles.muted}>Nothing sent to {other.name} yet.</Text>
         ) : (
@@ -348,13 +357,13 @@ const StateSummary: React.FC<{
               </div>
             ))}
             {adjustments(reductions, "Reduced By", "−")}
-            <div className={styles.totals}>Sending {money(sent.reduce((s, l) => s + l.amount, 0))}</div>
           </>
         )}
-      </div>
-      <div className={styles.rule} />
-      <div className={styles.section}>
-        <Text className={styles.title}>Receives from {other.name}</Text>
+      </CollapsiblePanel>
+      <CollapsiblePanel
+        title={`Receiving ${money(incoming.reduce((s, l) => s + l.amount, 0))} from ${other.name}`}
+        aside={<FlowLabel status={receiveStatus} />}
+      >
         {incoming.length === 0 ? (
           <Text className={styles.muted}>
             {other.name} has not sent anything to {me.name} yet.
@@ -384,10 +393,9 @@ const StateSummary: React.FC<{
               </table>
             </div>
             {adjustments(increases, "Increased By", "+")}
-            <div className={styles.totals}>Receiving {money(incoming.reduce((s, l) => s + l.amount, 0))}</div>
           </>
         )}
-      </div>
+      </CollapsiblePanel>
     </>
   );
 };

@@ -2,8 +2,6 @@ import * as React from "react";
 import {
   Button,
   Combobox,
-  MessageBar,
-  MessageBarBody,
   Option,
   Spinner,
   Text,
@@ -21,6 +19,7 @@ import {
   EPS,
   Leg,
   Adjustment,
+  FlowStatus,
   StateRef,
   PfLine,
   DetailRow,
@@ -35,8 +34,21 @@ import {
   matches,
   useStyles,
 } from "./shared";
-import { AmountInput, DetailGrid, NameCell, detailBalanced, detailInvalid, lineChips } from "./details";
-import { AddIcon, CB, CloseIcon, DeleteIcon, SaveIcon, TagLabel } from "./designSystem";
+import { AmountInput, DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, fundedLineChips } from "./details";
+import {
+  AddIcon,
+  CB,
+  Chip,
+  CloseIcon,
+  CollapsiblePanel,
+  ErrorBar,
+  DeleteIcon,
+  SaveIcon,
+  Separator,
+  TagLabel,
+  borderedClass,
+  useButtonStyles,
+} from "./designSystem";
 
 /**
  * Sending side: the user's state adds one or more of its NPM Review Prioritizations and
@@ -53,6 +65,8 @@ export interface SendSideProps {
   otherState: StateRef;
   myLegs: Leg[];
   myReductions: Adjustment[];
+  /** Whether the receiver has allocated what this state sends (saved data). */
+  status: FlowStatus;
   onSaved: () => void;
 }
 
@@ -60,7 +74,9 @@ interface LegEntry {
   key: string;
   itemId?: string;
   amount: string;
-  landsOn: string;
+  /** The receiver's landing line (RF name) and its Prioritization; "" until placed. */
+  allocatedTo: string;
+  allocatedPrio: string;
 }
 interface LineRow extends PfLine {
   legs: LegEntry[];
@@ -80,7 +96,7 @@ interface PrioOpt {
 }
 
 let nextKey = 0;
-const newLeg = (): LegEntry => ({ key: `new-${nextKey++}`, amount: "", landsOn: "" });
+const newLeg = (): LegEntry => ({ key: `new-${nextKey++}`, amount: "", allocatedTo: "", allocatedPrio: "" });
 
 const lineSent = (l: LineRow): number => l.legs.reduce((s, x) => s + num(x.amount), 0);
 const lineOver = (l: LineRow): boolean => lineSent(l) > l.funded + EPS || l.legs.some((x) => num(x.amount) < 0);
@@ -98,9 +114,12 @@ export const SendSide: React.FC<SendSideProps> = ({
   otherState,
   myLegs,
   myReductions,
+  status,
   onSaved,
 }) => {
   const styles = useStyles();
+  const buttons = useButtonStyles();
+  const bordered = borderedClass(buttons);
   const [prios, setPrios] = React.useState<PrioOpt[]>([]);
   const [blocks, setBlocks] = React.useState<Block[]>([]);
   const [picker, setPicker] = React.useState("");
@@ -111,8 +130,12 @@ export const SendSide: React.FC<SendSideProps> = ({
   const prefill = React.useMemo(() => {
     const legs = new Map<string, LegEntry[]>();
     for (const l of myLegs) {
-      const landsOn = l.creditPfId ? `${l.creditPrioName} — ${l.creditLine}` : "";
-      legs.set(l.debitPfId, [...(legs.get(l.debitPfId) ?? []), { key: l.id, itemId: l.id, amount: String(l.amount), landsOn }]);
+      const allocatedTo = l.creditPfId ? l.creditLine || l.creditPrioName : "";
+      const allocatedPrio = l.creditPfId ? l.creditPrioName : "";
+      legs.set(l.debitPfId, [
+        ...(legs.get(l.debitPfId) ?? []),
+        { key: l.id, itemId: l.id, amount: String(l.amount), allocatedTo, allocatedPrio },
+      ]);
     }
     return { legs, details: new Map(myReductions.map((r) => [r.detailId, r.amount])) };
   }, [myLegs, myReductions]);
@@ -249,6 +272,70 @@ export const SendSide: React.FC<SendSideProps> = ({
     }
   };
 
+  const detailsShown = (b: Block): boolean =>
+    b.itemized && !b.loading && (blockSent(b) > 0 || b.details.some((d) => num(d.value) !== 0));
+  // Itemized Details belong to the Prioritization, not to one line: inside the line's section
+  // when the Prioritization has a single line, after its lines when it has several.
+  const detailGrid = (b: Block): React.ReactElement => (
+    <DetailGrid mode="reduce" rows={b.details} required={blockSent(b)} onChange={(id, v) => setDetail(b.prioId, id, v)} />
+  );
+
+  const renderLine = (b: Block, l: LineRow): React.ReactElement => (
+    <CollapsiblePanel
+      key={l.id}
+      label={l.rfName}
+      title={
+        <LineHead name={l.rfName} chips={fundedLineChips(l.funded, l.fund, l.sag)} cardTitle="Sending" amount={lineSent(l)} />
+      }
+    >
+      <Text className={styles.fieldLabel}>Sending</Text>
+      <div className={styles.legList}>
+        {l.legs.map((x, i) => (
+          <div key={x.key} className={styles.legEntry}>
+            <div className={styles.legLine}>
+              <span className={styles.legLabel}>Leg {i + 1}:</span>
+              <AmountInput
+                aria-label={`Send from ${l.rfName}, leg ${i + 1}`}
+                value={x.amount}
+                onChange={(v) => setLegAmount(b.prioId, l.id, x.key, v)}
+              />
+              {l.legs.length > 1 && (
+                // Native title, not a Fluent Tooltip: that one portals outside the theme.
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  className={mergeClasses(styles.iconButton, buttons.redTone, buttons.coloredHover)}
+                  icon={<CloseIcon size={16} />}
+                  aria-label={`Remove leg ${i + 1} of ${l.rfName}`}
+                  title="Remove leg"
+                  onClick={() => removeLeg(b.prioId, l.id, x.key)}
+                />
+              )}
+            </div>
+            {x.allocatedTo && (
+              <span className={styles.wrapChip} title={x.allocatedPrio ? `${x.allocatedPrio} — ${x.allocatedTo}` : undefined}>
+                <Chip type="allocated" label="Allocated to" value={x.allocatedTo} />
+              </span>
+            )}
+          </div>
+        ))}
+        <Button
+          appearance="subtle"
+          size="small"
+          className={mergeClasses(buttons.add, buttons.coloredHover, buttons.minorAction)}
+          icon={<AddIcon size={16} />}
+          onClick={() => splitLine(b.prioId, l.id)}
+        >
+          Split
+        </Button>
+      </div>
+      {lineOver(l) && (
+        <ErrorBar>This line sends more than its funding, or an amount is negative.</ErrorBar>
+      )}
+      {b.lines.length === 1 && detailsShown(b) && detailGrid(b)}
+    </CollapsiblePanel>
+  );
+
   const renderBlock = (b: Block): React.ReactElement => (
     <div key={b.prioId} className={styles.section}>
       <div className={styles.balanceRow}>
@@ -258,7 +345,7 @@ export const SendSide: React.FC<SendSideProps> = ({
         <Button
           appearance="subtle"
           size="small"
-          className={styles.destructive}
+          className={mergeClasses(styles.destructive, bordered, buttons.minorAction)}
           icon={<DeleteIcon />}
           aria-label={`Remove ${b.prioName}`}
           onClick={() => removePrio(b.prioId)}
@@ -271,79 +358,9 @@ export const SendSide: React.FC<SendSideProps> = ({
       ) : b.lines.length === 0 ? (
         <Text className={styles.muted}>This Prioritization has no funded Requirement Funding lines.</Text>
       ) : (
-        // Table 1 — Selected Prioritization: one row per funded line (Fund/SAG).
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th className={styles.th}>Requirement Fundings</th>
-                <th className={mergeClasses(styles.th, styles.num)}>Funded</th>
-                <th className={mergeClasses(styles.th, styles.num)}>Sending</th>
-              </tr>
-            </thead>
-            <tbody>
-              {b.lines.map((l) => (
-                <tr key={l.id} className={styles.row}>
-                  <td className={mergeClasses(styles.td, styles.identity)}>
-                    <NameCell name={l.rfName} chips={lineChips(l.fund, l.sag)} />
-                  </td>
-                  <td className={mergeClasses(styles.td, styles.num)}>{money(l.funded)}</td>
-                  <td className={mergeClasses(styles.td, styles.num)}>
-                    <div className={styles.legStack}>
-                      {l.legs.map((x, i) => (
-                        <React.Fragment key={x.key}>
-                          <div className={styles.legRow}>
-                            {l.legs.length > 1 && (
-                              // Native title, not a Fluent Tooltip: that one portals outside the theme.
-                              <Button
-                                appearance="subtle"
-                                size="small"
-                                className={styles.iconButton}
-                                icon={<CloseIcon size={16} />}
-                                aria-label={`Remove leg ${i + 1} of ${l.rfName}`}
-                                title="Remove leg"
-                                onClick={() => removeLeg(b.prioId, l.id, x.key)}
-                              />
-                            )}
-                            <AmountInput
-                              aria-label={`Send from ${l.rfName}${l.legs.length > 1 ? `, leg ${i + 1}` : ""}`}
-                              value={x.amount}
-                              onChange={(v) => setLegAmount(b.prioId, l.id, x.key, v)}
-                            />
-                          </div>
-                          {x.landsOn && (
-                            <span className={mergeClasses(styles.muted, styles.landsOn)}>
-                              Lands on {x.landsOn}
-                            </span>
-                          )}
-                        </React.Fragment>
-                      ))}
-                      <Button
-                        appearance="subtle"
-                        size="small"
-                        className={styles.action}
-                        icon={<AddIcon size={16} />}
-                        onClick={() => splitLine(b.prioId, l.id)}
-                      >
-                        Split
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        b.lines.map((l) => renderLine(b, l))
       )}
-      {b.lines.some(lineOver) && (
-        <MessageBar intent="error">
-          <MessageBarBody>A line sends more than its funding, or an amount is negative.</MessageBarBody>
-        </MessageBar>
-      )}
-      {b.itemized && !b.loading && (blockSent(b) > 0 || b.details.some((d) => num(d.value) !== 0)) && (
-        // Table 2 — Itemized: the details drop by what this Prioritization sends.
-        <DetailGrid mode="reduce" rows={b.details} required={blockSent(b)} onChange={(id, v) => setDetail(b.prioId, id, v)} />
-      )}
+      {b.lines.length > 1 && detailsShown(b) && detailGrid(b)}
     </div>
   );
 
@@ -351,13 +368,7 @@ export const SendSide: React.FC<SendSideProps> = ({
   const options = available.filter((p) => matches(p.name, picker));
 
   return (
-    <div className={styles.section}>
-      <Text className={styles.title}>Sends to {otherState.name}</Text>
-      {error && (
-        <MessageBar intent="error">
-          <MessageBarBody>{error}</MessageBarBody>
-        </MessageBar>
-      )}
+    <CollapsiblePanel title={`Sending ${money(total)} to ${otherState.name}`} aside={<FlowLabel status={status} />}>
       <div className={styles.pickerField}>
         <Text className={styles.fieldLabel}>Add a Prioritization ({myState.name})</Text>
         <Combobox
@@ -393,25 +404,26 @@ export const SendSide: React.FC<SendSideProps> = ({
 
       {blocks.map(renderBlock)}
 
-      <div className={styles.totals}>
-        <span>Sending {money(total)}</span>
-        <span className={styles.spacer} />
-        <Button
-          appearance="subtle"
-          size="small"
-          className={styles.saveButton}
-          icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
-          disabled={!canSave}
-          onClick={() => void save()}
-        >
-          {saving ? "Saving…" : "Save What We Send"}
-        </Button>
-      </div>
+      {/* Confirm sits at the bottom of the module, below a separator. */}
+      <Separator />
       {blocks.some((b) => !b.loading && b.itemized && !detailBalanced(b.details, blockSent(b))) && !saving && (
         <Text className={styles.muted}>
           Each itemized Prioritization must reduce its details by what it sends before saving.
         </Text>
       )}
-    </div>
+      {error && <ErrorBar>{error}</ErrorBar>}
+      <div className={styles.balanceRow}>
+        <Button
+          appearance="subtle"
+          size="small"
+          className={mergeClasses(styles.saveButton, bordered)}
+          icon={saving ? <Spinner size="extra-tiny" aria-label="Saving" /> : <SaveIcon color={CB.brand} />}
+          disabled={!canSave}
+          onClick={() => void save()}
+        >
+          {saving ? "Confirming…" : "Confirm Sent Amount"}
+        </Button>
+      </div>
+    </CollapsiblePanel>
   );
 };

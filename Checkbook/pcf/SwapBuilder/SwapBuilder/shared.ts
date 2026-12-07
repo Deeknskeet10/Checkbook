@@ -1,5 +1,5 @@
 import { makeStyles, shorthands, tokens } from "@fluentui/react-components";
-import { CB } from "./designSystem";
+import { CB, buttonSize } from "./designSystem";
 
 export type WebApi = ComponentFramework.WebApi;
 type Entity = ComponentFramework.WebApi.Entity;
@@ -81,6 +81,7 @@ export interface Leg {
   debitPrioName: string;
   debitLine: string; // the debit PF's Requirement Funding (Fund/SAG)
   creditPfId: string;
+  creditPrioId: string;
   creditPrioName: string;
   creditLine: string;
   fundId: string;
@@ -110,6 +111,7 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
     debitPrioName: fv(e, "book_debitprioritization") || "(Prioritization)",
     debitLine: fv(e.book_DebitPrioritizationFunding as Entity, "book_requirementfunding"),
     creditPfId: cleanId(e._book_creditprioritizationfunding_value),
+    creditPrioId: cleanId(e._book_creditprioritization_value),
     creditPrioName: fv(e, "book_creditprioritization"),
     creditLine: fv(e.book_CreditPrioritizationFunding as Entity, "book_requirementfunding"),
     fundId: cleanId(e._book_fund_value),
@@ -134,6 +136,29 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
     }
   }
   return legs;
+}
+
+/**
+ * Where one direction of the swap (sender → receiver) stands, from SAVED data:
+ * - null: nothing sent.
+ * - "accepted": the receiver has saved its allocation — every leg has a landing line, and
+ *   each of its Prioritizations with detail increases saved has them total what lands there.
+ * - "pending": money is sent but not fully allocated yet (a leg has no line, or the saved
+ *   increases no longer match the legs, e.g. after the sender changed an amount).
+ * Itemized landing Prioritizations always save their increases with the picks (the receive
+ * side can't save unbalanced), so checking the Prioritizations that have increases is enough.
+ */
+export type FlowStatus = "pending" | "accepted" | null;
+export function flowStatus(legs: Leg[], receiverIncreases: Adjustment[]): FlowStatus {
+  const sent = legs.filter((l) => l.amount > EPS);
+  if (sent.length === 0) return null;
+  if (sent.some((l) => !l.creditPfId)) return "pending";
+  const landed = new Map<string, number>();
+  for (const l of sent) landed.set(l.creditPrioId, (landed.get(l.creditPrioId) ?? 0) + l.amount);
+  const raised = new Map<string, number>();
+  for (const a of receiverIncreases) raised.set(a.prioId, (raised.get(a.prioId) ?? 0) + a.amount);
+  for (const [prioId, total] of raised) if (Math.abs((landed.get(prioId) ?? 0) - total) >= EPS) return "pending";
+  return "accepted";
 }
 
 // ---- Itemized Detail adjustments (reductions / increases) -------------------
@@ -355,7 +380,6 @@ export const useStyles = makeStyles({
   /** Small field label above an input. */
   fieldLabel: { fontWeight: tokens.fontWeightSemibold, fontSize: "12px", color: tokens.colorNeutralForeground2 },
   pickerField: { display: "flex", flexDirection: "column", rowGap: "4px", width: "100%", minWidth: 0 },
-  rule: { height: "1px", backgroundColor: tokens.colorNeutralStroke2, ...shorthands.margin("4px", "0") },
 
   // §6 editable input / combobox: grey fill, 2px blue-grey border on hover.
   editable: {
@@ -376,7 +400,8 @@ export const useStyles = makeStyles({
   table: { width: "100%", borderCollapse: "separate", borderSpacing: 0 },
   th: {
     height: "40px",
-    ...shorthands.padding("0", "8px"),
+    ...shorthands.padding("0", "12px"),
+    verticalAlign: "middle",
     textAlign: "left",
     backgroundColor: CB.tableHead,
     color: tokens.colorNeutralForeground2,
@@ -420,23 +445,41 @@ export const useStyles = makeStyles({
   landsOn: { maxWidth: "220px", whiteSpace: "normal", textAlign: "right" },
   lineSelect: { width: "100%", minWidth: "200px" },
 
+  // ---- Line / leg sections (no table header): name + chips left, money card right.
+  lineHead: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "12px", rowGap: "8px", width: "100%" },
+  lineName: { flexGrow: 1, flexBasis: "200px", minWidth: 0, wordBreak: "break-word" },
+  /** One incoming leg; hairline between legs. */
+  legSection: {
+    display: "flex",
+    flexDirection: "column",
+    rowGap: "8px",
+    minWidth: 0,
+    ...shorthands.padding("12px", "0"),
+    ...shorthands.borderBottom("1px", "solid", CB.rowLine),
+    // The module's Separator follows the last leg; no second rule above it.
+    ":last-child": { borderBottomStyle: "none" },
+  },
+  /** Sent legs of one line: "Leg 1: [amount] [✕]", the Allocated-to chip underneath. */
+  legList: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "8px" },
+  legEntry: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "4px", maxWidth: "100%" },
+  legLine: { display: "flex", alignItems: "center", columnGap: "8px" },
+  legLabel: { minWidth: "48px", fontSize: "12px", fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground2 },
+  /** A chip whose value is a long name: wraps instead of overflowing the panel. */
+  wrapChip: {
+    maxWidth: "100%",
+    "& > span": { whiteSpace: "normal", height: "auto", minHeight: "24px", paddingTop: "4px", paddingBottom: "4px", lineHeight: 1.3 },
+  },
+  /** Picked line shown next to a collapsible "Allocate to" title. */
+  pickedHint: { fontWeight: tokens.fontWeightRegular, color: tokens.colorNeutralForeground3, fontSize: "12px" },
+
   balanceRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "10px", rowGap: "6px" },
   spacer: { flexGrow: 1 },
 
-  // §5 buttons: subtle, borderless, icon first, background only on hover.
-  action: {
-    fontSize: "14px",
-    fontWeight: tokens.fontWeightRegular,
-    color: tokens.colorNeutralForeground1,
-    ...shorthands.padding("10px", "14px"),
-    ":disabled": disabled,
-    "&[aria-disabled='true']": disabled,
-  },
+  // §5 buttons: subtle, icon first. Color classes here; border and hover come from borderedClass().
   destructive: {
-    fontSize: "14px",
     fontWeight: tokens.fontWeightRegular,
     color: CB.danger,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":hover": { color: CB.danger },
     ":hover:active": { color: CB.danger },
     ":disabled": disabled,
@@ -444,6 +487,9 @@ export const useStyles = makeStyles({
   },
   /** Icon-only: 30px square. */
   iconButton: {
+    color: CB.iconNeutral,
+    ":hover": { color: CB.iconNeutral },
+    ":hover:active": { color: CB.iconNeutral },
     minWidth: "30px",
     width: "30px",
     height: "30px",
@@ -451,12 +497,11 @@ export const useStyles = makeStyles({
     ":disabled": disabled,
     "&[aria-disabled='true']": disabled,
   },
-  /** [save icon] Save: no background at rest, brand-blue label and icon. */
+  /** [save icon] Save: brand-blue label and icon. */
   saveButton: {
-    fontSize: "14px",
     fontWeight: tokens.fontWeightSemibold,
     color: CB.brand,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":hover": { color: CB.brandHover },
     ":hover:active": { color: CB.brandPressed },
     ":disabled": disabled,

@@ -28,6 +28,7 @@ import {
   STATUS,
   checkbookTheme,
   useButtonStyles,
+  borderedClass,
   AddIcon,
   AllocateIcon,
   ChevronIcon,
@@ -47,6 +48,7 @@ import {
   TagLabel,
   NoteCell,
   PortalRootContext,
+  MoneyCard,
 } from "./designSystem";
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
@@ -185,11 +187,14 @@ const headBand = {
   backgroundColor: CB.tableHead,
   color: tokens.colorNeutralForeground2,
   fontSize: "11px",
+  // Explicit: the 11px label otherwise inherits the host's taller line height.
+  lineHeight: "16px",
   fontWeight: 700,
   textTransform: "uppercase",
   letterSpacing: "0.05em",
   whiteSpace: "nowrap",
   textAlign: "left",
+  verticalAlign: "middle",
   borderBottomStyle: "none",
 } as const;
 
@@ -275,6 +280,8 @@ const useStyles = makeStyles({
     borderRadius: "8px",
     backgroundColor: CB.tableHead,
   },
+  // The three summary cards share the strip equally.
+  summaryCard: { flexGrow: 1, flexBasis: 0 },
   statLabel: {
     color: tokens.colorNeutralForeground3,
     fontSize: tokens.fontSizeBase200,
@@ -318,24 +325,13 @@ const useStyles = makeStyles({
   th: {
     ...headBand,
     height: "40px",
-    ...shorthands.padding("0", "8px"),
+    ...shorthands.padding("0", "12px"),
     position: "sticky",
     top: 0,
     zIndex: 2,
-    // Plain header text has none of the inset the body's pills / buttons /
-    // expander bring, so it read as flush. First column lines up with the
-    // Prioritization name (8px cell + 30px expander slot + 6px gap); last
-    // lines up with the Allocate button's text (8px cell + 10px button padding).
-    ":first-child": {
-      borderTopLeftRadius: "8px",
-      borderBottomLeftRadius: "8px",
-      paddingLeft: "44px",
-    },
-    ":last-child": {
-      borderTopRightRadius: "8px",
-      borderBottomRightRadius: "8px",
-      paddingRight: "18px",
-    },
+    // §7: every header cell is `padding: 0 12px`, first and last included.
+    ":first-child": { borderTopLeftRadius: "8px", borderBottomLeftRadius: "8px" },
+    ":last-child": { borderTopRightRadius: "8px", borderBottomRightRadius: "8px" },
   },
   num: {
     textAlign: "right",
@@ -391,16 +387,13 @@ const useStyles = makeStyles({
     width: "1%",
     textAlign: "right",
   },
-  // "Allocate": brand-blue text + icon, so the icon's meaning is spelled out.
+  // "Allocate": brand-blue, bordered with a colored hover; minorAction size so it fits the row.
   // CB.brandHover (#1a74e0, 4.5:1 on white) rather than CB.brand, for AA text.
   // Disabled keeps btn.action's desaturate + opacity.
   allocateBtn: {
-    columnGap: "6px",
     minWidth: 0,
-    fontSize: "12px",
     fontWeight: 600,
     color: CB.brandHover,
-    ...shorthands.padding("4px", "10px"),
     ":hover": { color: CB.brandPressed },
     ":hover:active": { color: CB.brandPressed },
   },
@@ -453,7 +446,7 @@ const useStyles = makeStyles({
   subTh: {
     ...headBand,
     height: "34px",
-    ...shorthands.padding("0", "8px"),
+    ...shorthands.padding("0", "12px"),
     ":first-child": { borderTopLeftRadius: "8px", borderBottomLeftRadius: "8px" },
     ":last-child": { borderTopRightRadius: "8px", borderBottomRightRadius: "8px" },
   },
@@ -617,6 +610,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
   } = props;
   const styles = useStyles();
   const btn = useButtonStyles();
+  const bordered = borderedClass(btn);
   // Where NoteCell modals mount: inside the FluentProvider, so they inherit its theme.
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
 
@@ -1598,7 +1592,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                             >
                               <Button
                                 appearance="subtle"
-                                className={btn.icon}
+                                className={mergeClasses(btn.icon, btn.redTone, btn.coloredHover)}
                                 disabled={isDisabled || allocBusy}
                                 disabledFocusable={!canDeleteAllocation}
                                 onClick={() => setAllocConfirmDeleteId(j.id)}
@@ -1623,7 +1617,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                   <MessageBarActions>
                     <Button
                       appearance="subtle"
-                      className={btn.destructive}
+                      className={mergeClasses(btn.destructive, bordered)}
                       icon={<DeleteIcon size={16} />}
                       disabled={allocBusy}
                       onClick={() => {
@@ -1635,7 +1629,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                     </Button>
                     <Button
                       appearance="subtle"
-                      className={btn.action}
+                      className={mergeClasses(btn.action, bordered)}
                       disabled={allocBusy}
                       onClick={() => setAllocConfirmDeleteId(null)}
                     >
@@ -1651,7 +1645,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                   {!allocAddOpen ? (
                     <Button
                       appearance="subtle"
-                      className={btn.action}
+                      className={mergeClasses(btn.add, bordered)}
                       icon={<AddIcon size={16} />}
                       disabled={allocBusy}
                       onClick={() => {
@@ -1688,7 +1682,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                       </Combobox>
                       <Button
                         appearance="subtle"
-                        className={btn.action}
+                        className={mergeClasses(btn.add, bordered)}
                         icon={allocBusy ? <Spinner size="extra-tiny" /> : <AddIcon size={16} />}
                         disabled={allocBusy || !allocAddRFId}
                         onClick={() => void addJunction()}
@@ -1698,7 +1692,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                       <Tooltip content="Cancel" relationship="label">
                         <Button
                           appearance="subtle"
-                          className={btn.icon}
+                          className={mergeClasses(btn.icon, bordered)}
                           icon={<CloseIcon size={16} />}
                           disabled={allocBusy}
                           onClick={() => {
@@ -1734,7 +1728,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
             </DialogContent>
             <DialogActions>
               <DialogTrigger disableButtonEnhancement>
-                <Button appearance="secondary" disabled={allocBusy}>
+                <Button appearance="secondary" className={bordered} disabled={allocBusy}>
                   Close
                 </Button>
               </DialogTrigger>
@@ -1823,7 +1817,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
               (!editMode ? (
                 <Button
                   appearance="subtle"
-                  className={btn.action}
+                  className={mergeClasses(btn.action, bordered)}
                   icon={<EditIcon size={16} />}
                   disabled={saving || initialPrioRows.length === 0}
                   onClick={() => setEditMode(true)}
@@ -1834,7 +1828,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                 <>
                   <Button
                     appearance="subtle"
-                    className={btn.action}
+                    className={mergeClasses(btn.action, bordered)}
                     icon={<UndoIcon size={16} />}
                     onClick={onCancel}
                     disabled={saving}
@@ -1843,7 +1837,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                   </Button>
                   <Button
                     appearance="subtle"
-                    className={btn.action}
+                    className={mergeClasses(btn.action, bordered)}
                     icon={saving ? <Spinner size="extra-tiny" /> : <SaveIcon size={16} />}
                     onClick={() => void onSave()}
                     disabled={saving || pendingCount === 0}
@@ -1855,7 +1849,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
             {/* Refresh: always last, always shown. */}
             <Button
               appearance="subtle"
-              className={btn.action}
+              className={mergeClasses(btn.action, bordered)}
               icon={<RefreshIcon size={16} />}
               disabled={(dataset?.loading ?? false) || junctionsLoading || saving}
               onClick={() => {
@@ -1872,20 +1866,24 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
         {/* TDP guardrail (aggregated across all RFs of this Requirement) */}
         {totalTDP != null && (
           <div className={styles.statStrip}>
-            {renderStat(
-              `Total TDP${fyFilter === FY_FILTER_ALL ? "" : ` (${fyLabelFor(fyFilter)})`}`,
-              formatCurrency(totalTDP)
-            )}
-            {renderStat(
-              "Currently Funded",
-              formatCurrency(totals.funded),
-              overAllocated ? "bad" : "neutral"
-            )}
-            {renderStat(
-              "Withhold (Available)",
-              formatCurrency(withholdAvailable),
-              withholdAvailable != null && withholdAvailable < 0 ? "bad" : "good"
-            )}
+            {/* Summary cards (§3): abbreviated amount, full amount underneath. */}
+            <MoneyCard
+              className={styles.summaryCard}
+              title={`Total TDP${fyFilter === FY_FILTER_ALL ? "" : ` (${fyLabelFor(fyFilter)})`}`}
+              amount={totalTDP}
+            />
+            <MoneyCard
+              className={styles.summaryCard}
+              title="Currently Funded"
+              amount={totals.funded}
+              tone={overAllocated ? "bad" : "neutral"}
+            />
+            <MoneyCard
+              className={styles.summaryCard}
+              title="Withhold (Available)"
+              amount={withholdAvailable ?? 0}
+              tone={withholdAvailable != null && withholdAvailable < 0 ? "bad" : "good"}
+            />
           </div>
         )}
 
@@ -1988,7 +1986,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                                 // theme here and renders transparent.
                                 <Button
                                   appearance="subtle"
-                                  className={btn.icon}
+                                  className={mergeClasses(btn.icon, btn.coloredHover)}
                                   title={isOpen ? "Hide line items" : "Show line items"}
                                   aria-label={isOpen ? "Hide line items" : "Show line items"}
                                   aria-expanded={isOpen}
@@ -2090,8 +2088,8 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                                 reason when it's disabled. */}
                             <Button
                               appearance="subtle"
-                              className={mergeClasses(btn.action, styles.allocateBtn)}
-                              icon={<AllocateIcon size={14} color="currentColor" />}
+                              className={mergeClasses(btn.action, styles.allocateBtn, bordered, btn.minorAction)}
+                              icon={<AllocateIcon size={16} color="currentColor" />}
                               title={allocateTip}
                               disabledFocusable={editMode || !canFund}
                               onClick={() => openAllocate(editable)}
@@ -2191,7 +2189,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                     <td colSpan={colCount}>
                       <Button
                         appearance="transparent"
-                        className={btn.loadMore}
+                        className={mergeClasses(btn.loadMore, btn.coloredHover)}
                         onClick={() => dataset.paging.loadNextPage()}
                       >
                         Load more Prioritizations

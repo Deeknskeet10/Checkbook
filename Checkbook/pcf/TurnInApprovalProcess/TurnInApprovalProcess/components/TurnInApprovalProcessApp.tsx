@@ -215,6 +215,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
 }) => {
   const styles = useStyles();
   const buttons = useButtonStyles();
+  const tint = buttons.coloredHover;
   const [record, setRecord] = React.useState<TurnInRecord | null>(null);
   const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
   const [loading, setLoading] = React.useState(true);
@@ -446,7 +447,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
               <>
                 <Button
                   appearance="subtle"
-                  className={buttons.approve}
+                  className={mergeClasses(buttons.approve, tint)}
                   icon={<BadgeCheckIcon />}
                   disabled={blocked || !canApproveState}
                   onClick={() => void setFlag(STATE_APPROVED, true)}
@@ -467,7 +468,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
               <>
                 <Button
                   appearance="subtle"
-                  className={buttons.approve}
+                  className={mergeClasses(buttons.approve, tint)}
                   icon={<BadgeCheckIcon />}
                   disabled={blocked || !canApproveBE}
                   onClick={() => void setFlag(BE_APPROVED, true)}
@@ -484,7 +485,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
                   <DialogTrigger disableButtonEnhancement>
                     <Button
                       appearance="subtle"
-                      className={buttons.deny}
+                      className={mergeClasses(buttons.deny, tint)}
                       icon={<CloseIcon />}
                       disabled={busy || isDisabled || !(record.beAlways ? canApproveBE : canApproveState)}
                     >
@@ -513,7 +514,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
                         </div>
                       </DialogContent>
                       <DialogActions>
-                        <Button appearance="secondary" disabled={busy} onClick={() => setDenyOpen(false)}>
+                        <Button appearance="subtle" className={mergeClasses(buttons.neutral, tint)} disabled={busy} onClick={() => setDenyOpen(false)}>
                           Cancel
                         </Button>
                         <Button appearance="primary" className={buttons.confirmDeny} icon={<CloseIcon />} disabled={busy} onClick={() => void doDeny()}>

@@ -27,6 +27,8 @@ namespace Checkbook.Plugins.Base
             // BU checks must use context.InitiatingUserId — the actual user.
             var service = serviceFactory.CreateOrganizationService(context.UserId);
 
+            // Publish the factory for ElevatedService (read-only cross-state lookups).
+            var previousFactory = ElevatedService.Enter(serviceFactory);
             try
             {
                 tracingService.Trace($"{GetType().Name} started. " +
@@ -46,6 +48,10 @@ namespace Checkbook.Plugins.Base
                 tracingService.Trace($"Unhandled exception: {ex}");
                 throw new InvalidPluginExecutionException(
                     $"An error occurred in {GetType().Name}: {ex.Message}", ex);
+            }
+            finally
+            {
+                ElevatedService.Exit(previousFactory);
             }
         }
 

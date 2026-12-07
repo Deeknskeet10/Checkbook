@@ -282,7 +282,8 @@ namespace Checkbook.Plugins.StateSwaps
                     </entity>
                 </fetch>";
 
-            var results = service.RetrieveMultiple(new FetchExpression(fetch)).Entities;
+            // Debit and credit Prioritizations belong to different states: system context, read-only.
+            var results = ElevatedService.OrElse(service).RetrieveMultiple(new FetchExpression(fetch)).Entities;
             var list = new System.Collections.Generic.List<PrioContext>(results.Count);
             foreach (var row in results)
             {

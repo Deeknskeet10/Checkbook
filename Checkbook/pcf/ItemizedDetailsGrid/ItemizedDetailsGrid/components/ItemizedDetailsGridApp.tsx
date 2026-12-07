@@ -22,6 +22,7 @@ import {
   DialogContent,
   DialogActions,
   Checkbox,
+  mergeClasses,
   Dropdown,
   Combobox,
   Option,
@@ -35,6 +36,8 @@ import {
   SearchIcon,
   SortIcon,
   useChoiceStyles,
+  useButtonStyles,
+  borderedClass,
   MoneyInput,
   QuantityInput,
   formatMoney,
@@ -45,6 +48,7 @@ import {
   HyperlinkLabel,
   NoteCell,
   PortalRootContext,
+  buttonSize,
 } from "./designSystem";
 
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
@@ -193,7 +197,8 @@ const useStyles = makeStyles({
     overflowY: "auto",
     "& th": {
       height: "40px",
-      ...shorthands.padding("0", "8px"),
+      ...shorthands.padding("0", "12px"),
+      verticalAlign: "middle",
       position: "sticky",
       top: 0,
       zIndex: 2,
@@ -365,8 +370,7 @@ const useStyles = makeStyles({
       "linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.7))",
     ":hover": {
       color: CB.linkHover,
-      backgroundImage:
-        "linear-gradient(to bottom, transparent, rgba(255, 255, 255, 1))",
+      backgroundImage: "none",
     },
   },
   // Numeric column sizing. Right-aligned body and header (headerJustifyEnd).
@@ -399,9 +403,8 @@ const useStyles = makeStyles({
   // Action buttons (§5): subtle, borderless, icon + 14px label. Disabled =
   // desaturated, never recolored — filter also greys the SVG's own fill.
   toolbarButtonText: {
-    fontSize: "14px",
     color: tokens.colorNeutralForeground1,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":disabled": {
       opacity: 0.7,
       filter: "saturate(0)",
@@ -422,6 +425,7 @@ const useStyles = makeStyles({
     "& th": {
       height: "34px",
       ...shorthands.padding("0", "12px"),
+      verticalAlign: "middle",
       backgroundColor: CB.tableHead,
       color: tokens.colorNeutralForeground2,
       fontSize: "11px",
@@ -512,9 +516,10 @@ const useStyles = makeStyles({
   // Stays red at all times — disabled is conveyed with opacity + saturate(0)
   // instead of swapping the text color, which also desaturates DeleteIcon.
   deleteSelectedButtonText: {
-    fontSize: "14px",
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     color: CB.danger,
+    ":hover": { color: CB.danger },
+    ":hover:active": { color: CB.danger },
     ":disabled": {
       opacity: 0.7,
       filter: "saturate(0)",
@@ -648,6 +653,8 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
   const { dataset, webAPI, navigation, isDisabled } = props;
   const styles = useStyles();
   const choice = useChoiceStyles();
+  const buttons = useButtonStyles();
+  const bordered = borderedClass(buttons);
   // Where NoteCell modals mount: inside the FluentProvider, so they inherit its theme.
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
   const prioritizationId = props.prioritizationId
@@ -1784,7 +1791,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
         className={cellClassName}
         aria-sort={active ? (sortDirection === "asc" ? "ascending" : "descending") : "none"}
         button={{
-          className: styles.sortableHeaderButton,
+          className: mergeClasses(styles.sortableHeaderButton, buttons.coloredHover),
           onClick: () => toggleSort(field),
         }}
       >
@@ -1853,7 +1860,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
               <Button
                 size="small"
                 appearance="subtle"
-                className={styles.deleteSelectedButtonText}
+                className={mergeClasses(styles.deleteSelectedButtonText, bordered)}
                 icon={<DeleteIcon />}
                 disabled={dataset.loading || selectedRows.size === 0}
                 onClick={() => setBulkRemoveOpen(true)}
@@ -1865,7 +1872,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
               <Button
                 size="small"
                 appearance="subtle"
-                className={styles.toolbarButtonText}
+                className={mergeClasses(buttons.add, bordered)}
                 icon={<AddIcon />}
                 disabled={dataset.loading}
                 onClick={openAddDialog}
@@ -1876,7 +1883,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
             <Button
               size="small"
               appearance="subtle"
-              className={styles.toolbarButtonText}
+              className={mergeClasses(styles.toolbarButtonText, bordered)}
               icon={<RefreshIcon />}
               disabled={dataset.loading}
               onClick={() => {
@@ -2046,7 +2053,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
                             <Button
                               size="small"
                               appearance="subtle"
-                              className={styles.actionButton}
+                              className={mergeClasses(styles.actionButton, buttons.redTone, buttons.coloredHover)}
                               icon={<DeleteIcon size={16} />}
                               aria-label="Delete Itemized Detail"
                               onClick={() => setPendingRemove(row)}
@@ -2063,7 +2070,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
                       <Button
                         size="small"
                         appearance="subtle"
-                        className={styles.loadMoreButton}
+                        className={mergeClasses(styles.loadMoreButton, buttons.coloredHover)}
                         onClick={() => dataset.paging.loadNextPage()}
                       >
                         Load more
@@ -2186,6 +2193,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
                   <DialogActions>
                     <Button
                       appearance="secondary"
+                      className={bordered}
                       disabled={addBusy}
                       onClick={() => setAddOpen(false)}
                     >
@@ -2321,6 +2329,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
                   <DialogActions>
                     <Button
                       appearance="secondary"
+                      className={bordered}
                       disabled={addBusy}
                       onClick={() => {
                         setCandidateError(null);
@@ -2331,6 +2340,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
                     </Button>
                     <Button
                       appearance="secondary"
+                      className={bordered}
                       disabled={addBusy}
                       onClick={() => setAddOpen(false)}
                     >
@@ -2373,6 +2383,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
               <DialogActions>
                 <Button
                   appearance="secondary"
+                  className={bordered}
                   disabled={removeBusy}
                   onClick={() => setPendingRemove(null)}
                 >
@@ -2413,6 +2424,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
               <DialogActions>
                 <Button
                   appearance="secondary"
+                  className={bordered}
                   disabled={bulkRemoveBusy}
                   onClick={() => setBulkRemoveOpen(false)}
                 >

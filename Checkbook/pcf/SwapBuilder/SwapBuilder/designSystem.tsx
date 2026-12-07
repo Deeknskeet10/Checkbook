@@ -3,7 +3,9 @@
  * Source of truth: Checkbook/Design Documentation.md (+ Design/checkbook-design-system.html).
  * Keep this file identical across PCF controls until a shared package exists.
  * (TurnInBuilder / SwapBuilder copy: SaveIcon also takes an optional `color`; the default is unchanged.
- *  SwapBuilder adds Fund / SAG / PG chip hues, taken from the approved hues in order.)
+ *  SwapBuilder adds Fund / SAG / PG chip hues, taken from the approved hues in order,
+ *  CB.addText, and the §5 button classes: bordered, coloredHover, solid, minorAction; redTone also reddens stroke icons.
+ *  Also CollapsiblePanel, moneyShort, MoneyCard (§3 abbreviated money) and ErrorBar, which no other control has yet.)
  */
 import * as React from "react";
 import {
@@ -48,11 +50,16 @@ export const CB = {
   focusRing: "rgba(32, 134, 255, .18)",
   error: "#d13438",
   errorRing: "rgba(209, 52, 56, .15)",
+  /** Error bar (ErrorBar): pale red fill; text 5.9:1 on it. */
+  errorBarBg: "#fdf3f4",
+  errorBarText: "#b91c1c",
 
   controlLine: "#d9d9d9",
   controlHoverBg: "#f1f6ff",
 
   add: "#16ca92",
+  /** Add green dark enough for a label and border (5.3:1 on white). */
+  addText: "#0f7a58",
   danger: "#9f151e",
   iconNeutral: "#727272",
   iconSubtle: "#989898",
@@ -310,22 +317,52 @@ export const useChoiceStyles = makeStyles({
 
 const disabledButton = { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" } as const;
 
+/**
+ * Normal button size (§5): 14px label, 8px 10px padding, 16px icon, 8px between icon and label.
+ * The gap is column-gap, so an icon-only button stays centred. Every sized variant spreads it;
+ * merge buttons.larger after a variant for the previous, larger size.
+ */
+export const buttonSize = {
+  fontSize: "14px",
+  ...shorthands.padding("8px", "10px"),
+  columnGap: "8px",
+  "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+  "& .fui-Button__icon svg": { width: "16px", height: "16px" },
+};
+
 export const useButtonStyles = makeStyles({
   /** Action (default): subtle, icon + 14px label. */
   action: {
-    fontSize: "14px",
     color: tokens.colorNeutralForeground1,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
     ":disabled": disabledButton,
     "&[aria-disabled='true']": disabledButton,
   },
   /** Destructive: action spec, red label. */
   destructive: {
-    fontSize: "14px",
     color: CB.danger,
-    ...shorthands.padding("10px", "14px"),
+    ...buttonSize,
+    ":hover": { color: CB.danger },
+    ":hover:active": { color: CB.danger },
     ":disabled": disabledButton,
     "&[aria-disabled='true']": disabledButton,
+  },
+  /** Add / Split: add-green label and icon. */
+  add: {
+    color: CB.addText,
+    ...buttonSize,
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "currentColor" },
+    ":hover": { color: CB.addText },
+    ":hover:active": { color: CB.addText },
+    ":disabled": disabledButton,
+    "&[aria-disabled='true']": disabledButton,
+  },
+  /** Red text colour only, so an icon-only delete button tints red. */
+  redTone: {
+    color: CB.danger,
+    "& .fui-Button__icon [stroke]": { stroke: "currentColor" },
+    ":hover": { color: CB.danger },
+    ":hover:active": { color: CB.danger },
   },
   /** Icon-only: 30px square, 16px icon. Always pair with aria-label + Tooltip. */
   icon: {
@@ -335,6 +372,72 @@ export const useButtonStyles = makeStyles({
     ...shorthands.padding("0"),
     ":disabled": disabledButton,
     "&[aria-disabled='true']": disabledButton,
+  },
+  /**
+   * Bordered: border, label and icon share the button's text colour in every state.
+   * Compose through borderedClass() so the tinted hover comes with it.
+   */
+  bordered: {
+    ...shorthands.border("1px", "solid", "currentColor"),
+    "& .fui-Button__icon": { color: "inherit" },
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "currentColor" },
+    "& .fui-Button__icon [stroke]": { stroke: "currentColor" },
+    ":hover": { ...shorthands.borderColor("currentColor"), "& .fui-Button__icon": { color: "inherit" } },
+    ":hover:active": { ...shorthands.borderColor("currentColor"), "& .fui-Button__icon": { color: "inherit" } },
+  },
+  /** Colored hover: the background takes a tint of the button's text colour. */
+  coloredHover: {
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)", "& .fui-Button__icon": { color: "inherit" } },
+    ":hover:active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)", "& .fui-Button__icon": { color: "inherit" } },
+    ":disabled:hover": { backgroundColor: "transparent" },
+    "&[aria-disabled='true']:hover": { backgroundColor: "transparent" },
+    "&[aria-disabled='true']:hover:active": { backgroundColor: "transparent" },
+  },
+  /**
+   * Solid: no border, filled, white label and icon; darker on hover, much darker when pressed.
+   * Brand blue unless solidDanger is merged after it.
+   */
+  solid: {
+    ...buttonSize,
+    ...shorthands.borderStyle("none"),
+    backgroundColor: `var(--cb-btn-tone, ${CB.brand})`,
+    color: "#fff",
+    "& .fui-Button__icon": { color: "#fff" },
+    "& .fui-Button__icon [fill]:not([fill='none'])": { fill: "#fff" },
+    "& .fui-Button__icon [stroke]": { stroke: "#fff" },
+    ":hover": {
+      backgroundColor: `color-mix(in srgb, var(--cb-btn-tone, ${CB.brand}) 85%, #000)`,
+      color: "#fff",
+      "& .fui-Button__icon": { color: "#fff" },
+    },
+    ":hover:active": {
+      backgroundColor: `color-mix(in srgb, var(--cb-btn-tone, ${CB.brand}) 62%, #000)`,
+      color: "#fff",
+      "& .fui-Button__icon": { color: "#fff" },
+    },
+    ":disabled": { ...disabledButton, color: "#fff" },
+    ":disabled:hover": { backgroundColor: `var(--cb-btn-tone, ${CB.brand})` },
+  },
+  solidDanger: { "--cb-btn-tone": CB.danger },
+  /**
+   * Minor action: adds or removes an item within the main component (Split, Remove).
+   * Size only: merge it last, over a variant and its bordered / coloredHover classes.
+   */
+  minorAction: {
+    fontSize: "12px",
+    ...shorthands.padding("6px", "10px"),
+    "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+    "& .fui-Button__icon svg": { width: "16px", height: "16px" },
+  },
+  /**
+   * Larger: the previous normal size (10px 14px padding, 20px icon, 6px gap).
+   * Size only: merge it after a variant and its bordered / coloredHover classes.
+   */
+  larger: {
+    ...shorthands.padding("10px", "14px"),
+    columnGap: "6px",
+    "& .fui-Button__icon": { width: "20px", height: "20px", fontSize: "20px" },
+    "& .fui-Button__icon svg": { width: "20px", height: "20px" },
   },
   /** Load more: full width, 40px, link blue. */
   loadMore: {
@@ -346,8 +449,16 @@ export const useButtonStyles = makeStyles({
     borderRadius: 0,
     color: CB.link,
     ":hover": { color: CB.linkHover },
+    ":hover:active": { color: CB.linkHover },
   },
 });
+
+/**
+ * §5 standard: a button outside a table row is bordered with a colored hover. Inside a table,
+ * use buttons.coloredHover alone. Pass false only when a design says otherwise.
+ */
+export const borderedClass = (b: { bordered: string; coloredHover: string }, coloredHover = true): string =>
+  mergeClasses(b.bordered, coloredHover && b.coloredHover);
 
 // ─── Numeric inputs: Money ($) / Quantity (#) (§6.2) ────────────────────────
 
@@ -554,6 +665,10 @@ export const CHIP_HUES: Record<string, string> = {
   fund: "#7c3aed",
   sag: "#d97706",
   pg: "#0d9488",
+  // SwapBuilder: "Allocated to" chip on a sent leg the receiver has placed.
+  allocated: "#16a34a",
+  // SwapBuilder: FUNDED chip (abbreviated amount) first on a Requirement Funding line.
+  funded: "#16a34a",
 };
 
 export type StatusKind = "success" | "warning" | "danger" | "info" | "neutral";
@@ -596,7 +711,8 @@ const useTagStyles = makeStyles({
     fontWeight: 600,
     color: CB.chipMoreText,
     cursor: "pointer",
-    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)" },
+    ":hover:active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)" },
   },
   popover: { display: "flex", flexWrap: "wrap", gap: "6px", maxWidth: "300px", padding: "10px" },
   badge: {
@@ -674,10 +790,71 @@ export const StatusLabel: React.FC<{ kind: StatusKind; children: React.ReactNode
   const s = useTagStyles();
   const { bg, fg, Icon } = STATUS[kind];
   return (
-    <span className={s.status} style={{ backgroundColor: bg, color: fg }}>
+    <span className={s.status} style={{ backgroundColor: bg, color: fg, border: `1px solid color-mix(in srgb, ${fg} 28%, ${bg})` }}>
       <Icon />
       {children}
     </span>
+  );
+};
+
+const useErrorBarStyles = makeStyles({
+  bar: {
+    boxSizing: "border-box",
+    width: "100%",
+    ...shorthands.padding("10px", "14px"),
+    backgroundColor: CB.errorBarBg,
+    ...shorthands.borderLeft("3px", "solid", CB.error),
+    ...shorthands.borderRadius("6px"),
+    color: CB.errorBarText,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: "14px",
+    lineHeight: "20px",
+  },
+});
+
+/** Error bar (§8 Feedback): pale red fill, 3px red left rule, red text, no icon. Announced as an alert. */
+export const ErrorBar: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const s = useErrorBarStyles();
+  return (
+    <div role="alert" className={s.bar}>
+      {children}
+    </div>
+  );
+};
+
+const useSeparatorStyles = makeStyles({
+  separator: {
+    flexShrink: 0,
+    alignSelf: "stretch",
+    width: "100%",
+    height: "1px",
+    backgroundColor: tokens.colorNeutralStroke2,
+    ...shorthands.margin("8px", "0"),
+  },
+});
+
+/**
+ * Separator (§8): 1px full-width rule between groups in a section. Sections are flex columns
+ * with an 8px gap; the separator adds 8px margin on each side, so 16px each way. Decorative.
+ */
+export const Separator: React.FC = () => {
+  const s = useSeparatorStyles();
+  return <div aria-hidden="true" className={s.separator} />;
+};
+
+const useNoticeBarStyles = makeStyles({
+  info: { backgroundColor: "#f0f7ff", ...shorthands.borderLeft("3px", "solid", CB.brand), color: CB.brandPressed },
+  warning: { backgroundColor: "#fffbeb", ...shorthands.borderLeft("3px", "solid", "#d97706"), color: "#78350f" },
+});
+
+/** Info / warning counterpart of ErrorBar: pale tint, 3px left rule, tinted text, no icon. */
+export const NoticeBar: React.FC<{ kind: "info" | "warning"; children: React.ReactNode }> = ({ kind, children }) => {
+  const e = useErrorBarStyles();
+  const s = useNoticeBarStyles();
+  return (
+    <div role="status" className={mergeClasses(e.bar, s[kind])}>
+      {children}
+    </div>
   );
 };
 
@@ -901,6 +1078,7 @@ export const NoteCell: React.FC<{
     close();
   };
 
+  const bordered = borderedClass(useButtonStyles());
   const actionLabel = editable ? "Edit" : "More";
   return (
     <>
@@ -956,7 +1134,7 @@ export const NoteCell: React.FC<{
               {confirming ? (
                 <>
                   <span className={s.confirmText}>Close without saving your changes?</span>
-                  <Button appearance="secondary" onClick={() => setConfirming(false)}>
+                  <Button appearance="secondary" className={bordered} onClick={() => setConfirming(false)}>
                     Keep editing
                   </Button>
                   <Button appearance="primary" onClick={close}>
@@ -970,7 +1148,7 @@ export const NoteCell: React.FC<{
                       Save
                     </Button>
                   )}
-                  <Button appearance="secondary" onClick={requestClose}>
+                  <Button appearance="secondary" className={bordered} onClick={requestClose}>
                     Close
                   </Button>
                 </>
@@ -1006,6 +1184,199 @@ export const ItemName: React.FC<{ name: React.ReactNode; result?: ActionResult }
           </span>
         </Tooltip>
       )}
+    </div>
+  );
+};
+
+// ─── Abbreviated money + money card (§3, trialled in SwapBuilder) ──────────
+
+const USD_FULL = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const MONEY_UNITS: [number, string][] = [
+  [1e12, "T"],
+  [1e9, "B"],
+  [1e6, "M"],
+  [1e3, "K"],
+];
+
+/** $3,503,652 → "$3.50M". Two decimals; under $1,000 is the full amount. A reading aid: show the full amount too. */
+export function moneyShort(n: number): string {
+  const a = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  for (const [unit, suffix] of MONEY_UNITS) {
+    // 999,995 rounds up to "$1.00M", not "$1000.00K".
+    if (a >= unit * 0.999995) return `${sign}$${(a / unit).toFixed(2)}${suffix}`;
+  }
+  return USD_FULL.format(n);
+}
+
+const useMoneyCardStyles = makeStyles({
+  card: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-end",
+    rowGap: "2px",
+    flexShrink: 0,
+    minWidth: "112px",
+    boxSizing: "border-box",
+    ...shorthands.padding("8px", "12px"),
+    ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
+    ...shorthands.borderRadius("8px"),
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
+  },
+  title: { fontSize: tokens.fontSizeBase200, fontWeight: 600, opacity: 0.8 },
+  big: { fontSize: "28px", lineHeight: "32px", fontWeight: 600, fontFamily: "sans-serif", whiteSpace: "nowrap" },
+  small: { fontSize: "16px", fontWeight: 400, whiteSpace: "nowrap", color: tokens.colorNeutralForeground2 },
+
+  // Compacted: no frame, small type — for a panel header or a section heading row.
+  compactCard: {
+    minWidth: 0,
+    rowGap: "4px",
+    ...shorthands.padding("0"),
+    ...shorthands.border("0", "none"),
+    backgroundColor: "transparent",
+  },
+  compactTitle: { fontSize: "11px", lineHeight: 1.1 },
+  compactBig: { fontSize: "18px", lineHeight: 1 },
+  compactSmall: { fontSize: "12px", lineHeight: 1 },
+});
+
+/**
+ * Card: title, abbreviated amount, full amount in parentheses underneath.
+ * `compacted`: no frame, 11px title / 18px amount / 12px full amount.
+ */
+export const MoneyCard: React.FC<{ title: string; amount: number; compacted?: boolean }> = ({
+  title,
+  amount,
+  compacted,
+}) => {
+  const s = useMoneyCardStyles();
+  return (
+    <div className={mergeClasses(s.card, compacted && s.compactCard)}>
+      <span className={mergeClasses(s.title, compacted && s.compactTitle)}>{title}</span>
+      <span className={mergeClasses(s.big, compacted && s.compactBig)}>{moneyShort(amount)}</span>
+      <span className={mergeClasses(s.small, compacted && s.compactSmall)}>({USD_FULL.format(amount)})</span>
+    </div>
+  );
+};
+
+// ─── Collapsible panel (§8) ─────────────────────────────────────────────────
+
+const useCollapsibleStyles = makeStyles({
+  root: {
+    boxSizing: "border-box",
+    width: "100%",
+    minWidth: 0,
+    ...shorthands.border("1px", "solid", tokens.colorNeutralStroke2),
+    ...shorthands.borderRadius("8px"),
+    backgroundColor: tokens.colorNeutralBackground1,
+  },
+  /** Grey bar: title left, optional aside (status labels, a card), chevron button right. */
+  header: {
+    display: "flex",
+    alignItems: "center",
+    columnGap: "10px",
+    rowGap: "6px",
+    flexWrap: "wrap",
+    boxSizing: "border-box",
+    minHeight: "52px",
+    ...shorthands.padding("8px", "8px", "8px", "16px"),
+    ...shorthands.borderRadius("7px"),
+    backgroundColor: tokens.colorNeutralBackground2,
+    color: tokens.colorNeutralForeground1,
+    fontSize: "14px",
+    fontWeight: tokens.fontWeightSemibold,
+    fontVariantNumeric: "tabular-nums",
+    cursor: "pointer",
+  },
+  title: { flexGrow: 1, flexBasis: "200px", minWidth: 0, wordBreak: "break-word" },
+  aside: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "6px",
+    rowGap: "6px",
+    marginLeft: "auto",
+  },
+  toggle: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    width: "32px",
+    height: "32px",
+    ...shorthands.padding("0"),
+    ...shorthands.border("0", "none"),
+    ...shorthands.borderRadius("6px"),
+    backgroundColor: "transparent",
+    color: CB.iconNeutral,
+    cursor: "pointer",
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)" },
+    ":active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)" },
+    ":focus-visible": { outline: `2px solid ${CB.brand}`, outlineOffset: "1px" },
+  },
+  body: {
+    display: "flex",
+    flexDirection: "column",
+    rowGap: "8px",
+    minWidth: 0,
+    ...shorthands.padding("12px", "16px", "16px"),
+  },
+  // Closed: hidden, not unmounted, so typed amounts and pickers keep their state.
+  bodyClosed: { display: "none" },
+});
+
+let nextPanelId = 0;
+
+/**
+ * Collapsible panel: 1px rounded border (default `var(--colorNeutralStroke2)`), a grey
+ * header with the title, an optional `aside` (status labels, a money card) and a chevron
+ * button (down when open). A click anywhere on the header toggles, except on a control
+ * inside it. The body stays mounted while closed. `borderColor` overrides the stroke.
+ */
+export const CollapsiblePanel: React.FC<{
+  title: React.ReactNode;
+  /** Accessible name for the chevron button when `title` is not plain text. */
+  label?: string;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+  borderColor?: string;
+}> = ({ title, label, aside, children, defaultOpen = true, borderColor }) => {
+  const s = useCollapsibleStyles();
+  const [open, setOpen] = React.useState(defaultOpen);
+  const [bodyId] = React.useState(() => `cb-panel-${nextPanelId++}`);
+  const name = label ?? (typeof title === "string" ? title : "section");
+  const onHeader = (e: React.MouseEvent<HTMLDivElement>): void => {
+    if ((e.target as HTMLElement).closest("button, a, input, [role='button'], [role='combobox']")) return;
+    setOpen((o) => !o);
+  };
+  return (
+    <div className={s.root} style={borderColor ? { borderColor } : undefined}>
+      <div className={s.header} onClick={onHeader}>
+        <div className={s.title}>{title}</div>
+        {aside && <div className={s.aside}>{aside}</div>}
+        <button
+          type="button"
+          className={s.toggle}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <ChevronIcon open={open} size={20} />
+        </button>
+      </div>
+      <div id={bodyId} className={mergeClasses(s.body, !open && s.bodyClosed)}>
+        {children}
+      </div>
     </div>
   );
 };
