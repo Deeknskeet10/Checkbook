@@ -21,7 +21,7 @@ import {
   FlowStatus,
   useStyles,
 } from "./shared";
-import { CollapsiblePanel, ErrorBar, NoticeBar, checkbookTheme, StatusLabel } from "./designSystem";
+import { ChevronIcon, CollapsiblePanel, ErrorBar, NoticeBar, checkbookTheme, StatusLabel } from "./designSystem";
 import { FlowLabel, NameCell, detailChips, legChips, lineChips } from "./details";
 import { SendSide } from "./SendSide";
 import { ReceiveSide } from "./ReceiveSide";
@@ -57,7 +57,8 @@ interface Loaded {
  * FY27 State Swap entry (docs/StateSwap-FY27-Redesign.md §7). Each state has its own panel:
  * what it sends (+ detail reductions) and where legs sent to it land (+ detail increases).
  * A user sees only the panel of the state whose business unit they belong to (the same test
- * SwapValidator uses for approvals); an administrator sees both, 50 / 50. Users outside both
+ * SwapValidator uses for approvals); an administrator sees both, 50 / 50, and can fold either
+ * one (never both) to a narrow rail showing the state abbreviation. Users outside both
  * states see both read-only. Once either state approves, SwapLineLock freezes everything
  * and every panel shows its read-only summary.
  */
@@ -68,6 +69,9 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
   const [data, setData] = React.useState<Loaded | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
+  // Admin (two-panel) view only: the side folded to its abbreviation rail. One at most —
+  // collapsing the open side while the other is collapsed swaps them.
+  const [collapsed, setCollapsed] = React.useState<Side | null>(null);
 
   React.useEffect(() => {
     const onSaved = (): void => setReloadKey((k) => k + 1);
@@ -115,8 +119,13 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
             : null;
         const stateA = stateRef("book_statea");
         const stateB = stateRef("book_stateb");
-        const buOf = async (s: StateRef | null): Promise<string> =>
-          s ? cleanId((await webAPI.retrieveRecord(STATE, s.id, "?$select=_owningbusinessunit_value"))._owningbusinessunit_value) : "";
+        // One read per state: its owning BU (party test) and abbreviation (collapsed panel).
+        const buOf = async (s: StateRef | null): Promise<string> => {
+          if (!s) return "";
+          const st = await webAPI.retrieveRecord(STATE, s.id, "?$select=_owningbusinessunit_value,book_abbreviation");
+          s.abbr = ((st.book_abbreviation as string | null) ?? "").trim() || undefined;
+          return cleanId(st._owningbusinessunit_value);
+        };
         const [stateABu, stateBBu] = await Promise.all([buOf(stateA), buOf(stateB)]);
         if (cancelled) return;
         setData({
@@ -193,9 +202,28 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
         )}
       {sides.length === 0 &&
         banner("info", `Only ${stateA.name} and ${stateB.name} users can view this swap.`)}
-      <div className={mergeClasses(styles.panels, sides.length === 2 && styles.panelsTwo)}>
+      <div
+        className={mergeClasses(
+          styles.panels,
+          sides.length === 2 && styles.panelsTwo,
+          sides.length === 2 && collapsed === "A" && styles.panelsCollapsedA,
+          sides.length === 2 && collapsed === "B" && styles.panelsCollapsedB
+        )}
+      >
         {sides.map((side) => {
           const mine = side === "A" ? stateA : stateB;
+          const canCollapse = sides.length === 2;
+          const isCollapsed = canCollapse && collapsed === side;
+          const abbr = mine.abbr ?? mine.name.slice(0, 2).toUpperCase();
+          // State A sits on the left, so it folds leftward; State B folds rightward.
+          const arrow = (pointLeft: boolean): React.ReactElement =>
+            pointLeft ? (
+              <span className={styles.flip}>
+                <ChevronIcon open={false} size={20} />
+              </span>
+            ) : (
+              <ChevronIcon open={false} size={20} />
+            );
           const other = side === "A" ? stateB : stateA;
           const sent = data.legs.filter((l) => l.debitStateId === mine.id);
           const incoming = data.legs.filter((l) => l.debitStateId === other.id);
@@ -205,7 +233,25 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           const sendStatus = flowStatus(sent, data.increases.filter((a) => a.stateId === other.id));
           const receiveStatus = flowStatus(incoming, myIncreases);
           return (
-            <section key={side} className={styles.panel} aria-label={`State ${side}: ${mine.name}`}>
+            <section
+              key={side}
+              className={mergeClasses(styles.panel, isCollapsed && styles.panelCollapsed)}
+              aria-label={`State ${side}: ${mine.name}`}
+            >
+              {isCollapsed && (
+                <button
+                  type="button"
+                  className={styles.rail}
+                  aria-expanded={false}
+                  aria-label={`Expand ${mine.name}`}
+                  title={`Expand ${mine.name}`}
+                  onClick={() => setCollapsed(null)}
+                >
+                  {arrow(side === "B")}
+                  <span className={styles.railAbbr}>{abbr}</span>
+                </button>
+              )}
+              <div className={mergeClasses(styles.panelBody, isCollapsed && styles.panelBodyHidden)}>
               <div className={styles.panelHead}>
                 <div className={styles.panelTitle}>
                   <span className={styles.eyebrow}>State {side}</span>
@@ -216,6 +262,18 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                   <StatusLabel kind="success">Approved</StatusLabel>
                 ) : (
                   <StatusLabel kind="neutral">Not Yet Approved</StatusLabel>
+                )}
+                {canCollapse && (
+                  <button
+                    type="button"
+                    className={styles.panelToggle}
+                    aria-expanded={true}
+                    aria-label={`Collapse ${mine.name}`}
+                    title={`Collapse ${mine.name}`}
+                    onClick={() => setCollapsed(side)}
+                  >
+                    {arrow(side === "A")}
+                  </button>
                 )}
               </div>
               {canEdit(side) ? (
@@ -257,6 +315,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                   receiveStatus={receiveStatus}
                 />
               )}
+              </div>
             </section>
           );
         })}

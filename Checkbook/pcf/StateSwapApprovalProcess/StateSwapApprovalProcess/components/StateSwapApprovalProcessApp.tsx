@@ -103,7 +103,12 @@ interface SwapRecord {
   // plugin side). Null when the swap doesn't have that state set yet.
   stateABUId: string | null;
   stateBBUId: string | null;
+  // Lookup display names ("Maryland"), used to label the stepper. Null when unset.
+  stateAName: string | null;
+  stateBName: string | null;
 }
+
+const FORMATTED = "@OData.Community.Display.V1.FormattedValue";
 
 const useStyles = makeStyles({
   // Design Documentation §6 editable field (#f7f7f7 rest; white + #b2c3f4 border on hover).
@@ -265,6 +270,8 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
         isBalanced: !!rec[IS_BALANCED],
         stateABUId: stateABU,
         stateBBUId: stateBBU,
+        stateAName: (rec[STATE_A_VALUE + FORMATTED] as string | undefined) ?? null,
+        stateBName: (rec[STATE_B_VALUE + FORMATTED] as string | undefined) ?? null,
       });
     } catch (e: any) {
       setError(e?.message ?? "Failed to load State Swap record.");
@@ -406,9 +413,12 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
   }
 
   const current = stageOf(record);
+  const nameA = record.stateAName ?? "State A";
+  const nameB = record.stateBName ?? "State B";
   const stages: { key: Stage; label: string }[] = [
-    { key: "stateA", label: "State A Approval" },
-    { key: "stateB", label: "State B Approval" },
+    // "Maryland Approval" — falls back to "State A" if the lookup has no name.
+    { key: "stateA", label: `${nameA} Approval` },
+    { key: "stateB", label: `${nameB} Approval` },
     { key: "be", label: "BE Approval" },
     { key: "done", label: "Approved" },
   ];
@@ -494,7 +504,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
                 disabled={busy || isDisabled || !canApproveStateA || notReady}
                 onClick={() => void updateFields({ [STATE_A_APPROVED]: true })}
               >
-                Approve — State A
+                Approve — {nameA}
               </Button>
             )}
             {current === "stateB" && (
@@ -505,7 +515,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
                 disabled={busy || isDisabled || !canApproveStateB || notReady}
                 onClick={() => void updateFields({ [STATE_B_APPROVED]: true })}
               >
-                Approve — State B
+                Approve — {nameB}
               </Button>
             )}
             {current === "be" && (
@@ -582,14 +592,14 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
               <Text className={styles.helper}>
                 {!hasStateRole
                   ? "Only State Approvers, State Administrators, or Checkbook Administrators can approve."
-                  : "Only users in State A's business unit can approve State A."}
+                  : `Only users in ${nameA}'s business unit can approve ${nameA}.`}
               </Text>
             )}
             {current === "stateB" && !canApproveStateB && (
               <Text className={styles.helper}>
                 {!hasStateRole
                   ? "Only State Approvers, State Administrators, or Checkbook Administrators can approve."
-                  : "Only users in State B's business unit can approve State B."}
+                  : `Only users in ${nameB}'s business unit can approve ${nameB}.`}
               </Text>
             )}
             {current === "be" && !canApproveBE && (

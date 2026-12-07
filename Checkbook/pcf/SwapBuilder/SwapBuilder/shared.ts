@@ -68,6 +68,8 @@ const fv = (e: Record<string, unknown> | null | undefined, attr: string): string
 export interface StateRef {
   id: string;
   name: string;
+  /** book_state.book_abbreviation (e.g. "MD"); shown on a collapsed admin panel. */
+  abbr?: string;
 }
 
 // ---- legs (book_swapitem) ---------------------------------------------------
@@ -342,6 +344,50 @@ export const useStyles = makeStyles({
   // ---- State panels: one per state the user can see; two share the width 50 / 50.
   panels: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", columnGap: "24px", rowGap: "24px" },
   panelsTwo: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
+  /** Admin view with one state folded to a 120px rail (abbreviation only); the other fills. */
+  panelsCollapsedA: { gridTemplateColumns: "120px minmax(0, 1fr)" },
+  panelsCollapsedB: { gridTemplateColumns: "minmax(0, 1fr) 120px" },
+  /** Head + editors of a panel; hidden (not unmounted) while collapsed so unsaved edits survive. */
+  panelBody: { display: "flex", flexDirection: "column", rowGap: "16px", minWidth: 0 },
+  panelBodyHidden: { display: "none" },
+  panelCollapsed: { ...shorthands.padding("0") },
+  /** Collapse chevron in the panel head — same look as CollapsiblePanel's toggle. */
+  panelToggle: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    width: "32px",
+    height: "32px",
+    ...shorthands.padding("0"),
+    ...shorthands.border("0", "none"),
+    ...shorthands.borderRadius("6px"),
+    backgroundColor: "transparent",
+    color: CB.iconNeutral,
+    cursor: "pointer",
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, transparent)" },
+    ":active": { backgroundColor: "color-mix(in srgb, currentColor 18%, transparent)" },
+  },
+  /** The whole collapsed panel is one button that expands it again. */
+  rail: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    rowGap: "8px",
+    flexGrow: 1,
+    width: "100%",
+    ...shorthands.padding("16px", "8px"),
+    ...shorthands.border("0", "none"),
+    ...shorthands.borderRadius("8px"),
+    backgroundColor: "transparent",
+    color: tokens.colorNeutralForeground1,
+    cursor: "pointer",
+    ":hover": { backgroundColor: tokens.colorNeutralBackground1Hover },
+    ":active": { backgroundColor: tokens.colorNeutralBackground1Pressed },
+  },
+  railAbbr: { fontSize: "20px", fontWeight: tokens.fontWeightSemibold, lineHeight: "26px", letterSpacing: "0.05em" },
+  /** ChevronIcon points right; flip it to point left. */
+  flip: { display: "inline-flex", transform: "rotate(180deg)" },
   panel: {
     display: "flex",
     flexDirection: "column",
