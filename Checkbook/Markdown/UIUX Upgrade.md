@@ -4,8 +4,8 @@ Tracks the rollout of the Checkbook design standard
 ([Design Documentation.md](Design%20Documentation.md)) across the PCF controls in
 [`pcf/`](pcf/).
 
-**Progress: 3 of 29 PCFs upgraded · 2 in progress · 24 not started**
-*(last updated 2026-12-05)*
+**Progress: 7 of 29 PCFs upgraded · 0 in progress · 22 not started**
+*(last updated 2026-12-07)*
 
 ---
 
@@ -48,20 +48,28 @@ and UX-test them together.
 | 🔄 In progress | The one control being upgraded now |
 | ⬜ Not started | Pre-standard styling |
 
-### Upgraded (3)
+### Upgraded (7)
 
 | PCF | Notes |
 |---|---|
 | ✅ ItemizedDetailsGrid | Baseline for the standard (§13). Shared `designSystem.tsx` + `checkbookTheme`. |
 | ✅ PrioritizationFundingGrid | Shared `designSystem.tsx` + `checkbookTheme`, §6.2 money boxes. |
 | ✅ TurnInBuilder | Shared `designSystem.tsx` (TurnIn copy adds `SaveIcon` color + TDC/MDEP chip hues) + `checkbookTheme`. |
+| ✅ RealignmentBuilder | Marked upgraded on request 2026-12-07. Work log below. |
+| ✅ RealignmentApprovalProcess | Marked upgraded on request 2026-12-07, with RealignmentBuilder. New §8 Approval process stepper (v0.1.8), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.9), red Confirm denial (v0.1.10), Deny dialog behaviour per §9 "Dialog styling" (v0.1.11). Waiting panel matches §8; Deny-reason box has the §6 editable style. Approved / Denied outcome overlay and red denial banner (v0.1.12). Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.1.14). Outcome overlay covers the panel padding (v0.1.16). |
+| ✅ SwapBuilder | Marked upgraded on request 2026-12-07. Work log below. |
+| ✅ StateSwapApprovalProcess | Marked upgraded on request 2026-12-07, with SwapBuilder (same form). §8 Approval process stepper, Approved / Denied outcome overlay, Approve / Deny buttons, Deny dialog, banners and `checkbookTheme` (v0.2.4). Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.2.6). Outcome overlay covers the panel padding (v0.2.8). §5 bordered + colored-hover on Approve, Deny, Cancel, Close, Denial Reason and Return to editing (v0.2.10). |
 
-### In progress (2)
+### In progress (0)
 
-> SwapBuilder was started on request while RealignmentBuilder is still 🔄, an exception to
-> the one-at-a-time rule. Ship and UX-test them as separate rounds.
+None. Pick the next control from *Not started*.
 
-**🔄 RealignmentBuilder**
+### Work log: RealignmentBuilder and SwapBuilder
+
+> Both were marked ✅ on request on 2026-12-07. The unchecked §12 items below
+> were open at that point and are kept for reference.
+
+**RealignmentBuilder**
 
 Done:
 - [x] §8 "Waiting for data" grey panel: "Save the Realignment first to build its items."
@@ -78,7 +86,7 @@ Still to do against §12:
 - [ ] "Balanced" / "left to reduce" indicators per §8 tag tiers.
 - [ ] Final §12 pass, ship, UX test.
 
-**🔄 SwapBuilder** (0.2.0)
+**SwapBuilder** (0.2.0)
 
 Done:
 - [x] Shared `designSystem.tsx` copied in (TurnInBuilder copy + Fund / SAG / PG chip hues from the approved list) and `checkbookTheme`.
@@ -92,7 +100,7 @@ Done:
 Still to do against §12:
 - [ ] Final §12 pass, ship, UX test (both panels editable at once for admins: check a save in one panel doesn't surprise them by reloading the other).
 
-### Not started (24)
+### Not started (22)
 
 | PCF | Notes |
 |---|---|
@@ -105,7 +113,6 @@ Still to do against §12:
 | ⬜ PendingRealignmentsQueue | |
 | ⬜ PrioritizationSpendPlanGrid | One input already has the editable fill; nothing else. |
 | ⬜ PrioritizationsForRequirement | |
-| ⬜ RealignmentApprovalProcess | New §8 Approval process stepper (v0.1.8), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.9), red Confirm denial (v0.1.10), Deny dialog behaviour per §9 "Dialog styling" (v0.1.11), alongside RealignmentBuilder under the related-control exception; the rest of the control is not upgraded. Waiting panel already matches §8. Deny-reason box got the §6 editable style alongside RealignmentBuilder work (related control on the same form, under the exception). Approved / Denied outcome overlay and red denial banner (v0.1.12), requested 2026-12-04. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.1.14). Outcome overlay covers the panel padding (v0.1.16). |
 | ⬜ RealignmentsFlow | |
 | ⬜ RequirementDetailFundingGrid | One input already has the editable fill; nothing else. |
 | ⬜ RequirementDetailsRank | |
@@ -114,8 +121,6 @@ Still to do against §12:
 | ⬜ SpendPlanCalendar | |
 | ⬜ SpendPlanGrid | |
 | ⬜ StateSpendPlanGrid | One input already has the editable fill; nothing else. |
-| ⬜ StateSwapApprovalProcess | §8 Approval process stepper, Approved / Denied outcome overlay, Approve / Deny buttons, Deny dialog, banners and `checkbookTheme` (v0.2.4), requested 2026-12-04 outside the one-at-a-time rollout. Not yet through the §12 pass. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.2.6). Outcome overlay covers the panel padding (v0.2.8). §5 bordered + colored-hover on Approve, Deny, Cancel, Close, Denial Reason and Return to editing (v0.2.10), with SwapBuilder (same form). |
-| ⬜ SwapBuilder | |
 | ⬜ TicketVotingGrid | |
 | ⬜ TurnInApprovalProcess | New §8 Approval process stepper (v0.1.7), then Approve / Deny buttons, banners and `checkbookTheme` (v0.1.8), then a Deny confirm dialog that saves `book_denialreason` (v0.1.9), red Confirm denial (v0.1.10), requested with RealignmentApprovalProcess; related to TurnInBuilder (same form). The rest of the control is not upgraded. Approved / Denied outcome overlay (v0.1.11), requested 2026-12-04. Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.1.13). Outcome overlay covers the panel padding (v0.1.15). |
 | ⬜ UnfundedRequestsRank | |
