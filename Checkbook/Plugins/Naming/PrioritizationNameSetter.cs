@@ -20,8 +20,14 @@ namespace Checkbook.Plugins.Naming
     ///       book_fundcenter from the Target to build the name)
     ///   - Message=Update, Stage=PreOperation, Mode=Sync
     ///       FilteringAttributes: book_state, book_requirementfunding, book_requirement,
-    ///                            book_statepriority, book_fundcenter, book_newfiscalyear
-    ///       PreImage "PreImage": same attributes
+    ///                            book_statepriority, book_fundcenter, book_newfiscalyear,
+    ///                            book_requirementupdatedon
+    ///       PreImage "PreImage": same attributes minus book_requirementupdatedon
+    ///
+    /// book_requirementupdatedon is the "parent was renamed" touch stamped by
+    /// RequirementUpdatedOnCascade (Requirement rename → FY27+ name; RF rename →
+    /// FY25/26 name). When it is in the Target, lookup names are re-read from
+    /// the database instead of trusting the PreImage's cached EntityReference.Name.
     /// </summary>
     public class PrioritizationNameSetter : PluginBase
     {
@@ -55,21 +61,22 @@ namespace Checkbook.Plugins.Naming
 
             // goal_fiscalyear picklist values ARE the year (e.g. value 2026 → "FY2026").
             var fyText = "FY" + fy.Value.ToString(CultureInfo.InvariantCulture);
-            var stateName = ResolveName(service, state);
-            var fcName = ResolveName(service, fundCenter);
+            var fresh = target.Contains(PrioritizationAttributes.RequirementUpdatedOn);
+            var stateName = ResolveName(service, state, fresh);
+            var fcName = ResolveName(service, fundCenter, fresh);
 
             string name;
             if (fy.Value == FY25 || fy.Value == FY26)
             {
                 // Branch A — FY25/26: FY{FY}-{State}-{FundCenter}-{StatePriority}-{RequirementFunding}
-                var rfName = ResolveName(service, reqFunding);
+                var rfName = ResolveName(service, reqFunding, fresh);
                 var priorityText = statePriority?.ToString(CultureInfo.InvariantCulture);
                 name = Join(fyText, stateName, fcName, priorityText, rfName);
             }
             else
             {
                 // Branch B — FY27+: FY{FY}-{State}-{FundCenter}-{Requirement}
-                var reqName = ResolveName(service, requirement);
+                var reqName = ResolveName(service, requirement, fresh);
                 name = Join(fyText, stateName, fcName, reqName);
             }
 
@@ -77,12 +84,13 @@ namespace Checkbook.Plugins.Naming
             target[PrioritizationAttributes.Name] = name;
         }
 
-        private static string ResolveName(IOrganizationService service, EntityReference reference)
+        private static string ResolveName(IOrganizationService service, EntityReference reference, bool fresh)
         {
             if (reference == null) return null;
-            if (!string.IsNullOrEmpty(reference.Name)) return reference.Name;
+            if (!fresh && !string.IsNullOrEmpty(reference.Name)) return reference.Name;
 
-            // Lookup attributes on a Create Target carry only the id, not Name.
+            // Lookup attributes on a Create Target carry only the id, not Name;
+            // on a rename touch the cached Name may predate the rename.
             var record = service.Retrieve(
                 reference.LogicalName, reference.Id, new ColumnSet("book_name"));
             return record.GetAttributeValue<string>("book_name");

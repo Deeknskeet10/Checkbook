@@ -344,9 +344,9 @@ export const useStyles = makeStyles({
   // ---- State panels: one per state the user can see; two share the width 50 / 50.
   panels: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", columnGap: "24px", rowGap: "24px" },
   panelsTwo: { gridTemplateColumns: "repeat(2, minmax(0, 1fr))" },
-  /** Admin view with one state folded to a 120px rail (abbreviation only); the other fills. */
-  panelsCollapsedA: { gridTemplateColumns: "120px minmax(0, 1fr)" },
-  panelsCollapsedB: { gridTemplateColumns: "minmax(0, 1fr) 120px" },
+  /** Admin view with one state folded to a 60px rail (abbreviation only); the other fills. */
+  panelsCollapsedA: { gridTemplateColumns: "60px minmax(0, 1fr)" },
+  panelsCollapsedB: { gridTemplateColumns: "minmax(0, 1fr) 60px" },
   /** Head + editors of a panel; hidden (not unmounted) while collapsed so unsaved edits survive. */
   panelBody: { display: "flex", flexDirection: "column", rowGap: "16px", minWidth: 0 },
   panelBodyHidden: { display: "none" },

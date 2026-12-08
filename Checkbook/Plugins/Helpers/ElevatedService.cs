@@ -4,7 +4,8 @@ using Microsoft.Xrm.Sdk;
 namespace Checkbook.Plugins.Helpers
 {
     /// <summary>
-    /// SYSTEM-context organization service: cross-state reads, and authorized financial postings.
+    /// SYSTEM-context organization service: cross-state reads, authorized financial postings,
+    /// and derived-field touch stamps (<see cref="ForDerivedFieldSync"/>).
     ///
     /// Steps are registered as "Calling User", so a Virginia user saving a swap cannot read
     /// Maryland's Prioritization Funding (owned by Maryland's business unit) and a plain
@@ -13,7 +14,8 @@ namespace Checkbook.Plugins.Helpers
     ///
     /// <see cref="OrElse"/> is for reads whose results are then validated (e.g. "both lines belong to State A /
     /// State B on the swap"). Writes use <see cref="ForAuthorizedPosting"/>, and only after the plugin
-    /// has authorized the acting user itself.
+    /// has authorized the acting user itself — except name-touch stamps, which use
+    /// <see cref="ForDerivedFieldSync"/>.
     ///
     /// <see cref="Base.PluginBase"/> publishes the factory for the duration of one Execute call.
     /// It is thread-static (plugin instances can be shared across threads) and saved/restored so
@@ -49,6 +51,20 @@ namespace Checkbook.Plugins.Helpers
         /// Same service as <see cref="OrElse"/>; the separate name keeps write sites searchable.
         /// </summary>
         public static IOrganizationService ForAuthorizedPosting(IOrganizationService fallback)
+            => OrElse(fallback);
+
+        /// <summary>
+        /// SYSTEM-context service for WRITES of plugin-owned derived columns only — today the
+        /// <c>book_requirementupdatedon</c> "touch" stamp that re-fires a child row's name builder
+        /// after its parent's <c>book_name</c> changed. The user's own change (the parent rename)
+        /// was already authorized by the platform; the child write carries no user-entered value
+        /// and no money. Needed because State roles have no Write on
+        /// <c>book_prioritizationfunding</c> and NPM writes <c>book_requirementdetailfunding</c> at
+        /// Local depth only, so a calling-user touch would fail (and block the parent save when
+        /// the step is Sync). Never route a business-field write through this.
+        /// Same service as <see cref="OrElse"/>; the separate name keeps write sites searchable.
+        /// </summary>
+        public static IOrganizationService ForDerivedFieldSync(IOrganizationService fallback)
             => OrElse(fallback);
     }
 }

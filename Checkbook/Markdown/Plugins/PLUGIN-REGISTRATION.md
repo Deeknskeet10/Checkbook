@@ -995,7 +995,91 @@ bulk-rename runbook live in [`Naming/README.md`](Naming/README.md).
 | # | Message | Primary entity        | Stage         | Mode | Filtering attributes | Notes |
 |---|---------|-----------------------|---------------|------|----------------------|-------|
 | 1 | Create  | `book_prioritization` | Pre-Operation | Sync | *(none)*             | Rank **30** — MUST run after `PrioritizationFundCenterBackfill` (rank 10); it reads `book_fundcenter` from the Target to build the name. See the ordering box under PrioritizationFundCenterBackfill. |
-| 2 | Update  | `book_prioritization` | Pre-Operation | Sync | `book_state, book_requirementfunding, book_requirement, book_statepriority, book_fundcenter, book_newfiscalyear` | Re-stamps on any name-segment change. **Requires PreImage** (same attributes). |
+| 2 | Update  | `book_prioritization` | Pre-Operation | Sync | `book_state, book_requirementfunding, book_requirement, book_statepriority, book_fundcenter, book_newfiscalyear, book_requirementupdatedon` | Re-stamps on any name-segment change, or when `RequirementUpdatedOnCascade` touches `book_requirementupdatedon` after a parent Requirement / RF rename (names are then re-read from the database). **Requires PreImage** (same attributes; `book_requirementupdatedon` not needed in the image). |
+
+### `Checkbook.Plugins.Naming.RequirementUpdatedOnCascade`
+
+Keeps derived names current after a rename. When a parent's `book_name`
+**actually** changes (Target vs PreImage), stamps `book_requirementupdatedon`
+= now on every **active** child whose name embeds the parent's name. That
+column is a filtering attribute on each child's name builder, so the child
+renames itself, and if the child is a parent below, the rename cascades further.
+
+```
+Requirement ─┬─► Prioritization (FY27+ name)  ─► Prioritization Funding, LIN Requests, State UFRs
+             ├─► Requirement Funding (async wf) ─┬─► Prioritization (FY25/26 name) ─► (same as above)
+             │                                   ├─► Prioritization Funding
+             │                                   ├─► Requirement Detail Funding
+             │                                   └─► Unfunded Requests (OPR UFRs)
+             └─► Requirement Details (async wf) ───► Requirement Detail Funding
+```
+
+Child-name builders that react to the stamp:
+
+| Child table | Name builder | Listens on `book_requirementupdatedon` |
+|---|---|---|
+| `book_prioritization` | `PrioritizationNameSetter` (plugin) | Update step filter — see the row above |
+| `book_requirementfunding` | *Requirement Funding - Create Name* (classic wf, async) | Already in its trigger list |
+| `book_requirementdetails` | *Requirement Details - Set Name* (classic wf, async) | Already in its trigger list |
+| `book_prioritizationfunding` | `FundingJunctionNameSetter` (plugin) | Step below |
+| `book_requirementdetailfunding` | `FundingJunctionNameSetter` (plugin) | Step below |
+| `book_linrequests` | *LIN Request - Create Name* (classic wf, async) | **Add it to the workflow's trigger attributes** (maker portal) |
+| `book_unfundedrequests` | `UnfundedRequestNameSetter` (plugin) | Step below |
+
+> ⚠ **Every child table must have the `book_requirementupdatedon` column**
+> (Date and Time, schema `book_RequirementUpdatedOn`). A stamp on a table without
+> it fails the whole cascade job and rolls back every stamp in that job. Create
+> the column on `book_linrequests` and `book_unfundedrequests` **before**
+> pushing the assembly that cascades to them.
+
+The stamp is written via `ElevatedService.ForDerivedFieldSync` (SYSTEM).
+State roles have no Write on `book_prioritizationfunding`, and NPM writes
+`book_requirementdetailfunding` at Local depth only, so a calling-user touch
+would fail. No other plugin step or active flow filters on
+`book_requirementupdatedon`, so the stamp fires nothing but the name builders.
+
+| # | Message | Primary entity              | Stage          | Mode      | Filtering attributes | Notes |
+|---|---------|-----------------------------|----------------|-----------|----------------------|-------|
+| 1 | Update  | `book_requirements`         | Post-Operation | **Async** | `book_name` | Stamps Prios (direct `book_requirement`), RFs, RDs. **Requires PreImage** (`book_name`). |
+| 2 | Update  | `book_requirementfunding`   | Post-Operation | **Async** | `book_name` | Stamps Prios (legacy `book_requirementfunding`), PFs, RDFs, UFRs (`book_requirementfunding`). Fires when the async RF name workflow finishes. **Requires PreImage** (`book_name`). |
+| 3 | Update  | `book_prioritization`       | Post-Operation | **Async** | `book_name` | Stamps this Prio's PFs (`book_prioritization`), LIN Requests (`book_prioritization`) and State UFRs (`book_staterequirement`): "when the Prioritization name finishes updating". **Requires PreImage** (`book_name`). |
+| 4 | Update  | `book_requirementdetails`   | Post-Operation | **Async** | `book_name` | Stamps RDFs. Fires when the async RD name workflow finishes. **Requires PreImage** (`book_name`). |
+
+> **Why Async:** a Requirement rename can fan out to one Prio per state per FY,
+> each renaming its PFs. That is hundreds of writes, too many to hold inside the
+> user's save. Names are cosmetic, and the RF/RD legs are already async
+> workflows. Trade-off: a rename that collides with the
+> `book_uniqueprioritizationname` key fails in the async system job
+> (*Settings → System Jobs*) instead of on the user's save.
+>
+> **The PreImage is load-bearing:** the RF/RD workflows and
+> `PrioritizationNameSetter` rewrite `book_name` on every run, even when it is
+> unchanged. Without the image every such run cascades (still finite, just wasteful).
+
+### `Checkbook.Plugins.Naming.FundingJunctionNameSetter`
+
+Rebuilds the junction name in the Create-time format used by the guards:
+`"{Prio} ↔ {RF}"` on `book_prioritizationfunding` and `"{RD} ↔ {RF}"` on
+`book_requirementdetailfunding`. Parent names are always re-read from the database.
+
+| # | Message | Primary entity                  | Stage         | Mode | Filtering attributes | Notes |
+|---|---------|---------------------------------|---------------|------|----------------------|-------|
+| 1 | Update  | `book_prioritizationfunding`    | Pre-Operation | Sync | `book_requirementupdatedon` | **Requires PreImage** (`book_prioritization, book_requirementfunding`). |
+| 2 | Update  | `book_requirementdetailfunding` | Pre-Operation | Sync | `book_requirementupdatedon` | **Requires PreImage** (`book_requirementdetail, book_requirementfunding`). |
+
+> Optional: add the two lookups to each step's filter too, so re-pointing a
+> junction also renames it. Today the name is only set on Create.
+
+### `Checkbook.Plugins.Naming.UnfundedRequestNameSetter`
+
+Rebuilds a UFR's name in the generation-flow format: **State** UFRs
+(`book_ufrtype` = 0) → `UFR-{Prioritization}` via `book_staterequirement`; **OPR**
+UFRs (`book_ufrtype` = 1) → `UFR-{Requirement Funding}` via
+`book_requirementfunding`. If the naming parent is missing, the name is left as is.
+
+| # | Message | Primary entity          | Stage         | Mode | Filtering attributes | Notes |
+|---|---------|-------------------------|---------------|------|----------------------|-------|
+| 1 | Update  | `book_unfundedrequests` | Pre-Operation | Sync | `book_requirementupdatedon` | **Requires PreImage** (`book_ufrtype, book_staterequirement, book_requirementfunding`). |
 
 ---
 
@@ -1871,16 +1955,18 @@ a step or changing a rank: the ordering constraints live here.
 | 1 | Pre-Op (rank 10) | Sync | `PrioritizationFundedAmountLock` | `book_newfundedamounttdp` — reduction lock runs before other validators so users get the lock message, not a cap error. Increases pass through. |
 | 2 | Pre-Op (rank 15) | Sync | `PrioritizationFundingApprovalGuard` | `book_newfundedamounttdp, book_approvalstatus` — blocks funding increases below NPM Review; strips funding on pull-back out of NPM Review. **Requires PreImage** (both attrs). |
 | 3 | Pre-Op (rank 20) | Sync | `PrioritizationFundingValidator` | `book_newfundedamounttdp, book_requirementfunding, book_approvalstatus, statecode` |
-| 4 | Pre-Op | Sync | `PrioritizationNameSetter` | `book_state, book_requirementfunding, book_requirement, book_statepriority, book_fundcenter, book_newfiscalyear` |
+| 4 | Pre-Op | Sync | `PrioritizationNameSetter` | `book_state, book_requirementfunding, book_requirement, book_statepriority, book_fundcenter, book_newfiscalyear, book_requirementupdatedon` |
 | 5 | Post-Op | Sync | `PrioritizationRollupToRequirementFunding` | `book_newfundedamounttdp, book_validatedamount, book_requirementfunding, statecode` |
 | 6 | Post-Op | Sync | `PrioritizationSingleRfAutoAllocate` | `book_newfundedamounttdp, book_validatedamount` — after the RF roll-up; syncs the single FY27 PF junction to the new total. |
 | 7 | Post-Op | Sync | `PrioritizationPullbackFundingCleanup` | `book_approvalstatus` — deactivates FY27 junction rows on pull-back out of NPM Review. PreImage `book_approvalstatus`. |
 | 8 | Post-Op | **Async** | `ItemizedDetailsSynchronizer` | `book_requirement, book_requirementfunding` (re-point to a different Requirement deletes stale details + resets FundingMode) |
+| 9 | Post-Op | **Async** | `RequirementUpdatedOnCascade` | `book_name` — stamps `book_requirementupdatedon` on the Prio's PFs when the name really changed. PreImage `book_name`. |
 
 **Delete**: Post-Op Sync `PrioritizationRollupToRequirementFunding` (recalcs the pre-image parent RF).
 
 Also touches this entity from other entities: `RequirementFundCenterCascade`
-(FC cascade from `book_requirements`), `PrioritizationItemizedRollup` /
+(FC cascade from `book_requirements`), `RequirementUpdatedOnCascade`
+(`book_requirementupdatedon` touch from `book_requirements` / `book_requirementfunding` renames), `PrioritizationItemizedRollup` /
 `PrioritizationFundingRollup` (rollups from child tables), Turn-In / Swap /
 Realignment updaters (funding moves), `book_GenerateDistributions` (reads).
 
@@ -1955,7 +2041,18 @@ to sort the right pane by **Message** then by **Primary Entity**.
   - [ ] Create of `book_prioritization` — Pre-Op Sync, **Rank 10** (before `RequirementDetailFundingGuard` at 20 and `PrioritizationNameSetter` at 30)
 - [ ] `Checkbook.Plugins.Naming.PrioritizationNameSetter`
   - [ ] Create of `book_prioritization` — Pre-Op Sync, **Rank 30** (after backfill + guard)
-  - [ ] Update of `book_prioritization` — Pre-Op Sync, PreImage, filter `book_state, book_requirementfunding, book_requirement, book_statepriority, book_fundcenter, book_newfiscalyear`
+  - [ ] Update of `book_prioritization` — Pre-Op Sync, PreImage, filter `book_state, book_requirementfunding, book_requirement, book_statepriority, book_fundcenter, book_newfiscalyear, book_requirementupdatedon`
+- [ ] `Checkbook.Plugins.Naming.RequirementUpdatedOnCascade`
+  - [ ] Update of `book_requirements` — Post-Op **Async**, filter `book_name`, PreImage `book_name`
+  - [ ] Update of `book_requirementfunding` — Post-Op **Async**, filter `book_name`, PreImage `book_name`
+  - [ ] Update of `book_prioritization` — Post-Op **Async**, filter `book_name`, PreImage `book_name`
+  - [ ] Update of `book_requirementdetails` — Post-Op **Async**, filter `book_name`, PreImage `book_name`
+- [ ] `Checkbook.Plugins.Naming.FundingJunctionNameSetter`
+  - [ ] Update of `book_prioritizationfunding` — Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `book_prioritization, book_requirementfunding`
+  - [ ] Update of `book_requirementdetailfunding` — Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `book_requirementdetail, book_requirementfunding`
+- [ ] `Checkbook.Plugins.Naming.UnfundedRequestNameSetter`
+  - [ ] Update of `book_unfundedrequests` — Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `book_ufrtype, book_staterequirement, book_requirementfunding`
+- [ ] *LIN Request - Create Name* workflow trigger attributes include `book_requirementupdatedon` (maker portal)
 - [ ] `Checkbook.Plugins.Items.RequirementFundCenterCascade`
   - [ ] Update of `book_requirements` — Post-Op Sync, filter `book_fundcenter, book_national`, PreImage
 

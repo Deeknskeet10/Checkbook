@@ -30,6 +30,42 @@ and the changes landed since the last merge (`d75d195`).
 
 ---
 
+## 🏷️ Rename propagation — `book_requirementupdatedon` (2026-12-08)
+
+The column already exists on Prioritization, Prioritization Funding, Requirement
+Funding, Requirement Details and Requirement Detail Funding. The RF and RD name
+workflows already list it as a trigger. Full spec:
+[`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTRATION.md) → Naming.
+
+1. **Assembly**: push `Checkbook_Plugins.dll` and confirm the new types
+   `Checkbook.Plugins.Naming.RequirementUpdatedOnCascade` and
+   `Checkbook.Plugins.Naming.FundingJunctionNameSetter`.
+2. **`PrioritizationNameSetter`**: Update step filter now includes
+   `book_requirementupdatedon` (already added in the env, per the requester).
+3. **`RequirementUpdatedOnCascade`**: four Post-Op **Async** Update steps,
+   filter `book_name`, PreImage `book_name`, on `book_requirements`,
+   `book_requirementfunding`, `book_prioritization`, `book_requirementdetails`.
+4. **`FundingJunctionNameSetter`**: two Pre-Op Sync Update steps, filter
+   `book_requirementupdatedon`, on `book_prioritizationfunding` (PreImage
+   `book_prioritization, book_requirementfunding`) and
+   `book_requirementdetailfunding` (PreImage `book_requirementdetail, book_requirementfunding`).
+5. **LIN Requests + Unfunded Requests** (added 2026-12-08). Do these **before**
+   pushing the DLL. Until the columns exist, every Prioritization / RF rename
+   cascade job fails.
+   - Maker portal: create `book_RequirementUpdatedOn` (Date and Time) on
+     `book_LINRequests` and `book_UnfundedRequests`.
+   - Maker portal: add `book_requirementupdatedon` to the trigger attributes of the
+     *LIN Request - Create Name* classic workflow (deactivate, edit, re-activate).
+   - PRT: `UnfundedRequestNameSetter`, Update of `book_unfundedrequests`,
+     Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `PreImage` =
+     `book_ufrtype, book_staterequirement, book_requirementfunding`.
+6. **Smoke test**: rename an FY27 Requirement. Its Prios, RFs and RDs rename
+   (RF/RD within a minute, via the async workflows), then the PFs/RDFs. Rename the
+   RF of an FY26 Prio: the Prio and its PFs rename. Each
+   renamed Prio's LIN Requests and State UFRs follow, and the RF's OPR UFRs rename too.
+
+---
+
 ## 🗳️ Ticket board (branch `ticket-board`, 2026-10-25)
 
 Tables, roles and views are already in the environment. Full spec in

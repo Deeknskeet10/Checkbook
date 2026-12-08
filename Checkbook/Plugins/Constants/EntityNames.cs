@@ -21,6 +21,8 @@ namespace Checkbook.Plugins.Constants
         public const string Prioritization = "book_prioritization";
         public const string PrioritizationFunding = "book_prioritizationfunding";
         public const string SpendPlan = "book_spendplan";
+        public const string LINRequests = "book_linrequests";
+        public const string UnfundedRequests = "book_unfundedrequests";
 
         // Budget Execution
         public const string Realignments = "book_realignments";

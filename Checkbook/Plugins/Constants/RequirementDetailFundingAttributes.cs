@@ -13,6 +13,14 @@ namespace Checkbook.Plugins.Constants
         public const string RequirementFunding = "book_requirementfunding";
         public const string FundedAmount = "book_fundedamount";
         public const string ValidatedAmount = "book_validatedamount";
+        /// <summary>
+        /// Datetime "touch" column — stamped by RequirementUpdatedOnCascade when an
+        /// upstream name (Requirement / RF / Prioritization / Requirement Detail)
+        /// changes. Its only job is to be a filter attribute that re-fires this
+        /// row's name builder; never read it for business logic.
+        /// </summary>
+        public const string RequirementUpdatedOn = "book_requirementupdatedon";
+
         public const string StateCode = "statecode";
     }
 }

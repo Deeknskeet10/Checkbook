@@ -247,14 +247,12 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                   title={`Expand ${mine.name}`}
                   onClick={() => setCollapsed(null)}
                 >
-                  {arrow(side === "B")}
                   <span className={styles.railAbbr}>{abbr}</span>
                 </button>
               )}
               <div className={mergeClasses(styles.panelBody, isCollapsed && styles.panelBodyHidden)}>
               <div className={styles.panelHead}>
                 <div className={styles.panelTitle}>
-                  <span className={styles.eyebrow}>State {side}</span>
                   <span className={styles.stateName}>{mine.name}</span>
                 </div>
                 <span className={styles.spacer} />
