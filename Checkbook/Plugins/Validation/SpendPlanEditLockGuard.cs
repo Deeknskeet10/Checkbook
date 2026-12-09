@@ -25,8 +25,11 @@ namespace Checkbook.Plugins.Validation
     /// Only user-editable plan content is guarded (the 12 decimal months, the
     /// anchors, Fund Center and Row Type). A top-level write that touches only
     /// the roll-up-maintained book_fundedamount is left alone, so an async
-    /// roll-up workflow is never caught by the lock. Delete is always blocked
-    /// while locked.
+    /// roll-up workflow is never caught by the lock. Delete is blocked while
+    /// locked.
+    ///
+    /// Users holding the System Administrator role bypass the lock and may
+    /// still create, edit, or delete spend plans after the editing period closes.
     /// </summary>
     /// <remarks>
     /// Register: PreOperation, Sync, book_spendplan — Create, Update, Delete.
@@ -85,6 +88,17 @@ namespace Checkbook.Plugins.Validation
                     service, EnvironmentVariableKeys.LockSpendPlanEdits))
             {
                 tracing.Trace("SpendPlanEditLock: toggle is OFF — allow.");
+                return;
+            }
+
+            // System Administrators may still edit spend plans while the lock
+            // is on (e.g. to correct data after the editing period has closed).
+            // Checked last so the role lookup only runs when the lock is active.
+            if (UserRoleHelper.HasAnyRole(
+                    service, tracing, context.InitiatingUserId,
+                    RoleNames.SystemAdministrator))
+            {
+                tracing.Trace("SpendPlanEditLock: user is a System Administrator — allow.");
                 return;
             }
 

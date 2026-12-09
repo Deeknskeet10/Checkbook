@@ -167,7 +167,7 @@ Register the mode plugins only after these `book_spendplan` /
 | `book_DistributionHoldingFundCenter`  | Text | `GenerateDistributionsPlugin` | See [`Distributions/REGISTRATION.md`](Distributions/REGISTRATION.md). The A18 record's GUID. |
 | `book_TurnInCreditOPR`                | Text | `TurnInApprovalPlugin` (via `TurnInLOAResolver`)         | See [`TurnIns/REGISTRATION.md`](TurnIns/REGISTRATION.md). Required for FY27+ Turn-Ins. |
 | `book_LockManualFundedEdits`          | Yes/No | `RequirementFundingFundedAmountLock` + `RequirementDetailFundingFundedAmountLock` + `PrioritizationFundingFundedAmountLock` + `PrioritizationFundedAmountLock` + `ItemizedDetailFundedAmountLock`; written by `ToggleFundedAmountLockPlugin` | See [`../docs/FundedAmountLock-Setup.md`](../docs/FundedAmountLock-Setup.md). Ships default `false`; toggled via the Admin Center button. Blocks manual **reductions** only (RF Funded, RD funding, FY27 junction amount, Prio rolled-up funded, itemized detail funded) — increases stay allowed; RF TDP stays editable down to Funded. |
-| `book_LockSpendPlanEdits`             | Yes/No | `SpendPlanEditLockGuard`; written by `ToggleSpendPlanLockPlugin` | See [`../docs/SpendPlanLock-Setup.md`](../docs/SpendPlanLock-Setup.md). Ships default `false`; toggled via the Admin Center button. Blocks **all** direct user create/update/delete of `book_spendplan`; system writes (roll-ups, cascades) pass. |
+| `book_LockSpendPlanEdits`             | Yes/No | `SpendPlanEditLockGuard`; written by `ToggleSpendPlanLockPlugin` | See [`../docs/SpendPlanLock-Setup.md`](../docs/SpendPlanLock-Setup.md). Ships default `false`; toggled via the Admin Center button. Blocks direct user create/update/delete of `book_spendplan`; system writes (roll-ups, cascades) and System Administrators pass. |
 | `book_activeplanningfy`               | Text (integer) | `RequirementSpendPlanModeCascade`, `RequirementFundingLoaCascade`, `SpendPlanImmutabilityGuard`, `FiscalYearHelper` | The open planning FY (calendar year, e.g. `2027`). FYs below it are frozen. **Optional** — when unset, `FiscalYearHelper` falls back to the computed federal FY (Oct-start). |
 
 ---
@@ -649,7 +649,8 @@ Admin edit-lock. When `book_LockSpendPlanEdits` is on, blocks direct user
 Create / Update / Delete of `book_spendplan`. Exits immediately when a
 `ParentContext` is present, so roll-ups, cascades, and the future automated
 Actual process pass through; a top-level Update touching only `book_fundedamount`
-(the roll-up field) is also allowed. Toggled by `ToggleSpendPlanLockPlugin`.
+(the roll-up field) is also allowed. Users with the **System Administrator**
+role bypass the lock. Toggled by `ToggleSpendPlanLockPlugin`.
 Full setup in [`../docs/SpendPlanLock-Setup.md`](../docs/SpendPlanLock-Setup.md).
 
 | # | Message | Primary entity   | Stage         | Mode | Filtering attributes | Notes |
