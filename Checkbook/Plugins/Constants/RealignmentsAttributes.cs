@@ -36,6 +36,17 @@ namespace Checkbook.Plugins.Constants
         public const string BEDecisionBy = "book_bedecisionby";
         public const string BEDecisionOn = "book_bedecisionon";
         public const string DenialReason = "book_denialreason";
+
+        // National (RF-level) approval chain: NPM initiates → RI → CSOR → (BE, only when
+        // Fund/SAG differs). Choice columns use the global book_approval option set
+        // (Approved=0 / Denied=1 — same values as book_bedecision, see
+        // RealignmentBEDecisionValues). *By = Lookup → systemuser, *On = DateTime.
+        public const string RIDecision = "book_ridecision";
+        public const string RIDecisionBy = "book_ridecisionby";
+        public const string RIDecisionOn = "book_ridecisionon";
+        public const string CSORDecision = "book_csordecision";
+        public const string CSORDecisionBy = "book_csordecisionby";
+        public const string CSORDecisionOn = "book_csordecisionon";
         public const string ConfirmCreditedLOA = "book_confirmcreditedloa";
         public const string ConfirmDebitedAccount = "book_confirmdebitedaccount";
         public const string SameFundandSAG = "book_samefundandsag";

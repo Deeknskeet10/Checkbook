@@ -58,6 +58,10 @@ namespace Checkbook.Plugins.Validation
                 target, preImage, RealignmentsAttributes.BEDecision, RealignmentBEDecisionValues.Approved);
             bool beDeniedTx = ApprovalTransitionDetector.DetectOptionSetTransition(
                 target, preImage, RealignmentsAttributes.BEDecision, RealignmentBEDecisionValues.Denied);
+            bool riApprovedTx = ApprovalTransitionDetector.DetectOptionSetTransition(
+                target, preImage, RealignmentsAttributes.RIDecision, RealignmentBEDecisionValues.Approved);
+            bool csorApprovedTx = ApprovalTransitionDetector.DetectOptionSetTransition(
+                target, preImage, RealignmentsAttributes.CSORDecision, RealignmentBEDecisionValues.Approved);
 
             // RealignmentProcessor executes on value-in-payload + record-active (so a
             // re-save re-drives a stuck approval). The gate must fire on the same
@@ -69,7 +73,9 @@ namespace Checkbook.Plugins.Validation
             // inactive (processed) record re-saved by Excel / a flow is not gated.
             bool anyDecisionValue =
                 target.Contains(RealignmentsAttributes.StateApproved) ||
-                target.Contains(RealignmentsAttributes.BEDecision);
+                target.Contains(RealignmentsAttributes.BEDecision) ||
+                target.Contains(RealignmentsAttributes.RIDecision) ||
+                target.Contains(RealignmentsAttributes.CSORDecision);
             bool recordActive = false;
             if (anyDecisionValue)
             {
@@ -93,8 +99,23 @@ namespace Checkbook.Plugins.Validation
                 ApprovalTransitionDetector.PayloadHasOptionSetValue(
                     target, RealignmentsAttributes.BEDecision, RealignmentBEDecisionValues.Denied));
 
+            // National (RF-level) chain stages: RI, then CSOR (then BE when Fund/SAG differs).
+            bool riApproved = riApprovedTx || (recordActive &&
+                ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                    target, RealignmentsAttributes.RIDecision, RealignmentBEDecisionValues.Approved));
+            bool riDenied = recordActive &&
+                ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                    target, RealignmentsAttributes.RIDecision, RealignmentBEDecisionValues.Denied);
+            bool csorApproved = csorApprovedTx || (recordActive &&
+                ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                    target, RealignmentsAttributes.CSORDecision, RealignmentBEDecisionValues.Approved));
+            bool csorDenied = recordActive &&
+                ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                    target, RealignmentsAttributes.CSORDecision, RealignmentBEDecisionValues.Denied);
+
             // No approval/denial value in the payload — an ordinary edit/save.
-            if (!stateApproved && !stateDenied && !beApproved && !beDenied)
+            if (!stateApproved && !stateDenied && !beApproved && !beDenied &&
+                !riApproved && !riDenied && !csorApproved && !csorDenied)
             {
                 tracing.Trace("No approval/denial value in payload — skipping RealignmentValidator.");
                 return;
@@ -112,11 +133,24 @@ namespace Checkbook.Plugins.Validation
                 service, tracing, context.InitiatingUserId,
                 stateApproved || stateDenied,
                 beApproved || beDenied,
-                context.PrimaryEntityId);
+                context.PrimaryEntityId,
+                riStageAction: riApproved || riDenied,
+                csorStageAction: csorApproved || csorDenied);
+
+            // RI / CSOR only exist on the National approval chain (FY27+ RF-level). Reject
+            // them elsewhere — including denials, which would otherwise deactivate a
+            // State-path or FY26 realignment that has no RI / CSOR stage.
+            bool oprChain = IsOprApprovalChain(service, target, preImage, context.PrimaryEntityId);
+            if ((riApproved || riDenied || csorApproved || csorDenied) && !oprChain)
+            {
+                throw new InvalidPluginExecutionException(
+                    "RI and CSOR decisions only apply to FY27+ RF-level (National) realignments. " +
+                    "This realignment uses the State / BE approval chain.");
+            }
 
             // Denials are allowed regardless of shape prerequisites — a denied
             // realignment can be in any state. RealignmentProcessor deactivates it.
-            if (stateDenied || beDenied)
+            if (stateDenied || beDenied || riDenied || csorDenied)
             {
                 tracing.Trace("Denial — role gate passed; skipping shape prerequisite checks.");
                 return;
@@ -178,6 +212,72 @@ namespace Checkbook.Plugins.Validation
                 $"BEDecisionSet={beDecisionValue != null}, DebitPrior={debitPrior != null}, " +
                 $"CreditPrior={creditPrior != null}");
 
+            // Shape: RF-level (National) when there are no Prioritizations. For item-based
+            // realignments that is the entry mode; for legacy single-row it's the
+            // absence of both Prioritization lookups.
+            bool isPrioShape = hasItems
+                ? itemPriorPath
+                : (debitPrior != null || creditPrior != null);
+
+            // ---- National (RF-level) chain: RI → CSOR → (BE when Fund/SAG differs) ----
+            // No State stage. Same Fund+SAG completes on CSOR approval; otherwise the
+            // BE Decision completes it. Each stage requires the previous one.
+            if (oprChain)
+            {
+                tracing.Trace("Validator: RF-level (National) realignment — RI → CSOR → BE chain.");
+
+                if (stateApproved)
+                {
+                    throw new InvalidPluginExecutionException(
+                        "RF-level realignments have no State Approval. They are approved by RI, then CSOR" +
+                        " (then BE when the Fund or SAG changes).");
+                }
+
+                // Read the stored decisions (not the pre-image, which may not carry these
+                // columns) and overlay this save's payload.
+                var stored = service.Retrieve(EntityNames.Realignments, context.PrimaryEntityId,
+                    new ColumnSet(
+                        RealignmentsAttributes.RIDecision,
+                        RealignmentsAttributes.CSORDecision));
+                Func<string, int?> effective = attr => target.Contains(attr)
+                    ? target.GetAttributeValue<OptionSetValue>(attr)?.Value
+                    : stored.GetAttributeValue<OptionSetValue>(attr)?.Value;
+                bool riDone = effective(RealignmentsAttributes.RIDecision) == RealignmentBEDecisionValues.Approved;
+                bool csorDone = effective(RealignmentsAttributes.CSORDecision) == RealignmentBEDecisionValues.Approved;
+
+                if (csorApproved && !riDone)
+                {
+                    throw new InvalidPluginExecutionException(
+                        "This realignment requires RI Approval before CSOR can approve it.");
+                }
+
+                if (beApproved)
+                {
+                    if (sameFundSAG)
+                    {
+                        throw new InvalidPluginExecutionException(
+                            "This realignment keeps the same Fund and SAG, so it does not need a BE Decision. " +
+                            "CSOR approval completes it.");
+                    }
+                    if (!riDone || !csorDone)
+                    {
+                        throw new InvalidPluginExecutionException(
+                            "This realignment requires RI and CSOR Approval before the BE Decision.");
+                    }
+                }
+
+                if (riApprovedTx)
+                    StampApproval(context, target, tracing,
+                        RealignmentsAttributes.RIDecisionBy, RealignmentsAttributes.RIDecisionOn);
+                if (csorApprovedTx)
+                    StampApproval(context, target, tracing,
+                        RealignmentsAttributes.CSORDecisionBy, RealignmentsAttributes.CSORDecisionOn);
+                if (beApprovedTx)
+                    StampApproval(context, target, tracing,
+                        RealignmentsAttributes.BEDecisionBy, RealignmentsAttributes.BEDecisionOn);
+                return;
+            }
+
             // If State approves a non-Same SAG/Fund realignment; continue forward
             // until BE Decision (State approval alone cannot finalize it).
             if (stateApproved && !beApproved && !sameFundSAG)
@@ -185,43 +285,35 @@ namespace Checkbook.Plugins.Validation
                 tracing.Trace("State Approved - Not same SAG or Fund - requires BE Approval.");
                 // fall through to the stamp; no prerequisite is violated.
             }
+            else if (!isPrioShape)
+            {
+                // Case 1 (legacy FY26 RF-level, kept unchanged): State Approval NOT
+                // required; BE Decision IS required.
+                tracing.Trace("Validator: legacy RF-level realignment detected.");
+                if (beDecisionValue == null)
+                {
+                    throw new InvalidPluginExecutionException(
+                        "This RF-level realignment requires a BE Decision before it can be executed.");
+                }
+                tracing.Trace("Validator: legacy RF-level BE-approved realignment; approved.");
+            }
             else
             {
-                // Case 1: RF-level realignment (NO prioritizations) — State Approval
-                // NOT required; BE Decision IS required. For item-based realignments
-                // the shape is the entry mode (OPR → RF-level); for legacy single-row
-                // it's the absence of both Prioritization lookups.
-                bool isPrioShape = hasItems
-                    ? itemPriorPath
-                    : (debitPrior != null || creditPrior != null);
-                if (!isPrioShape)
+                // Case 2: Prioritization-to-Prioritization — State Approval ALWAYS required.
+                if (!isStateApproved)
                 {
-                    tracing.Trace("Validator: RF-level realignment detected.");
-                    if (beDecisionValue == null)
-                    {
-                        throw new InvalidPluginExecutionException(
-                            "This RF-level realignment requires a BE Decision before it can be executed.");
-                    }
-                    tracing.Trace("Validator: RF-level BE-approved realignment; approved.");
+                    throw new InvalidPluginExecutionException(
+                        "This realignment requires State Approval before it can be executed.");
                 }
-                else
+
+                // Case 3: BE Decision required only when SameFund/SAG = NO.
+                if (!sameFundSAG && beDecisionValue == null)
                 {
-                    // Case 2: Prioritization-to-Prioritization — State Approval ALWAYS required.
-                    if (!isStateApproved)
-                    {
-                        throw new InvalidPluginExecutionException(
-                            "This realignment requires State Approval before it can be executed.");
-                    }
-
-                    // Case 3: BE Decision required only when SameFund/SAG = NO.
-                    if (!sameFundSAG && beDecisionValue == null)
-                    {
-                        throw new InvalidPluginExecutionException(
-                            "This realignment requires a BE Decision because Fund or SAG changes.");
-                    }
-
-                    tracing.Trace("Validator: Prioritization-based realignment fully approved.");
+                    throw new InvalidPluginExecutionException(
+                        "This realignment requires a BE Decision because Fund or SAG changes.");
                 }
+
+                tracing.Trace("Validator: Prioritization-based realignment fully approved.");
             }
 
             // ---- Stamp Approved By / On (pre-op target mutation) ----
@@ -266,6 +358,42 @@ namespace Checkbook.Plugins.Validation
                 },
             };
             return service.RetrieveMultiple(q).Entities.Count > 0;
+        }
+
+        /// <summary>
+        /// True when the realignment uses the National approval chain (RI → CSOR → BE when
+        /// Fund/SAG differs): an RF-level realignment (no Prioritizations — entry mode
+        /// National for item-based, both Prioritization lookups empty for legacy single-row)
+        /// in a non-legacy fiscal year. FY26 and earlier — and a realignment with no
+        /// fiscal year — keep the previous chain (BE Decision only). Fiscal year is
+        /// read the way the builder does: book_newfiscalyear, falling back to the
+        /// book_fiscalyear formula column.
+        /// </summary>
+        internal static bool IsOprApprovalChain(
+            IOrganizationService service, Entity target, Entity preImage, Guid realignmentId)
+        {
+            bool isRfLevel;
+            if (HasActiveItems(service, realignmentId))
+            {
+                var shape = service.Retrieve(EntityNames.Realignments, realignmentId,
+                    new ColumnSet(RealignmentsAttributes.EntryMode));
+                isRfLevel = shape.GetAttributeValue<OptionSetValue>(RealignmentsAttributes.EntryMode)?.Value
+                    != RealignmentEntryModeValues.State;
+            }
+            else
+            {
+                isRfLevel =
+                    GetEffectiveEntityReference(target, preImage, RealignmentsAttributes.DebitedPrioritization) == null &&
+                    GetEffectiveEntityReference(target, preImage, RealignmentsAttributes.CreditedPrioritization) == null;
+            }
+            if (!isRfLevel) return false;
+
+            var fy = service.Retrieve(EntityNames.Realignments, realignmentId,
+                new ColumnSet(RealignmentsAttributes.NewFiscalYear, RealignmentsAttributes.FiscalYear));
+            int? fiscalYear =
+                fy.GetAttributeValue<OptionSetValue>(RealignmentsAttributes.NewFiscalYear)?.Value
+                ?? fy.GetAttributeValue<OptionSetValue>(RealignmentsAttributes.FiscalYear)?.Value;
+            return !FiscalYearHelper.IsLegacyFiscalYear(fiscalYear);
         }
 
         private const decimal BalanceEpsilon = 0.005m;
@@ -679,10 +807,30 @@ namespace Checkbook.Plugins.Validation
             Guid userId,
             bool stateStageAction,
             bool beStageAction,
-            Guid realignmentId)
+            Guid realignmentId,
+            bool riStageAction = false,
+            bool csorStageAction = false)
         {
             bool isCheckbookAdmin = UserRoleHelper.HasAnyRole(
                 service, tracing, userId, RoleNames.CheckbookAdministrator);
+
+            // RI / CSOR stages (National chain): national roles, no business-unit scope.
+            if (riStageAction &&
+                !UserRoleHelper.HasAnyRole(service, tracing, userId,
+                    RoleNames.ResourceIntegrator, RoleNames.CheckbookAdministrator))
+            {
+                throw new InvalidPluginExecutionException(
+                    "Only users in the Resource Integrator or Checkbook Administrator roles " +
+                    "may act on the RI Approval of a Realignment.");
+            }
+            if (csorStageAction &&
+                !UserRoleHelper.HasAnyRole(service, tracing, userId,
+                    RoleNames.CSOR, RoleNames.CheckbookAdministrator))
+            {
+                throw new InvalidPluginExecutionException(
+                    "Only users in the CSOR or Checkbook Administrator roles " +
+                    "may act on the CSOR Approval of a Realignment.");
+            }
 
             if (stateStageAction)
             {

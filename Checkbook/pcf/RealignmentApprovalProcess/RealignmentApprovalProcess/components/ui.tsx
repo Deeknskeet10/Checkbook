@@ -124,6 +124,8 @@ export const useButtonStyles = makeStyles({
     "&[aria-disabled='true']:hover:active": { backgroundColor: "transparent" },
   },
   approve: tinted(BRAND, BRAND_HOVER, BRAND_PRESSED),
+  /** Green Approve (every stage: State / RI / CSOR / BE): green label and icon, transparent; the green tint shows on hover via coloredHover. */
+  approveGreen: tinted(SUCCESS, "#0b6a0b", "#095509"),
   deny: tinted(DANGER, DANGER, DANGER),
   /** Larger: the previous normal size. Size only: merge it after approve / deny. */
   larger: {
@@ -292,13 +294,19 @@ export const OutcomeStage: React.FC<{
       <div aria-hidden="true">{children}</div>
       <div className={mergeClasses(s.overlay, s[outcome])}>
         <div className={s.circle}>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className={s.icon} aria-hidden="true">
-            {outcome === "approved" ? (
-              <path d="M144 336L272 464L496 192" fill="none" stroke="currentColor" strokeWidth={64} strokeLinecap="round" strokeLinejoin="round" />
-            ) : (
+          {outcome === "approved" ? (
+            // Solid flag (flag-solid-icon.svg, 32x32 grid) replaces the check once approved.
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" className={s.icon} aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M26.5,4.8c-0.3-0.2-0.7-0.2-1,0c-3.5,2.2-6.1,0.8-9-0.8c-3-1.6-6.5-3.4-11-0.7C5.2,3.6,5,3.9,5,4.3V18v0.3V29c0,0.6,0.4,1,1,1s1-0.4,1-1V18.9c3.3-1.8,5.7-0.5,8.5,1c1.9,1,4,2.1,6.4,2.1c1.4,0,3-0.4,4.6-1.4c0.3-0.2,0.5-0.5,0.5-0.9v-14C27,5.3,26.8,5,26.5,4.8z"
+              />
+            </svg>
+          ) : (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" className={s.icon} aria-hidden="true">
               <path d="M192 192L448 448M448 192L192 448" fill="none" stroke="currentColor" strokeWidth={64} strokeLinecap="round" />
-            )}
-          </svg>
+            </svg>
+          )}
         </div>
         <span role="status" className={s.label}>
           {outcome === "approved" ? "Approved" : "Denied"}

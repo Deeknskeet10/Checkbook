@@ -11,7 +11,10 @@ namespace Checkbook.Plugins.Realignments
 {
     /// <summary>
     /// Post-operation orchestrator for an approved / denied realignment
-    /// (book_realignments Update on book_newstateapproved / book_bedecision).
+    /// (book_realignments Update on book_newstateapproved / book_bedecision /
+    /// book_ridecision / book_csordecision). RF-level (National) realignments approve
+    /// RI → CSOR → (BE when Fund/SAG differs): CSOR completes the same-Fund+SAG
+    /// case, BE completes the rest; an RI or CSOR denial deactivates immediately.
     /// Validation lives in RealignmentValidator (pre-op); this plugin decides
     /// WHETHER to execute, delegates the money movement, and deactivates:
     ///   • item-based (FY27+) realignments → <see cref="RealignmentExecutor"/>
@@ -129,8 +132,16 @@ namespace Checkbook.Plugins.Realignments
             bool beDeniedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
                 target, RealignmentsAttributes.BEDecision, RealignmentBEDecisionValues.Denied);
 
+            // National (RF-level) chain decisions: RI → CSOR → (BE when Fund/SAG differs).
+            bool riDeniedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, RealignmentsAttributes.RIDecision, RealignmentBEDecisionValues.Denied);
+            bool csorApprovedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, RealignmentsAttributes.CSORDecision, RealignmentBEDecisionValues.Approved);
+            bool csorDeniedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, RealignmentsAttributes.CSORDecision, RealignmentBEDecisionValues.Denied);
+
             // ---- Denial → Immediate deactivation ----
-            if (stateDeniedInPayload || beDeniedInPayload)
+            if (stateDeniedInPayload || beDeniedInPayload || riDeniedInPayload || csorDeniedInPayload)
             {
                 tracing.Trace("Realignment explicitly denied — auto-deactivating.");
                 FinalizeRealignment(service, tracing, context.PrimaryEntityId);
@@ -138,8 +149,20 @@ namespace Checkbook.Plugins.Realignments
             }
 
             // ---- Approval determination ----
+            // RF-level (National) shape = no Prioritizations (entry mode for item-based,
+            // both lookups empty for legacy). Same Fund+SAG completes on CSOR approval;
+            // different Fund/SAG completes on the BE Decision. RealignmentValidator
+            // (pre-op) has already enforced RI → CSOR → BE ordering.
+            // FY26-and-earlier RF-level realignments keep the previous chain (BE only).
+            bool isOpr = RealignmentValidator.IsOprApprovalChain(
+                service, target, preImage, context.PrimaryEntityId);
+
             bool newlyApproved;
-            if (sameFundSAG && isPriorPath)
+            if (isOpr)
+            {
+                newlyApproved = sameFundSAG ? csorApprovedInPayload : beApprovedInPayload;
+            }
+            else if (sameFundSAG && isPriorPath)
             {
                 newlyApproved = stateApprovedInPayload;
             }
@@ -174,7 +197,9 @@ namespace Checkbook.Plugins.Realignments
             // applies pre-op — re-checked here so the elevation never depends on that step.
             RealignmentValidator.EnforceApprovalRoles(
                 service, tracing, context.InitiatingUserId,
-                stateApprovedInPayload, beApprovedInPayload, context.PrimaryEntityId);
+                stateApprovedInPayload, beApprovedInPayload, context.PrimaryEntityId,
+                riStageAction: false,
+                csorStageAction: csorApprovedInPayload);
             service = ElevatedService.ForAuthorizedPosting(service);
 
             // Item-based realignments carry child items (each a Fund/SAG move);

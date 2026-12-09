@@ -47,6 +47,24 @@ const IconFuture: React.FC = () => (
   </svg>
 );
 
+// Solid flag (flag-solid-icon.svg, 32x32 grid) rendered at 15x15 — marks the final
+// "Completed" step. The 2.5px side margin keeps it on the same 20px footprint as the
+// other step icons so labels stay aligned. Design Documentation §8 "Approval process".
+const IconFlag: React.FC = () => (
+  <svg
+    width={15}
+    height={15}
+    viewBox="0 0 32 32"
+    aria-hidden="true"
+    style={{ margin: "0 2.5px", flexShrink: 0 }}
+  >
+    <path
+      fill="currentColor"
+      d="M26.5,4.8c-0.3-0.2-0.7-0.2-1,0c-3.5,2.2-6.1,0.8-9-0.8c-3-1.6-6.5-3.4-11-0.7C5.2,3.6,5,3.9,5,4.3V18v0.3V29c0,0.6,0.4,1,1,1s1-0.4,1-1V18.9c3.3-1.8,5.7-0.5,8.5,1c1.9,1,4,2.1,6.4,2.1c1.4,0,3-0.4,4.6-1.4c0.3-0.2,0.5-0.5,0.5-0.9v-14C27,5.3,26.8,5,26.5,4.8z"
+    />
+  </svg>
+);
+
 type WebApi = ComponentFramework.WebApi;
 type UserSettings = ComponentFramework.UserSettings;
 
@@ -64,10 +82,21 @@ export interface RealignmentApprovalProcessProps {
 const REALIGNMENT_ENTITY = "book_realignments";
 const STATE_APPROVED = "book_newstateapproved";
 const BE_DECISION = "book_bedecision";
+// National (RF-to-RF) chain: RI Approval → CSOR Approval → (BE Approval when Fund/SAG differs).
+// Mirrors RealignmentValidator.IsOprApprovalChain / FiscalYearHelper.IsLegacyFiscalYear
+// (LOANameBuilder.LegacyGrainLastFy = 26). book_newfiscalyear is the goal_fiscalyear
+// picklist whose option value is the year; book_fiscalyear is the formula fallback.
+const NEW_FISCAL_YEAR = "book_newfiscalyear";
+const FISCAL_YEAR = "book_fiscalyear";
+const LEGACY_LAST_FY = 26;
+const RI_DECISION = "book_ridecision";
+const CSOR_DECISION = "book_csordecision";
+// The NPM Concurrence banner is hidden for now (no dedicated NPM contacts to enforce it).
+const SHOW_NPM_CONCURRENCE_BANNER = false;
 const DENIAL_REASON = "book_denialreason";
 const SAME_FUND_SAG = "book_samefundandsag";
 // FY27 item-based realignments take their shape from the item rollup, not the
-// legacy parent flag: book_allsamefundsag + the entry-mode choice (State/OPR).
+// legacy parent flag: book_allsamefundsag + the entry-mode choice (State/National).
 const ALL_SAME_FUND_SAG = "book_allsamefundsag";
 const ENTRY_MODE = "book_realignmententrymode";
 const ENTRY_MODE_STATE = 0;
@@ -104,17 +133,25 @@ const STATE_ROLES = [
   "Book - Checkbook Administrator",
 ];
 const BE_ROLES = ["Book - Budget Executor", "Book - Checkbook Administrator"];
+const RI_ROLES = ["Book - Resource Integrator", "Book - Checkbook Administrator"];
+const CSOR_ROLES = ["Book - CSOR", "Book - Checkbook Administrator"];
 const CHECKBOOK_ADMIN = "Book - Checkbook Administrator";
 
-type Stage = "state" | "npm" | "be" | "done";
+type Stage = "state" | "npm" | "ri" | "csor" | "be" | "done";
 
 interface RealignmentRecord {
   stateApproved: boolean;
   stateDenied: boolean;
+  riApproved: boolean;
+  riDenied: boolean;
+  csorApproved: boolean;
+  csorDenied: boolean;
   beApproved: boolean;
   beDenied: boolean;
   sameFundSag: boolean;
   hasPriors: boolean;
+  // FY26-and-earlier (or no fiscal year): RF-to-RF keeps the old NPM → BE chain.
+  isLegacyFy: boolean;
   // Saved shell with nothing entered yet (no items, no legacy lookups): there is
   // no approval path to show, and guessing one reads as RF-to-RF (NPM then BE).
   isEmptyShell: boolean;
@@ -235,23 +272,48 @@ async function resolveDebitStateBU(
 }
 
 interface Shape {
+  /** National (RF-to-RF) chain: RI → CSOR → (BE). Everything else is the State chain. */
+  isOpr: boolean;
   hasStateStage: boolean;
   hasBEStage: boolean;
   stages: { key: Stage; label: string }[];
 }
 
 /**
- * Picks the chevron set for the realignment's shape — the same three paths the
- * retired BPF encoded:
+ * Picks the chevron set for the realignment's shape:
  *   • Prior→Prior, same Fund/SAG  → State Approval (terminal)
  *   • Prior→Prior, cross Fund/SAG → State Approval → NPM Concurrence → BE Approval
- *   • RF→RF (no priors)           → NPM Concurrence → BE Approval
- * NPM Concurrence is a display/soft stage: it has no dedicated field and only
- * clears when a Budget Executor approves.
+ *   • RF→RF (National), same Fund/SAG  → RI Approval → CSOR Approval → Completed
+ *   • RF→RF (National), cross Fund/SAG → RI Approval → CSOR Approval → BE Approval → Completed
+ * On the State chain NPM Concurrence is a display/soft stage: it has no dedicated
+ * field and only clears when a Budget Executor approves.
  */
 function shapeOf(rec: RealignmentRecord): Shape {
-  if (rec.hasPriors && rec.sameFundSag) {
+  if (!rec.hasPriors && rec.isLegacyFy) {
+    // FY26-and-earlier RF-to-RF keeps the previous chain.
     return {
+      isOpr: false,
+      hasStateStage: false,
+      hasBEStage: true,
+      stages: [
+        { key: "npm", label: "NPM Concurrence" },
+        { key: "be", label: "BE Approval" },
+        { key: "done", label: "Approved" },
+      ],
+    };
+  }
+  if (!rec.hasPriors) {
+    const stages: { key: Stage; label: string }[] = [
+      { key: "ri", label: "Awaiting RI Approval" },
+      { key: "csor", label: "Awaiting CSOR Approval" },
+    ];
+    if (!rec.sameFundSag) stages.push({ key: "be", label: "Awaiting BE Approval" });
+    stages.push({ key: "done", label: "Completed" });
+    return { isOpr: true, hasStateStage: false, hasBEStage: !rec.sameFundSag, stages };
+  }
+  if (rec.sameFundSag) {
+    return {
+      isOpr: false,
       hasStateStage: true,
       hasBEStage: false,
       stages: [
@@ -260,23 +322,12 @@ function shapeOf(rec: RealignmentRecord): Shape {
       ],
     };
   }
-  if (rec.hasPriors) {
-    return {
-      hasStateStage: true,
-      hasBEStage: true,
-      stages: [
-        { key: "state", label: "State Approval" },
-        { key: "npm", label: "NPM Concurrence" },
-        { key: "be", label: "BE Approval" },
-        { key: "done", label: "Approved" },
-      ],
-    };
-  }
   return {
-    hasStateStage: false,
+    isOpr: false,
+    hasStateStage: true,
     hasBEStage: true,
     stages: [
-      { key: "npm", label: "NPM Concurrence" },
+      { key: "state", label: "State Approval" },
       { key: "be", label: "BE Approval" },
       { key: "done", label: "Approved" },
     ],
@@ -323,17 +374,21 @@ export const RealignmentApprovalProcessApp: React.FC<
       const rec = await webAPI.retrieveRecord(
         entityName || REALIGNMENT_ENTITY,
         cleanId,
-        `?$select=${STATE_APPROVED},${BE_DECISION},${DENIAL_REASON},${SAME_FUND_SAG},${ALL_SAME_FUND_SAG},${ENTRY_MODE},${PAYER_CONCURRENCE},${PAYEE_CONCURRENCE},${DEBIT_PRIO_VALUE},${CREDIT_PRIO_VALUE},${DEBIT_LOA_VALUE},${CREDIT_LOA_VALUE}`
+        `?$select=${STATE_APPROVED},${BE_DECISION},${RI_DECISION},${CSOR_DECISION},${NEW_FISCAL_YEAR},${FISCAL_YEAR},${DENIAL_REASON},${SAME_FUND_SAG},${ALL_SAME_FUND_SAG},${ENTRY_MODE},${PAYER_CONCURRENCE},${PAYEE_CONCURRENCE},${DEBIT_PRIO_VALUE},${CREDIT_PRIO_VALUE},${DEBIT_LOA_VALUE},${CREDIT_LOA_VALUE}`
       );
 
       const stateVal = rec[STATE_APPROVED] as number | null;
       const beVal = rec[BE_DECISION] as number | null;
+      const riVal = rec[RI_DECISION] as number | null;
+      const csorVal = rec[CSOR_DECISION] as number | null;
+      const fyRaw = (rec[NEW_FISCAL_YEAR] ?? rec[FISCAL_YEAR]) as number | null | undefined;
+      const isLegacyFy = fyRaw == null || fyRaw % 100 <= LEGACY_LAST_FY;
       const debitPrioId = rec[DEBIT_PRIO_VALUE] as string | null;
       const creditPrioId = rec[CREDIT_PRIO_VALUE] as string | null;
       const entryMode = rec[ENTRY_MODE] as number | null;
 
       // Shape: item-based realignments (entry mode set) come from the item rollup
-      // (book_allsamefundsag + State/OPR entry mode), mirroring RealignmentValidator;
+      // (book_allsamefundsag + State/National entry mode), mirroring RealignmentValidator;
       // legacy single-row realignments use the parent Prio lookups + book_samefundandsag.
       const isItemBased = entryMode !== null && entryMode !== undefined;
       const hasPriors = isItemBased
@@ -346,10 +401,15 @@ export const RealignmentApprovalProcessApp: React.FC<
       setRecord({
         stateApproved: stateVal === APPROVED_VALUE,
         stateDenied: stateVal === DENIED_VALUE,
+        riApproved: riVal === APPROVED_VALUE,
+        riDenied: riVal === DENIED_VALUE,
+        csorApproved: csorVal === APPROVED_VALUE,
+        csorDenied: csorVal === DENIED_VALUE,
         beApproved: beVal === APPROVED_VALUE,
         beDenied: beVal === DENIED_VALUE,
         sameFundSag,
         hasPriors,
+        isLegacyFy,
         isEmptyShell:
           !isItemBased &&
           !debitPrioId &&
@@ -422,6 +482,14 @@ export const RealignmentApprovalProcessApp: React.FC<
     () => BE_ROLES.some((r) => userRoles.has(r)),
     [userRoles]
   );
+  const hasRIRole = React.useMemo(
+    () => RI_ROLES.some((r) => userRoles.has(r)),
+    [userRoles]
+  );
+  const hasCSORRole = React.useMemo(
+    () => CSOR_ROLES.some((r) => userRoles.has(r)),
+    [userRoles]
+  );
   const sameBU = React.useCallback(
     (stateBUId: string | null) => {
       if (isCheckbookAdmin) return true;
@@ -483,29 +551,44 @@ export const RealignmentApprovalProcessApp: React.FC<
   }
 
   const shape = shapeOf(record);
-  const anyDenied = record.stateDenied || record.beDenied;
+  const anyDenied = shape.isOpr
+    ? record.riDenied || record.csorDenied || record.beDenied
+    : record.stateDenied || record.beDenied;
 
-  // Ownership: at any active moment exactly one side may act — the State (until
-  // it has approved, on shapes that have a State stage) else the Budget
-  // Executor. This is what enforces "State cannot push past NPM; BE can."
+  // Ownership: at any active moment exactly one side may act.
+  //   State chain: the State (until it has approved) else the Budget Executor.
+  //     This is what enforces "State cannot push past NPM; BE can."
+  //   National chain:   RI, then CSOR, then (cross Fund/SAG only) the Budget Executor.
   const awaitingState = shape.hasStateStage && !record.stateApproved && !anyDenied;
-  const awaitingBE =
-    shape.hasBEStage && !awaitingState && !record.beApproved && !anyDenied;
-  const done = !awaitingState && !awaitingBE && !anyDenied;
+  const awaitingRI = shape.isOpr && !record.riApproved && !anyDenied;
+  const awaitingCSOR = shape.isOpr && record.riApproved && !record.csorApproved && !anyDenied;
+  const awaitingBE = shape.isOpr
+    ? shape.hasBEStage && record.riApproved && record.csorApproved && !record.beApproved && !anyDenied
+    : shape.hasBEStage && !awaitingState && !record.beApproved && !anyDenied;
+  const done = !awaitingState && !awaitingRI && !awaitingCSOR && !awaitingBE && !anyDenied;
 
-  const current: Stage = awaitingState ? "state" : awaitingBE ? "npm" : "done";
+  const current: Stage = awaitingState
+    ? "state"
+    : awaitingRI
+    ? "ri"
+    : awaitingCSOR
+    ? "csor"
+    : awaitingBE
+    ? shape.isOpr || shape.hasStateStage
+      ? "be"
+      : "npm"
+    : "done";
 
-  // "Complete" per chevron. NPM completes only when BE approves (BE moves the
-  // record forward past it), so npm/be light up together.
+  // "Complete" per chevron. On the State chain NPM completes only when BE approves
+  // (BE moves the record forward past it), so npm/be light up together.
   const flagFor = (key: Stage): boolean => {
     if (key === "state") return record.stateApproved;
+    if (key === "ri") return record.riApproved;
+    if (key === "csor") return record.csorApproved;
     if (key === "npm") return record.beApproved;
     if (key === "be") return record.beApproved;
     // done
-    return (
-      (!shape.hasStateStage || record.stateApproved) &&
-      (!shape.hasBEStage || record.beApproved)
-    );
+    return done;
   };
 
   // Approved and Denied are final: every step goes inactive under the outcome overlay.
@@ -521,6 +604,9 @@ export const RealignmentApprovalProcessApp: React.FC<
     );
 
   const iconFor = (key: Stage): React.ReactElement => {
+    // The final step is always the solid flag (it is never "current": reaching it
+    // is the Approved outcome, which greys the whole stepper).
+    if (key === "done") return <IconFlag />;
     if (isCurrent(key)) return <IconCurrent />;
     if (!outcome && flagFor(key)) return <IconCheck />;
     return <IconFuture />;
@@ -529,13 +615,21 @@ export const RealignmentApprovalProcessApp: React.FC<
   const canApproveState = hasStateRole && sameBU(record.debitStateBUId);
   const canDeny =
     (awaitingState && (hasStateRole || isCheckbookAdmin)) ||
+    (awaitingRI && hasRIRole) ||
+    (awaitingCSOR && hasCSORRole) ||
     (awaitingBE && hasBERole);
 
   const doDeny = async () => {
     // Deny writes the choice field owned by the active stage. On denial the
     // RealignmentProcessor deactivates the record, so this is terminal — there
     // is no "return to editing" (unlike State Swaps, whose denial resets flags).
-    const field = awaitingState ? STATE_APPROVED : BE_DECISION;
+    const field = awaitingState
+      ? STATE_APPROVED
+      : awaitingRI
+      ? RI_DECISION
+      : awaitingCSOR
+      ? CSOR_DECISION
+      : BE_DECISION;
     const saved = await updateFields({
       [field]: DENIED_VALUE,
       [DENIAL_REASON]: denyReason.trim() || null,
@@ -571,7 +665,7 @@ export const RealignmentApprovalProcessApp: React.FC<
           stepper
         )}
 
-        {awaitingBE && (
+        {SHOW_NPM_CONCURRENCE_BANNER && awaitingBE && !shape.isOpr && (
           <Banner kind="info" title="NPM Concurrence">
             Concurrence is not yet enforced (no dedicated NPM contacts). The record is parked here until a Budget
             Executor approves.
@@ -585,23 +679,45 @@ export const RealignmentApprovalProcessApp: React.FC<
             {awaitingState && (
               <Button
                 appearance="subtle"
-                className={mergeClasses(buttons.approve, tint)}
+                className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveState}
                 onClick={() => void updateFields({ [STATE_APPROVED]: APPROVED_VALUE })}
               >
-                Approve — State
+                State Approve
+              </Button>
+            )}
+            {awaitingRI && (
+              <Button
+                appearance="subtle"
+                className={mergeClasses(buttons.approveGreen, tint)}
+                icon={<BadgeCheckIcon />}
+                disabled={busy || isDisabled || !hasRIRole}
+                onClick={() => void updateFields({ [RI_DECISION]: APPROVED_VALUE })}
+              >
+                RI Approve
+              </Button>
+            )}
+            {awaitingCSOR && (
+              <Button
+                appearance="subtle"
+                className={mergeClasses(buttons.approveGreen, tint)}
+                icon={<BadgeCheckIcon />}
+                disabled={busy || isDisabled || !hasCSORRole}
+                onClick={() => void updateFields({ [CSOR_DECISION]: APPROVED_VALUE })}
+              >
+                CSOR Approve
               </Button>
             )}
             {awaitingBE && (
               <Button
                 appearance="subtle"
-                className={mergeClasses(buttons.approve, tint)}
+                className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !hasBERole}
                 onClick={() => void updateFields({ [BE_DECISION]: APPROVED_VALUE })}
               >
-                Approve — Budget Execution
+                BE Approve
               </Button>
             )}
 
@@ -667,6 +783,16 @@ export const RealignmentApprovalProcessApp: React.FC<
                 {!hasStateRole
                   ? "Only State Approvers, State Administrators, or Checkbook Administrators can approve the State stage."
                   : "Only users in the debiting state's business unit can approve the State stage."}
+              </Text>
+            )}
+            {awaitingRI && !hasRIRole && (
+              <Text className={styles.helper}>
+                Only Resource Integrators or Checkbook Administrators can approve RI.
+              </Text>
+            )}
+            {awaitingCSOR && !hasCSORRole && (
+              <Text className={styles.helper}>
+                Only CSOR users or Checkbook Administrators can approve CSOR.
               </Text>
             )}
             {awaitingBE && !hasBERole && (

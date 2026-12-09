@@ -335,6 +335,19 @@ Security role privilege definitions. Privilege depth bitmask: 0=none, 1=user,
 
 ---
 
+## Terminology — Realignment types
+
+- **National** (formerly "OPR"; NPM initiates): RF-to-RF realignment with no Prioritizations. FY27+ approval:
+  same Fund + SAG → RI → CSOR → Complete; different Fund or SAG → RI → CSOR → BE → Complete.
+  FY26 and earlier keep the previous chain (NPM Concurrence → BE Approval).
+- **State** (State PM initiates): Prioritization path. Same Fund + SAG → State Approves → Complete;
+  different Fund or SAG → State Approves → BE Approves → Complete.
+
+Use "National" in user-facing text and approval docs. "OPR" is still the correct term elsewhere
+(LOA/UFR naming segment, `book_realignmententrymode` option label, `Opr*` code identifiers) — don't rename those.
+
+---
+
 ## Review Guidelines
 
 1. **Flows (JSON)** — flag hardcoded environment-specific GUIDs, connection

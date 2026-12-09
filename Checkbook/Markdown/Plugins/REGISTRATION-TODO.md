@@ -30,6 +30,52 @@ and the changes landed since the last merge (`d75d195`).
 
 ---
 
+## 🧭 National realignment approval chain — RI → CSOR → BE (2026-12-09)
+
+FY27+ RF-level (National) realignments approve **RI → CSOR → (BE only when Fund or SAG
+differs)**. FY26-and-earlier and State-path (Prioritization) realignments keep
+their current chain. Spec: [`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTRATION.md) →
+`RealignmentValidator` / `RealignmentProcessor`. **Do the steps in this order**
+(the plugin step filters must exist before the PCF writes the new fields).
+
+1. **Schema** (maker portal, in the Checkbook solution) — on `book_realignments`,
+   confirm these exist; all four decisions use the global **Approvals
+   (`book_approval`)** option set (Approved = 0, Denied = 1):
+   - `book_ridecision` (Choice), `book_ridecisionby` (Lookup → systemuser),
+     `book_ridecisionon` (DateTime)
+   - `book_csordecision` (Choice), `book_csordecisionby` (Lookup → systemuser),
+     `book_csordecisionon` (DateTime)
+   - `book_npminitiatedby` / `book_npminitiatedon` are **unused — delete them**
+     (remove from forms/views first).
+2. **Assembly**: push the rebuilt `Checkbook_Plugins.dll` (update the existing
+   assembly; do not re-register the types).
+3. **`RealignmentValidator`** step (Update `book_realignments`, Pre-Op Sync):
+   - Filtering attributes → `book_newstateapproved, book_bedecision, book_ridecision, book_csordecision`
+   - PreImage attributes → the same four
+4. **`RealignmentProcessor`** step (Update `book_realignments`, Post-Op Sync):
+   - Filtering attributes → `book_newstateapproved, book_bedecision, book_ridecision, book_csordecision`
+   - PreImage unchanged (full image incl. `statecode`)
+5. **Flow "Realignment - CreateLedgerEntries"**: filters on `book_bedecision` /
+   the legacy `book_stateapproved` boolean and encodes the old rule. Rewrite or
+   retire it (the processor already posts the ledger pair).
+6. **Business rules** `Realignments - SetStateApproval` and
+   `Realignments - LockSameSAGFundField`: review that they do not set or lock the
+   new RI / CSOR fields or fight the new chain.
+7. **Form**: add `book_ridecision`, `book_csordecision` (and their By/On, read-only)
+   to the Realignment form(s); field security profiles if the approval fields are
+   profile-protected.
+8. **PCF**: build and import `RealignmentApprovalProcess` **0.1.22** via
+   `ARNGCheckbookExtensions`.
+9. **Smoke test** (sandbox):
+   - FY27 RF-to-RF, same Fund+SAG: RI approves → CSOR approves → completes and posts.
+   - FY27 RF-to-RF, different Fund/SAG: RI → CSOR → BE; completes only after BE.
+   - CSOR before RI → blocked; BE on a same-Fund+SAG record → blocked.
+   - RI / CSOR denial deactivates; a non-RI user approving RI → blocked.
+   - FY26 RF-to-RF: still NPM Concurrence → BE only; an RI/CSOR write → blocked.
+   - State-path realignment: unchanged (State → BE).
+
+---
+
 ## 🏷️ Rename propagation — `book_requirementupdatedon` (2026-12-08)
 
 The column already exists on Prioritization, Prioritization Funding, Requirement

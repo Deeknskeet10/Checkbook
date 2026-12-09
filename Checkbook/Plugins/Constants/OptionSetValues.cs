@@ -165,6 +165,8 @@ namespace Checkbook.Plugins.Constants
     /// NOTE: confirm values in the target env — most custom picklists in this solution
     /// start at 100000000, but BE Decision is documented as 0/1 here.
     /// </summary>
+    // Global book_approval option set: shared by book_bedecision, book_newstateapproved,
+    // book_ridecision and book_csordecision.
     public static class RealignmentBEDecisionValues
     {
         public const int Approved = 0;

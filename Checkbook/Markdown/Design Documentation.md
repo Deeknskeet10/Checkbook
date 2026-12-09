@@ -1067,7 +1067,7 @@ between them.** The row reads as one continuous bar, with the outer ends rounded
 | **First step** | Point on the **right** only. Left edge is flat with **8px radius on the top-left and bottom-left** corners. |
 | **Last step** | **No right-hand point**: right edge is flat with **8px radius on the top-right and bottom-right** corners. Keeps the notch on its left. |
 | **Only one step** | A plain rounded rectangle (8px on all corners). |
-| **Icon** | 20px SVG, **no border/ring on any state**. |
+| **Icon** | 20px SVG, **no border/ring on any state**. Exception: the **final "Completed" step** uses the **solid flag** (15 × 15px, `fill="currentColor"`, 2.5px side margin so it keeps the 20px footprint), in every state. Path: `flag-solid-icon.svg` (32 × 32 grid). The outline version `flag-icon.svg` is stored but not used yet. Rolled out to `RealignmentApprovalProcess` only; `TurnInApprovalProcess` and `StateSwapApprovalProcess` keep the dot until they are upgraded. |
 | **Corner radius** | 8px, the same as table header ends (§7). |
 
 **Step states**
@@ -1077,6 +1077,19 @@ between them.** The row reads as one continuous bar, with the outer ends rounded
 | **Inactive** (not reached yet) | `colorNeutralBackground4` `#f0f0f0` | `colorNeutralForeground3` `#616161` | small dot, `r="4"` |
 | **Current** | brand blue `colorBrandBackground` `#2086ff` | white `#ffffff` | solid dot, **`r="6"`** (was `r="4"` inside a ring) |
 | **Completed** | **`CB.brandLight` `#78b6ff`** | **`CB.brandDark` `#104079`** | solid circle `r="9"` with white check (unchanged) |
+
+**Realignment step sets** (`RealignmentApprovalProcess`)
+
+| Shape | Steps |
+|---|---|
+| National (RF-to-RF), FY27+, same Fund + SAG | Awaiting RI Approval → Awaiting CSOR Approval → Completed |
+| National (RF-to-RF), FY27+, different Fund or SAG | Awaiting RI Approval → Awaiting CSOR Approval → Awaiting BE Approval → Completed |
+| National (RF-to-RF), FY26 and earlier (or no fiscal year) | NPM Concurrence → BE Approval → Approved (previous chain, unchanged) |
+| State (Prioritization), same Fund + SAG | State Approval → Approved (unchanged) |
+| State (Prioritization), different Fund or SAG | State Approval → BE Approval → Approved (NPM Concurrence step removed, per leadership guideline) |
+
+Approve buttons are labelled by stage: **State Approve**, **RI Approve**, **CSOR Approve**, **BE Approve**. All four are green (label and icon `#107c10`, transparent background, green tint on hover). Deny is unchanged. Once the realignment is Approved, the outcome overlay shows the solid flag instead of the check. RI, CSOR and BE can each deny; the reason is saved to `book_denialreason`. The
+"NPM Concurrence" banner is hidden for now (`SHOW_NPM_CONCURRENCE_BANNER = false`).
 
 **Approved / Denied** — once the outcome is final, keep the stepper but set **every
 step to Inactive** (grey, small dot, no current step) and lay the **outcome

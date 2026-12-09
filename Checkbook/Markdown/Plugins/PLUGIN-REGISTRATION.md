@@ -487,6 +487,16 @@ it also **role-gates and stamps** every approval/denial transition — the
   `Book - Budget Executor` / `Book - Checkbook Administrator`.
 - On each transition to Approved it stamps `book_newstateapprovedby/on` /
   `book_bedecisionby/on` (initiating user + UtcNow) via pre-op target mutation.
+- **National (RF-level, no Prioritizations) chain, FY27+ only** (`IsOprApprovalChain`: fiscal year = `book_newfiscalyear`, else `book_fiscalyear`; FY ≤ 26 or blank = legacy, which keeps BE Decision only; RI/CSOR decisions on a legacy or State-path realignment are rejected) — no State stage: RI
+  (`book_ridecision`, `Book - Resource Integrator`) → CSOR (`book_csordecision`,
+  `Book - CSOR`) → BE (`book_bedecision`) **only when Fund or SAG differs**.
+  Checkbook Administrator may act on any stage; RI/CSOR are not BU-scoped. CSOR
+  requires RI approved; BE requires RI + CSOR approved and is rejected on a
+  same-Fund+SAG realignment; a State approval on an RF-level realignment is
+  rejected. RI/CSOR/BE can each deny. Stamps `book_ridecisionby/on` and
+  `book_csordecisionby/on`. The four decision columns use the global
+  `book_approval` option set (Approved=0, Denied=1). `RealignmentProcessor`
+  executes on CSOR approval (same Fund+SAG) or BE approval (otherwise).
 
 Mirrors `StateSwaps/SwapValidator.EnforceApprovalRoles` + `StampApproval`. The
 approval PCF `book_ARNGCheckbook.RealignmentApprovalProcess` mirrors these
@@ -498,7 +508,7 @@ require one. **New columns** (maker portal): `book_newstateapprovedby`,
 
 | # | Message | Primary entity      | Stage          | Mode | Filtering attributes                  | Notes |
 |---|---------|---------------------|----------------|------|---------------------------------------|-------|
-| 1 | Update  | `book_realignments` | Pre-Operation  | Sync | `book_newstateapproved, book_bedecision` | Triggers on approval **and denial** transitions. **Requires PreImage** (`book_newstateapproved, book_bedecision`). Registration **unchanged** — the debit-prio → state read is a live Retrieve; stamps mutate the target. |
+| 1 | Update  | `book_realignments` | Pre-Operation  | Sync | `book_newstateapproved, book_bedecision, book_ridecision, book_csordecision` | Triggers on approval **and denial** transitions. **Requires PreImage** (same four attrs). ⚠ `book_ridecision, book_csordecision` added for the National chain — **update the step's filtering attributes and PreImage in PRT**. The debit-prio → state read and the RI/CSOR prerequisite read are live Retrieves; stamps mutate the target. |
 
 ### `Checkbook.Plugins.Validation.RequirementDetailFundingGuard`
 
@@ -735,7 +745,7 @@ decision check ensures only the actual decision write processes.
 
 | # | Message | Primary entity      | Stage           | Mode | Filtering attributes                     | Notes |
 |---|---------|---------------------|-----------------|------|------------------------------------------|-------|
-| 1 | Update  | `book_realignments` | Post-Operation  | Sync | `book_newstateapproved, book_bedecision` | Fires when a decision value is in the payload and the record is active. **Requires PreImage** (full image — must include `statecode`; reads many attrs via `GetEffective*` and `TryGetPreImage`). |
+| 1 | Update  | `book_realignments` | Post-Operation  | Sync | `book_newstateapproved, book_bedecision, book_ridecision, book_csordecision` | ⚠ `book_ridecision, book_csordecision` added for the National chain — **update the step's filtering attributes in PRT**. Fires when a decision value is in the payload and the record is active. **Requires PreImage** (full image — must include `statecode`; reads many attrs via `GetEffective*` and `TryGetPreImage`). |
 
 ### `Checkbook.Plugins.Realignments.RealignmentNameSetter`
 
@@ -2013,7 +2023,7 @@ to sort the right pane by **Message** then by **Primary Entity**.
 - [ ] `Checkbook.Plugins.Validation.PrioritizationPullbackFundingCleanup`
   - [ ] Update of `book_prioritization` — Post-Op Sync, PreImage `book_approvalstatus`, filter `book_approvalstatus`
 - [ ] `Checkbook.Plugins.Validation.RealignmentValidator`
-  - [ ] Update of `book_realignments` — Pre-Op Sync, PreImage
+  - [ ] Update of `book_realignments` — Pre-Op Sync, PreImage, filter `book_newstateapproved, book_bedecision, book_ridecision, book_csordecision` (⚠ `book_ridecision, book_csordecision` added Dec 2026 — National chain; add them to **both** the filter and the PreImage)
 - [ ] `Checkbook.Plugins.Validation.RequirementDetailFundingGuard`
   - [ ] Create + Update of `book_requirementdetailfunding` — Pre-Op Sync, Update has PreImage
   - [ ] Create of `book_prioritization` — Pre-Op Sync, **Rank 20** (after `PrioritizationFundCenterBackfill` at 10, before `PrioritizationNameSetter` at 30)
@@ -2028,7 +2038,7 @@ to sort the right pane by **Message** then by **Primary Entity**.
 - [ ] `Checkbook.Plugins.Realignments.SetSameFundSagFlagPlugin`
   - [ ] Create + Update of `book_realignments` — Pre-Op Sync, Update has PreImage
 - [ ] `Checkbook.Plugins.Realignments.RealignmentProcessor`
-  - [ ] Update of `book_realignments` — Post-Op Sync, PreImage, filter `book_newstateapproved, book_bedecision`
+  - [ ] Update of `book_realignments` — Post-Op Sync, PreImage (incl. `statecode`), filter `book_newstateapproved, book_bedecision, book_ridecision, book_csordecision` (⚠ `book_ridecision, book_csordecision` added Dec 2026 — National chain; filter only, no new PreImage column needed)
 
 ### Items
 - [ ] `Checkbook.Plugins.Items.ItemizedDetailsSynchronizer`
