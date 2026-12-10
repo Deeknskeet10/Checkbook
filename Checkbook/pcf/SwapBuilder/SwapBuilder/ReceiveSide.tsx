@@ -1,12 +1,5 @@
 import * as React from "react";
-import {
-  Button,
-  Combobox,
-  Option,
-  Spinner,
-  Text,
-  mergeClasses,
-} from "@fluentui/react-components";
+import { Button, Combobox, Option, Spinner, Text, mergeClasses } from "@fluentui/react-components";
 import {
   WebApi,
   PRIO_FUNDING,
@@ -37,10 +30,21 @@ import {
   errorText,
   useStyles,
 } from "./shared";
-import { AmountInput, DetailGrid, DetailStatus, FlowLabel, LineHead, detailBalanced, detailInvalid, sourceChips } from "./details";
+import {
+  AmountInput,
+  DetailGrid,
+  DetailStatus,
+  FlowLabel,
+  LineHead,
+  detailBalanced,
+  detailInvalid,
+  sourceChips,
+} from "./details";
 import {
   AddIcon,
   CB,
+  ChipList,
+  CloseIcon,
   CollapsiblePanel,
   DeleteIcon,
   ErrorBar,
@@ -102,8 +106,7 @@ let nextKey = 0;
 const amountOf = (pkg: Package, d: Draft): number => (pkg.parts.length === 1 ? pkg.total : num(d.amount));
 const allocated = (pkg: Package): number => pkg.parts.reduce((s, d) => s + amountOf(pkg, d), 0);
 /** The package's "Allocated" card: Σ amounts of the parts that have a landing line picked. */
-const placed = (pkg: Package): number =>
-  pkg.parts.reduce((s, d) => s + (d.pick ? amountOf(pkg, d) : 0), 0);
+const placed = (pkg: Package): number => pkg.parts.reduce((s, d) => s + (d.pick ? amountOf(pkg, d) : 0), 0);
 const packageOk = (pkg: Package): boolean =>
   Math.abs(allocated(pkg) - pkg.total) < EPS && pkg.parts.every((d) => amountOf(pkg, d) > EPS);
 
@@ -130,7 +133,12 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       pfId,
       source: parts[0],
       total: sumAmounts(parts),
-      parts: parts.map((p) => ({ key: p.id, saved: p, amount: String(p.amount), pick: p.creditPfId })),
+      parts: parts.map((p) => ({
+        key: p.id,
+        saved: p,
+        amount: String(p.amount),
+        pick: p.creditPfId,
+      })),
     }))
   );
   const [details, setDetails] = React.useState<Record<string, DetailBlock>>({});
@@ -178,7 +186,10 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     const c = byId.get(d.pick);
     if (!c?.itemized) continue;
     const cur = itemizedRequired.get(c.prioId);
-    itemizedRequired.set(c.prioId, { name: c.prioName, amount: (cur?.amount ?? 0) + d.amount });
+    itemizedRequired.set(c.prioId, {
+      name: c.prioName,
+      amount: (cur?.amount ?? 0) + d.amount,
+    });
     partsPerPrio.set(c.prioId, (partsPerPrio.get(c.prioId) ?? 0) + 1);
   }
   const itemizedIds = [...itemizedRequired.keys()].join(",");
@@ -198,7 +209,10 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
   const setDetail = (prioId: string, detailId: string, value: string): void =>
     setDetails((d) => ({
       ...d,
-      [prioId]: { ...d[prioId], rows: d[prioId].rows.map((r) => (r.id === detailId ? { ...r, value } : r)) },
+      [prioId]: {
+        ...d[prioId],
+        rows: d[prioId].rows.map((r) => (r.id === detailId ? { ...r, value } : r)),
+      },
     }));
 
   const setParts = (pfId: string, f: (pkg: Package) => Draft[]): void =>
@@ -210,9 +224,17 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       // Splitting a whole package: the first part keeps it all until the user moves some over.
       const parts = pkg.parts.length === 1 ? [{ ...pkg.parts[0], amount: String(pkg.total) }] : pkg.parts;
       const left = Math.round((pkg.total - parts.reduce((s, d) => s + num(d.amount), 0)) * 100) / 100;
-      return [...parts, { key: `new-${nextKey++}`, amount: left > 0 ? String(left) : "", pick: "" }];
+      return [
+        ...parts,
+        {
+          key: `new-${nextKey++}`,
+          amount: left > 0 ? String(left) : "",
+          pick: "",
+        },
+      ];
     });
-  const removeDraft = (pfId: string, key: string): void => setParts(pfId, (pkg) => pkg.parts.filter((d) => d.key !== key));
+  const removeDraft = (pfId: string, key: string): void =>
+    setParts(pfId, (pkg) => pkg.parts.filter((d) => d.key !== key));
 
   const blocksOk = [...itemizedRequired].every(([prioId, req]) => {
     const b = details[prioId];
@@ -237,14 +259,20 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     setError(null);
     try {
       // The sender may have changed an amount since this panel loaded.
-      const now = packagesOf((await loadParts(webAPI, swapId)).filter((p) => p.debitStateId === incoming[0]?.debitStateId));
+      const now = packagesOf(
+        (await loadParts(webAPI, swapId)).filter((p) => p.debitStateId === incoming[0]?.debitStateId)
+      );
       const stale =
         now.size !== packages.length ||
         packages.some((pkg) => Math.abs(sumAmounts(now.get(pkg.pfId) ?? []) - pkg.total) >= EPS);
       if (stale) throw new Error(`${otherState.name} changed what it sends. Refresh the page, then allocate again.`);
 
       const bind = (pick: string): ComponentFramework.WebApi.Entity =>
-        pick ? { "book_CreditPrioritizationFunding@odata.bind": `/${SET.pf}(${pick})` } : {};
+        pick
+          ? {
+              "book_CreditPrioritizationFunding@odata.bind": `/${SET.pf}(${pick})`,
+            }
+          : {};
       // New parts first, then changes, then removals: if creating one fails, nothing has changed.
       for (const pkg of packages) {
         for (const d of pkg.parts.filter((x) => !x.saved)) {
@@ -267,7 +295,9 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       for (const p of incoming) if (!keptIds.has(p.id)) await removePart(webAPI, p.id);
 
       const increases = [...itemizedRequired.keys()].flatMap((prioId) =>
-        (details[prioId]?.rows ?? []).filter((r) => num(r.value) > 0).map((r) => ({ detailId: r.id, amount: num(r.value) }))
+        (details[prioId]?.rows ?? [])
+          .filter((r) => num(r.value) > 0)
+          .map((r) => ({ detailId: r.id, amount: num(r.value) }))
       );
       await saveAdjustments(webAPI, swapId, "increase", myIncreases, increases);
       onSaved();
@@ -315,9 +345,7 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     );
     // A Prioritization another part of this package already lands on isn't offered again
     // (this part's own pick always stays listed).
-    const taken = new Set(
-      pkg.parts.filter((x) => x.key !== d.key && x.pick).map((x) => byId.get(x.pick)?.prioId)
-    );
+    const taken = new Set(pkg.parts.filter((x) => x.key !== d.key && x.pick).map((x) => byId.get(x.pick)?.prioId));
     const fits = compatible.filter((c) => c.id === d.pick || !taken.has(c.prioId));
     const picked = byId.get(d.pick);
     const label = picked ? optionText(picked) : d.pick ? `${d.saved?.creditPrioName} — ${d.saved?.creditLine}` : "";
@@ -333,35 +361,68 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
             : "Every matching Prioritization is already used by another part."}
         </Text>
       ) : (
-        <Combobox
-          appearance="filled-lighter"
-          className={mergeClasses(styles.editable, styles.lineSelect)}
-          listbox={{ className: styles.listbox }}
-          aria-label={`Allocate ${money(amountOf(pkg, d))} from ${partName} to`}
-          placeholder="Type to search your lines"
-          value={query ?? label}
-          selectedOptions={d.pick ? [d.pick] : []}
-          onChange={(e) => setTyped((t) => ({ ...t, [d.key]: e.target.value }))}
-          onOptionSelect={(_, o) => {
-            if (o.optionValue) setPart(pkg.pfId, d.key, { pick: o.optionValue });
-            clearTyped();
-          }}
-          onOpenChange={(_, o) => {
-            if (!o.open) clearTyped();
-          }}
-        >
-          {shown.map((c) => (
-            <Option key={c.id} value={c.id} text={optionText(c)}>
-              {optionText(c)}
-            </Option>
-          ))}
-          {shown.length === 0 && (
-            <Option key="__none" value="" text="" disabled>
-              No lines match your search
-            </Option>
-          )}
-        </Combobox>
+        <div className={styles.pickerRow}>
+          <Combobox
+            appearance="filled-lighter"
+            className={mergeClasses(styles.editable, styles.lineSelect)}
+            listbox={{ className: styles.listbox }}
+            aria-label={`Allocate ${money(amountOf(pkg, d))} from ${partName} to`}
+            placeholder="Type to search your lines"
+            value={query ?? label}
+            selectedOptions={d.pick ? [d.pick] : []}
+            onChange={(e) => setTyped((t) => ({ ...t, [d.key]: e.target.value }))}
+            onOptionSelect={(_, o) => {
+              // Fluent "clears the selection" (no optionValue) as soon as the text is emptied or
+              // stops matching it. Ignore that: keep what the user typed so they can search again,
+              // and keep the pick (it can be changed, not cleared) — closing without choosing
+              // shows it again.
+              if (!o.optionValue) return;
+              setPart(pkg.pfId, d.key, { pick: o.optionValue });
+              clearTyped();
+            }}
+            onOpenChange={(_, o) => {
+              if (!o.open) clearTyped();
+            }}
+          >
+            {shown.map((c) => (
+              <Option key={c.id} value={c.id} text={optionText(c)}>
+                {optionText(c)}
+              </Option>
+            ))}
+            {shown.length === 0 && (
+              <Option key="__none" value="" text="" disabled>
+                No lines match your search
+              </Option>
+            )}
+          </Combobox>
+          {/* Gray X right of the box: empties it and puts the cursor back in to search again.
+            The current pick stays until another line is chosen (closing the list without
+            choosing shows it again). */}
+          <Button
+            appearance="subtle"
+            size="small"
+            className={styles.iconButton}
+            icon={<CloseIcon size={14} />}
+            aria-label={`Clear the Allocate to box for ${partName}`}
+            title="Clear"
+            disabled={(query ?? label) === ""}
+            // Keep focus in the box, so the list doesn't close and restore the pick.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              setTyped((t) => ({ ...t, [d.key]: "" }));
+              e.currentTarget.parentElement?.querySelector("input")?.focus();
+            }}
+          />
+        </div>
       );
+    // The picked line, spelled out under the box: the option text hides its SAG in the long
+    // name. Chips in the package head's order (SAG · PG · FUND) so the two compare at a glance.
+    const pickedSummary = d.pick ? (
+      <div className={styles.pickedLine}>
+        <Text className={styles.pickedLineName}>{picked ? picked.rfName : d.saved?.creditLine}</Text>
+        {picked && <ChipList chips={sourceChips(picked.fund, picked.sag, picked.pg)} />}
+      </div>
+    ) : null;
 
     const inline = picked?.itemized && partsPerPrio.get(picked.prioId) === 1 ? picked : undefined;
     return (
@@ -405,12 +466,14 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
             aside={detailStatus(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? 0)}
           >
             {picker}
+            {pickedSummary}
             {detailBlock(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? 0, inline.prioName, true)}
           </CollapsiblePanel>
         ) : (
           <div className={styles.pickerField}>
             <Text className={styles.fieldLabel}>Allocate to</Text>
             {picker}
+            {pickedSummary}
           </div>
         )}
       </div>
@@ -492,15 +555,17 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       tone="aquamarine"
     >
       {incoming.length === 0 ? (
-        <Text className={styles.muted}>{otherState.name} has not sent anything to {myState.name} yet.</Text>
+        <Text className={styles.muted}>
+          {otherState.name} has not sent anything to {myState.name} yet.
+        </Text>
       ) : candidates === null ? (
         <Spinner size="tiny" label="Loading your funded lines…" />
       ) : (
         <>
           <Text className={styles.muted}>
-            Allocate what you receive to a funded line on one of your NPM Review Prioritizations whose Fund has the
-            same appropriation and Fiscal Year. The Fund, PG and SAG can differ. Split an amount into parts to land it
-            on more than one line. Requested is raised only when the new Funded would exceed it.
+            Allocate what you receive to a funded line on one of your NPM Review Prioritizations whose Fund has the same
+            appropriation and Fiscal Year. The Fund, PG and SAG can differ. Split an amount into parts to land it on
+            more than one line. Requested is raised only when the new Funded would exceed it.
           </Text>
           {/* A strong rule above every package, so one package's Split doesn't run into the
               next package's title. */}

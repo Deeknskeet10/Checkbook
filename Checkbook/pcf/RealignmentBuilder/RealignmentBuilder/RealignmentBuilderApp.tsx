@@ -120,7 +120,7 @@ const detailChips = (tdc: string, mdep: string): ChipData[] =>
 /** Fund / PG / SAG of a Prioritization Funding as "Label: value" chips. */
 const fundingChips = (pf: PfFunding): ChipData[] =>
   [
-    { type: "fund", label: "Fund", value: pf.fundName },
+    { type: "fund", label: "Fund", value: pf.fundKey },
     { type: "pg", label: "PG", value: pf.pgName },
     { type: "sag", label: "SAG", value: pf.sagName },
   ].filter((c) => c.value !== "");
@@ -1030,10 +1030,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                 {negativeAmount && <div className={styles.noteDanger}>The amount cannot be negative.</div>}
                 {sameFundSag === true && <Banner kind="info">Same Fund, PG and SAG: State approval only.</Banner>}
                 {sameFundSag === false && (
-                  <Banner kind="warn">
-                    Fund, PG or SAG differ: this realignment also needs a BE decision and moves AFP / Allotment
-                    distributions.
-                  </Banner>
+                  <Banner kind="warn">FUND, PG or SAG differ, BE Approval is required.</Banner>
                 )}
 
                 {/* Section 2: figure cards + Itemized Detail table, Debit | Credit */}

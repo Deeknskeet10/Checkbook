@@ -96,6 +96,11 @@ export interface Part {
   fundName: string;
   pgName: string;
   sagName: string; // the debit line's LOA SAG ("" if the user can't read that line)
+  /** LOA PG of the debit line, and LOA SAG / PG of the credit line ("" if unknown or unreadable).
+   *  With sagName they decide whether the part crosses SAG (see crossSagPairs). */
+  debitLoaPg: string;
+  creditSagName: string;
+  creditPgName: string;
 }
 
 export async function loadParts(webAPI: WebApi, swapId: string): Promise<Part[]> {
@@ -126,23 +131,72 @@ export async function loadParts(webAPI: WebApi, swapId: string): Promise<Part[]>
     fundName: fv(e, "book_fund"),
     pgName: fv(e, "book_pg"),
     sagName: "",
+    debitLoaPg: "",
+    creditSagName: "",
+    creditPgName: "",
   }));
-  // SAG lives on the debit line's LOA. A separate read (not a deeper $expand) so a line
-  // this user can't read just drops its SAG chip instead of failing the whole load.
-  const pfIds = [...new Set(parts.map((l) => l.debitPfId).filter((x) => x !== ""))];
+  // SAG / PG live on each line's LOA. A separate read (not a deeper $expand) so a line this
+  // user can't read (the other state's) just drops its SAG instead of failing the whole load.
+  const pfIds = [...new Set(parts.flatMap((l) => [l.debitPfId, l.creditPfId]).filter((x) => x !== ""))];
   if (pfIds.length > 0) {
     try {
       const pfs = await webAPI.retrieveMultipleRecords(
         PRIO_FUNDING,
         PF_SELECT + "&$filter=" + pfIds.map((x) => `book_prioritizationfundingid eq ${x}`).join(" or ")
       );
-      const sag = new Map(pfs.entities.map(readPfLine).map((l) => [l.id, l.sag]));
-      for (const l of parts) l.sagName = sag.get(l.debitPfId) ?? "";
+      const lines = new Map(pfs.entities.map(readPfLine).map((l) => [l.id, l]));
+      for (const l of parts) {
+        const debit = lines.get(l.debitPfId);
+        const credit = lines.get(l.creditPfId);
+        l.sagName = debit?.sag ?? "";
+        l.debitLoaPg = debit?.pg ?? "";
+        l.creditSagName = credit?.sag ?? "";
+        l.creditPgName = credit?.pg ?? "";
+      }
     } catch {
-      /* chips are context only — keep the parts without SAG */
+      /* chips and the cross-SAG banner are context only — keep the parts without SAG */
     }
   }
   return parts;
+}
+
+/** One distinct cross-SAG move: from the sending state's SAG (or PG) to the receiving state's. */
+export interface CrossSagPair {
+  fromState: string;
+  toState: string;
+  /** "SAG", or "PG" when either line has no SAG (provisional server fallback). */
+  kind: "SAG" | "PG";
+  from: string;
+  to: string;
+}
+
+/**
+ * The placed parts that move money to a different SAG, one entry per distinct pair, in part
+ * order. Mirrors SwapRules.CrossesSagLine on the server: both lines with a SAG → compare SAGs;
+ * otherwise compare PGs (provisional fallback); neither comparable → crossing.
+ * The server's book_crosssag stays the authority; this only names the SAGs involved.
+ */
+export function crossSagPairs(
+  parts: Part[],
+  stateName: (stateId: string) => string,
+  otherName: (stateId: string) => string
+): CrossSagPair[] {
+  const pairs = new Map<string, CrossSagPair>();
+  const add = (p: Part, kind: "SAG" | "PG", from: string, to: string): void => {
+    const pair = { fromState: stateName(p.debitStateId), toState: otherName(p.debitStateId), kind, from, to };
+    pairs.set(`${pair.fromState}|${kind}|${from}|${to}`, pair);
+  };
+  for (const p of parts) {
+    if (!p.debitPfId || !p.creditPfId) continue;
+    if (p.sagName && p.creditSagName) {
+      if (p.sagName !== p.creditSagName) add(p, "SAG", p.sagName, p.creditSagName);
+    } else if (p.debitLoaPg && p.creditPgName) {
+      if (p.debitLoaPg !== p.creditPgName) add(p, "PG", p.debitLoaPg, p.creditPgName);
+    } else {
+      add(p, "SAG", p.sagName || "unknown", p.creditSagName || "unknown");
+    }
+  }
+  return [...pairs.values()];
 }
 
 /** Parts grouped into the packages the sender sent: one per debit PF, oldest part first. */
@@ -558,6 +612,8 @@ export const useStyles = makeStyles({
   amtInput: { width: "140px" },
   landsOn: { maxWidth: "220px", whiteSpace: "normal", textAlign: "right" },
   lineSelect: { width: "100%", minWidth: "200px" },
+  /** Receiving "Allocate to" box with its clear (X) button on the right. */
+  pickerRow: { display: "flex", alignItems: "center", columnGap: "4px", minWidth: 0, "& > .fui-Combobox": { flexGrow: 1 } },
 
   // ---- Line / package sections (no table header): name + chips left, money card right.
   lineHead: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "12px", rowGap: "8px", width: "100%" },
@@ -589,6 +645,9 @@ export const useStyles = makeStyles({
   },
   /** Picked line shown next to a collapsible "Allocate to" title. */
   pickedHint: { fontWeight: tokens.fontWeightRegular, color: tokens.colorNeutralForeground3, fontSize: "12px" },
+  /** Receiving: the picked line under the "Allocate to" box — name, then SAG / PG / FUND chips. */
+  pickedLine: { display: "flex", flexDirection: "column", rowGap: "4px", minWidth: 0, paddingTop: "4px" },
+  pickedLineName: { fontSize: "14px", fontWeight: tokens.fontWeightRegular, color: "#000", wordBreak: "break-word" },
 
   balanceRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "10px", rowGap: "6px" },
   /** A lone action centred under a list (Receiving: Split). */

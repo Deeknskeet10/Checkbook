@@ -149,6 +149,13 @@ change**; with neither comparable it counts as crossing. `SwapRules.CrossesSag` 
 | Any part crosses SAG — e.g. A 131 → B 121, and/or A 111 ← B 141 | State A → State B → BE | BE approval |
 | FY26 | State A → State B → BE | BE approval (unchanged) |
 
+**SwapBuilder banner** (above the state panels, from saved data, once any part has a landing line):
+`book_crosssag` = true → yellow *"This Swap includes allocation of money from &lt;State&gt; SAG: x to
+&lt;State&gt; SAG: y. BE Approval is required."* (one "from … to …" per distinct crossing pair, named
+client-side with the same SAG-then-PG rule; more than 3 pairs → *"This Swap includes cross-SAG
+allocations of money (111 to 113 | 112 to 114 | 113 to 115...). BE Approval is required."*); false → blue *"This Swap doesn't include any cross-SAG
+allocation, no BE approval is needed."*
+
 ## 6. Execution order (`SwapExecutor`, on the posting approval)
 
 Per item, **debit-first** so every intermediate state is valid without relying on bypasses

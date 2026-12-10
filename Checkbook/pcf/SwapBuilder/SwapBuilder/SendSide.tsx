@@ -300,7 +300,7 @@ export const SendSide: React.FC<SendSideProps> = ({
       key={l.id}
       label={l.rfName}
       title={
-        <LineHead name={l.rfName} chips={fundedLineChips(l.funded, l.fund, l.sag)} cardTitle="Sending" amount={lineSent(l)} />
+        <LineHead name={l.rfName} chips={fundedLineChips(l.funded, l.fund, l.sag, l.pg)} cardTitle="Sending" amount={lineSent(l)} />
       }
     >
       <Text className={styles.fieldLabel}>Sending</Text>

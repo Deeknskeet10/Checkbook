@@ -35,19 +35,22 @@ export const lineChips = (fund: string, sag: string): ChipData[] =>
     ["fund", "FUND", fund],
     ["sag", "SAG", sag],
   ]);
-/** FUNDED (abbreviated) / FUND / SAG chips under a Requirement Funding line being sent. */
-export const fundedLineChips = (funded: number, fund: string, sag: string): ChipData[] =>
+/** FUNDED (abbreviated) / SAG / PG / FUND chips under a Requirement Funding line being sent.
+ *  SAG comes early so it stays visible when ChipList folds the rest into "+N"
+ *  (SAG · PG · FUND in the same order as the Receiving side, so the two compare at a glance). */
+export const fundedLineChips = (funded: number, fund: string, sag: string, pg: string): ChipData[] =>
   chips([
     ["funded", "FUNDED", moneyShort(funded)],
-    ["fund", "FUND", fund],
-    ["sag", "SAG", sag],
-  ]);
-/** FUND / SAG / PG chips under an incoming amount: where the money comes from. */
-export const sourceChips = (fund: string, sag: string, pg: string): ChipData[] =>
-  chips([
-    ["fund", "FUND", fund],
     ["sag", "SAG", sag],
     ["pg", "PG", pg],
+    ["fund", "FUND", fund],
+  ]);
+/** SAG / PG / FUND chips under an incoming amount: where the money comes from. */
+export const sourceChips = (fund: string, sag: string, pg: string): ChipData[] =>
+  chips([
+    ["sag", "SAG", sag],
+    ["pg", "PG", pg],
+    ["fund", "FUND", fund],
   ]);
 /** TDC / MDEP chips under an item name (Table 2), as on the Itemized Details Grid. */
 export const detailChips = (tdc: string, mdep: string): ChipData[] =>

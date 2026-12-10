@@ -21,6 +21,8 @@ import {
   errorText,
   flowStatus,
   FlowStatus,
+  crossSagPairs,
+  CrossSagPair,
   useStyles,
 } from "./shared";
 import { ChevronIcon, CollapsiblePanel, ErrorBar, NoticeBar, checkbookTheme, StatusLabel } from "./designSystem";
@@ -43,6 +45,8 @@ interface Loaded {
   approved: boolean; // either state or BE — SwapLineLock freezes the lines
   stateAApproved: boolean;
   stateBApproved: boolean;
+  /** book_crosssag, kept by SwapRollupPlugin (sync) on every part save: BE must approve. */
+  crossSag: boolean;
   fy: number | null;
   stateA: StateRef | null;
   stateB: StateRef | null;
@@ -111,7 +115,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
             SWAP,
             id,
             "?$select=statecode,book_newfiscalyear,_book_statea_value,_book_stateb_value," +
-              "book_stateaapproved,book_statebapproved,book_beapproved"
+              "book_stateaapproved,book_statebapproved,book_beapproved,book_crosssag"
           ),
           roleQuery,
           userQuery,
@@ -139,6 +143,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           approved: rec.book_stateaapproved === true || rec.book_statebapproved === true || rec.book_beapproved === true,
           stateAApproved: rec.book_stateaapproved === true,
           stateBApproved: rec.book_statebapproved === true,
+          crossSag: rec.book_crosssag === true,
           fy: rec.book_newfiscalyear == null ? null : num(rec.book_newfiscalyear),
           stateA,
           stateB,
@@ -200,6 +205,22 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
     window.dispatchEvent(new CustomEvent(ITEMS_SAVED_EVENT, { detail: { id } }));
   };
 
+  // Cross-SAG notice, from saved data: shown once any part has a landing line (until then
+  // there is nothing to compare). Colour follows the server's book_crosssag; the SAG pairs
+  // are named from the parts.
+  const nameOf = (stateId: string): string => (stateId === stateA.id ? stateA.name : stateB.name);
+  const otherOf = (stateId: string): string => (stateId === stateA.id ? stateB.name : stateA.name);
+  const anyPlaced = data.parts.some((p) => p.creditPfId);
+  const pairs = data.crossSag ? crossSagPairs(data.parts, nameOf, otherOf) : [];
+  const crossSagNotice = !anyPlaced
+    ? null
+    : data.crossSag
+      ? banner(
+          "warning",
+          `${crossSagText(pairs)} BE Approval is required.`
+        )
+      : banner("info", "This Swap doesn't include any cross-SAG allocation, no BE approval is needed.");
+
   return wrap(
     <>
       {locked &&
@@ -209,6 +230,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
         )}
       {sides.length === 0 &&
         banner("info", `Only ${stateA.name} and ${stateB.name} users can view this swap.`)}
+      {crossSagNotice}
       <div
         className={mergeClasses(
           styles.panels,
@@ -327,6 +349,25 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
       </div>
     </>
   );
+};
+
+/** Most cross-SAG pairs the banner spells out; beyond that it lists the first few and "...". */
+const MAX_PAIRS_SHOWN = 3;
+
+/**
+ * First sentence of the cross-SAG banner.
+ * Up to 3 pairs: "… from California SAG: 1G to Idaho SAG: 1H and Idaho SAG: 131 to California SAG: 121."
+ * More: "… cross-SAG allocations of money (111 to 113 | 112 to 114 | 113 to 115...)."
+ */
+const crossSagText = (pairs: CrossSagPair[]): string => {
+  if (pairs.length === 0) return "This Swap includes a cross-SAG allocation.";
+  if (pairs.length > MAX_PAIRS_SHOWN) {
+    const shown = pairs.slice(0, MAX_PAIRS_SHOWN).map((p) => `${p.from} to ${p.to}`);
+    return `This Swap includes cross-SAG allocations of money (${shown.join(" | ")}...).`;
+  }
+  const full = pairs.map((p) => `${p.fromState} ${p.kind}: ${p.from} to ${p.toState} ${p.kind}: ${p.to}`);
+  const joined = full.length === 1 ? full[0] : `${full.slice(0, -1).join(", ")} and ${full[full.length - 1]}`;
+  return `This Swap includes allocation of money from ${joined}.`;
 };
 
 /** Read-only view of one state's side: what it sends, what it receives, and its detail adjustments. */

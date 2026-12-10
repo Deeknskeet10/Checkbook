@@ -153,8 +153,8 @@ export interface PfFunding {
   /** Fund / PG / SAG of the row's Line of Accounting; "" when it could not be resolved. */
   fundSagKey: string;
   fundSagLabel: string;
-  /** The Line of Accounting's Fund / PG / SAG names, for the chips; "" when unresolved. */
-  fundName: string;
+  /** For the chips; "" when unresolved. The Fund shows its Fund Key (else its name): Fund names repeat. */
+  fundKey: string;
   pgName: string;
   sagName: string;
 }
@@ -190,7 +190,7 @@ export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<P
 
   const byLoa = new Map<
     string,
-    { key: string; label: string; fundName: string; pgName: string; sagName: string }
+    { key: string; label: string; fundId: string; fundName: string; pgName: string; sagName: string }
   >();
   const loaIds = [...new Set(rows.map((r) => r.loaId).filter(Boolean))];
   for (const part of chunk(loaIds, ID_CHUNK)) {
@@ -202,6 +202,7 @@ export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<P
       const attrs = ["_book_fund_value", "_book_pg_value", "_book_sag_value"];
       const fv = (a: string): string => (e[`${a}@OData.Community.Display.V1.FormattedValue`] as string) ?? "";
       byLoa.set(cleanId(e.book_fundinglineid), {
+        fundId: cleanId(e[attrs[0]]),
         fundName: fv(attrs[0]),
         pgName: fv(attrs[1]),
         sagName: fv(attrs[2]),
@@ -214,12 +215,22 @@ export async function loadPrioFunding(webAPI: WebApi, prioId: string): Promise<P
     }
   }
 
+  const fundKeys = new Map<string, string>();
+  const fundIds = [...new Set([...byLoa.values()].map((l) => l.fundId).filter(Boolean))];
+  for (const part of chunk(fundIds, ID_CHUNK)) {
+    const funds = await webAPI.retrieveMultipleRecords(FUND, `?$select=book_fundkey&$filter=${orEq("book_fundid", part)}`);
+    for (const e of funds.entities) {
+      const key = ((e.book_fundkey as string) ?? "").trim();
+      if (key) fundKeys.set(cleanId(e.book_fundid), key);
+    }
+  }
+
   return rows
     .map(({ loaId, ...r }) => ({
       ...r,
       fundSagKey: byLoa.get(loaId)?.key ?? "",
       fundSagLabel: byLoa.get(loaId)?.label ?? "",
-      fundName: byLoa.get(loaId)?.fundName ?? "",
+      fundKey: fundKeys.get(byLoa.get(loaId)?.fundId ?? "") ?? byLoa.get(loaId)?.fundName ?? "",
       pgName: byLoa.get(loaId)?.pgName ?? "",
       sagName: byLoa.get(loaId)?.sagName ?? "",
     }))
