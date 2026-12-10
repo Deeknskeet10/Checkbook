@@ -271,11 +271,24 @@ cd pcf/ItemizedDetailsGrid
 npm install                  # required after a fresh clone — node_modules is git-ignored
 npm run build
 
-# Build the importable delivery solution
+# Build the importable delivery solution — preferred: the script (or the GUI,
+# devtools/build-extensions-gui.cmd). It npm-installs where needed, bumps the
+# solution version's last number (so Dataverse treats the import as an upgrade),
+# builds, and copies the zip into solutions/.
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/build-extensions.ps1
+
+# Plain build (no solution version bump):
 cd solution/ARNGCheckbookExtensions
 dotnet build -c Release
 # → bin/Release/ARNGCheckbookExtensions.zip   (unmanaged, publisher: book)
 ```
+
+> **Note — the zip to import is `solutions/ARNGCheckbookExtensions.zip`.** Every build
+> copies it there after creation: the `CopyZipToSolutions` target in
+> `ARNGCheckbookExtensions.cdsproj` runs after any `dotnet build`, and
+> `build-extensions.ps1` copies it too. `bin/` is git-ignored; `solutions/` is not.
+> Always hand over / import the copy in `solutions/`, and build with the script when
+> the import must register as a new solution version.
 
 `ARNGCheckbookExtensions` is an **unmanaged delivery solution** under the
 `ARNGCheckbook` publisher (prefix `book`). It is the vehicle for shipping new

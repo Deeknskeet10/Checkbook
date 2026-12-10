@@ -57,6 +57,53 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
             }).ToList();
         }
 
+        /// <summary>
+        /// True when the swap needs BE approval: an FY26 swap (always), or an FY27+ swap with a
+        /// part whose receiving line's SAG differs from its sending line's SAG. When either line
+        /// has no SAG, the part is compared by PG instead (see <see cref="CrossesSagLine"/>;
+        /// that fallback is provisional and subject to change). Parts not placed yet are
+        /// ignored — approval requires every part placed, and SwapLineLock freezes the parts
+        /// once a state approves, so the answer can't change mid-approval.
+        /// <paramref name="swap"/> must carry book_newfiscalyear.
+        /// </summary>
+        public static bool CrossesSag(IOrganizationService service, ITracingService tracing, Entity swap)
+        {
+            if (IsLegacy(swap)) return true;
+            var legs = LoadLegs(service, swap.Id).Where(l => l.DebitPF != null && l.CreditPF != null).ToList();
+            if (legs.Count == 0) return false;
+
+            var pfs = SwapPfContext.Load(service, legs.SelectMany(l => new[] { l.DebitPF.Id, l.CreditPF.Id }));
+            foreach (var leg in legs)
+            {
+                // A PF that can't be read fails SwapRules.Validate anyway; count it as crossing.
+                if (!pfs.TryGetValue(leg.DebitPF.Id, out var debit) || !pfs.TryGetValue(leg.CreditPF.Id, out var credit))
+                    return true;
+                if (CrossesSagLine(debit, credit))
+                {
+                    tracing.Trace(
+                        $"SwapRules: item {leg.SwapItemId} crosses SAG (SAG {debit.SAG?.Id} → {credit.SAG?.Id}, " +
+                        $"PG {debit.PG?.Id} → {credit.PG?.Id}); BE approval required.");
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether one part moves money to a different SAG. Both lines with a SAG: compare SAGs.
+        /// Either line without a SAG (LOAs of appropriations keyed by PG): compare PGs instead;
+        /// a part with neither comparable counts as crossing, so BE reviews it.
+        /// NOTE: the no-SAG → PG fallback is provisional and subject to change (2026-12-10).
+        /// </summary>
+        private static bool CrossesSagLine(SwapPfContext debit, SwapPfContext credit)
+        {
+            if (debit.SAG != null && credit.SAG != null)
+                return debit.SAG.Id != credit.SAG.Id;
+            if (debit.PG != null && credit.PG != null)
+                return debit.PG.Id != credit.PG.Id;
+            return true;
+        }
+
         public static void Validate(IOrganizationService service, ITracingService tracing, Guid swapId)
         {
             var legs = LoadLegs(service, swapId);

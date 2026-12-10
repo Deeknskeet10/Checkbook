@@ -909,7 +909,7 @@ A **1px**, full-width line (`colorNeutralStroke2`) between groups inside a secti
 
 **Module footer:** a module's Confirm button goes at the **bottom**, below a separator,
 with its hint text and error bar between the separator and the button (SwapBuilder:
-*Confirm Sent Amount*, *Confirm Received Amount*).
+*Send*, *Allocate*).
 
 ### Line section: name + money card (SwapBuilder)
 

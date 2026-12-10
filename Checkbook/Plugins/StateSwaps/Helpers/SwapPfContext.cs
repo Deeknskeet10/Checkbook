@@ -33,6 +33,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
         public EntityReference LOA;
         public EntityReference Fund;
         public EntityReference PG;
+        /// <summary>The LOA's SAG. Decides whether a leg crosses SAG (BE approval needed).</summary>
+        public EntityReference SAG;
         public string FundName;
         public int? FundFiscalYear;
 
@@ -114,6 +116,7 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                                          to='{RequirementFundingAttributes.LineOfAccounting}' link-type='outer' alias='loa'>
                                 <attribute name='{FundingLineAttributes.Fund}'/>
                                 <attribute name='{FundingLineAttributes.PG}'/>
+                                <attribute name='{FundingLineAttributes.SAG}'/>
                                 <link-entity name='{EntityNames.Fund}' from='{FundAttributes.Id}'
                                              to='{FundingLineAttributes.Fund}' link-type='outer' alias='f'>
                                     <attribute name='{FundAttributes.Name}'/>
@@ -147,6 +150,7 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                     LOA = AliasedValueHelper.GetReference(row, "rf." + RequirementFundingAttributes.LineOfAccounting),
                     Fund = AliasedValueHelper.GetReference(row, "loa." + FundingLineAttributes.Fund),
                     PG = AliasedValueHelper.GetReference(row, "loa." + FundingLineAttributes.PG),
+                    SAG = AliasedValueHelper.GetReference(row, "loa." + FundingLineAttributes.SAG),
                     FundName = row.GetAttributeValue<AliasedValue>("f." + FundAttributes.Name)?.Value as string,
                     FundFiscalYear = Option(row, "f." + FundAttributes.FiscalYear),
                 };

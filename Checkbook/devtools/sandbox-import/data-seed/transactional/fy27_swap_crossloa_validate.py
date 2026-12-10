@@ -9,11 +9,20 @@ and swaps across the two:
   OK-D  Direct  PF on RF OKC5 (G5) 10k   requested 10k (= funded)
   L1  TX-D G3 -> OK-D G5   5k
   L2  OK-D G5 -> TX-D G3   2k   (TX-D's PF is debited by L1 and credited by L2)
-Expected after BE approval: one linked Swap ledger pair per leg (4 rows); G3 TDP -3k, G5 TDP +3k,
+G3 and G5 share SAG 111, so this swap does not cross SAG (book_crosssag = No): the chain is
+State A -> State B, BE approval is blocked, and State B's approval posts it.
+Expected after State B approval: one linked Swap ledger pair per leg (4 rows); G3 TDP -3k, G5 TDP +3k,
 both LOAs' remaining unchanged (each RF TDP moves with its LOA); PFs / RFs / Prios net 27k / 13k;
 OK-D Requested lifted to 13k, TX-D Requested unchanged.
-Cleans up its own swaps / Requirements from earlier runs first (lock toggled off). The G5
-funding track / LOA are reference data and stay.
+
+Second swap — crosses SAG (approval chain State A -> State B -> BE, 2026-12-10). A third OPR LOA
+with G3's Fund + PG but SAG 121 (track FT-G5-SAG121-TRNG-FY27, found by Fund + SAG, not by name):
+  OK-S  Direct  PF on RF OKS6 (SAG 121) 10k
+  X1  TX-D G3 (SAG 111) -> OK-S (SAG 121)   1k
+Expected: book_crosssag = Yes; still active after both states approve; BE approval posts it
+(2 ledger rows, TX PF 27k -> 26k, OK-S PF 10k -> 11k).
+Cleans up its own swaps / Requirements from earlier runs first (lock toggled off). The G5 and
+SAG 121 funding tracks / LOAs are reference data and stay.
 Run from Checkbook/:  direnv exec . python3 devtools/sandbox-import/data-seed/transactional/fy27_swap_crossloa_validate.py
 """
 import sys, os, time
@@ -55,6 +64,18 @@ def check(label, got, want):
 
 def val(es, gid, col):
     return dvapi.get("%s(%s)?$select=%s" % (es, gid, col)).get(col)
+
+
+def expect_block(label, fn, needle):
+    try:
+        fn()
+        print("  BAD %s: went through" % label); fails.append(label)
+    except RuntimeError as e:
+        msg = str(e)
+        i = msg.find("message")
+        ok = needle in msg
+        print("  %s %s blocked: %s" % ("OK " if ok else "BAD", label, msg[i:i + 240] if i >= 0 else msg[:240]))
+        if not ok: fails.append(label + " (wrong error)")
 
 
 def set_lock(v): dvapi.patch("environmentvariablevalues", LOCK_VAL_ID, {"value": v})
@@ -109,6 +130,31 @@ if not dvapi.find_id("book_fundinglines", "G5-206510D27-111-TRNG-CON"):
         })
         print("  created FT-G5-TRNG-FY27")
     dvapi.action("book_GenerateLOAs", {"FiscalYear": FY, "BatchSize": 100})
+print("\n########## OPR LOA with G3's Fund + PG on SAG 121 (cross-SAG swap) ##########")
+FUND, SAG121 = rid("book_funds", "206510D27"), rid("book_sags", "121")
+
+
+def sag121_loa():
+    r = _q("book_fundinglines", "book_fundinglineid,book_name",
+           "_book_fund_value eq %s and _book_sag_value eq %s and statecode eq 0" % (FUND, SAG121))
+    return r[0]["book_fundinglineid"] if r else None
+
+
+if not sag121_loa():
+    if not dvapi.find_id("book_fundingtracks", "FT-G5-SAG121-TRNG-FY27"):
+        dvapi.post("book_fundingtracks", {
+            "book_name": "FT-G5-SAG121-TRNG-FY27", "book_fiscalyear": FY,
+            "book_beginningbalancereadonly": 500000, "book_category": CON,
+            "book_Fund@odata.bind": "/book_funds(%s)" % FUND,
+            "book_DisbursingOfficial@odata.bind": "/book_oprs(%s)" % rid("book_oprs", "G5"),
+            "book_PG@odata.bind": "/book_pgs(%s)" % rid("book_pgs", "10010"),
+            "book_SAG@odata.bind": "/book_sags(%s)" % SAG121,
+        })
+        print("  created FT-G5-SAG121-TRNG-FY27")
+    dvapi.action("book_GenerateLOAs", {"FiscalYear": FY, "BatchSize": 100})
+G6 = sag121_loa()
+if not G6: raise SystemExit("NOT FOUND: an LOA on Fund 206510D27 / SAG 121 after book_GenerateLOAs")
+
 G3 = rid("book_fundinglines", "G3-206510D27-111-TRNG-CON")
 G5 = rid("book_fundinglines", "G5-206510D27-111-TRNG-CON")
 loa_cols = "book_newtdp,book_newtdpremaining,_book_fund_value,_book_pg_value"
@@ -200,11 +246,16 @@ print("\n########## legs + approval ##########")
 L1 = mkleg(pfTX3, pfOK5, 5000)
 L2 = mkleg(pfOK5, pfTX3, 2000)
 check("swap ready", 1 if val("book_stateswaps", swap, "book_isbalanced") else 0, 1)
-for flag in ("book_stateaapproved", "book_statebapproved", "book_beapproved"):
-    dvapi.patch("book_stateswaps", swap, {flag: True})
+check("crosssag = No (G3 and G5 both SAG 111)", 1 if val("book_stateswaps", swap, "book_crosssag") is False else 0, 1)
+dvapi.patch("book_stateswaps", swap, {"book_stateaapproved": True})
+check("still active after State A only", val("book_stateswaps", swap, "statecode"), 0)
+expect_block("BE approval on a same-SAG swap",
+             lambda: dvapi.patch("book_stateswaps", swap, {"book_beapproved": True}), "needs no")
+dvapi.patch("book_stateswaps", swap, {"book_statebapproved": True})
 
-print("\n########## after BE approval ##########")
+print("\n########## after State B approval (posted, no BE step) ##########")
 check("swap deactivated", val("book_stateswaps", swap, "statecode"), 1)
+check("BE approval never set", 1 if not val("book_stateswaps", swap, "book_beapproved") else 0, 1)
 check("TX PF (30 - 5 + 2)", val("book_prioritizationfundings", pfTX3, "book_fundedamount"), 27000)
 check("OK PF (10 - 2 + 5)", val("book_prioritizationfundings", pfOK5, "book_fundedamount"), 13000)
 check("TX-D funded", val("book_prioritizations", txD, "book_newfundedamounttdp"), 27000)
@@ -245,5 +296,27 @@ check("G5 remaining unchanged", g5_after[1], g5_before[1])
 dists = _q("book_distributionses", "book_newamount", "_book_stateswap_value eq %s" % swap)
 print("  distributions linked to the swap: %d (0 expected unless a Funding Event covers G3/G5's Fund/PG;"
       " the sandbox only has G4 events)" % len(dists))
+
+print("\n########## second swap: crosses SAG (111 -> 121) -> BE required ##########")
+reqOKS = mkreq("OKS", OK)
+rfOK6 = mkrf("OKS6", reqOKS, G6, 10000)
+okS = mkprio("OKS", reqOKS, OK, 10000)
+pfOK6 = mkpf(okS, rfOK6, 10000)
+swap = dvapi.post("book_stateswaps", {  # mkleg binds to the global `swap`
+    "book_name": "SWAP-FY27-XLOA-SAG-" + TAG, "book_newfiscalyear": FY,
+    **ref("book_stateswap", "book_statea", "book_states", TX),
+    **ref("book_stateswap", "book_stateb", "book_states", OK),
+})
+X1 = mkleg(pfTX3, pfOK6, 1000)
+check("crosssag = Yes (SAG 111 -> 121)", 1 if val("book_stateswaps", swap, "book_crosssag") is True else 0, 1)
+dvapi.patch("book_stateswaps", swap, {"book_stateaapproved": True})
+dvapi.patch("book_stateswaps", swap, {"book_statebapproved": True})
+check("still active after both states (waits for BE)", val("book_stateswaps", swap, "statecode"), 0)
+check("no ledgers before BE", len(_q("book_ledgers", "book_ledgerid", "_book_stateswap_value eq %s" % swap)), 0)
+dvapi.patch("book_stateswaps", swap, {"book_beapproved": True})
+check("deactivated after BE", val("book_stateswaps", swap, "statecode"), 1)
+check("TX PF (27 - 1)", val("book_prioritizationfundings", pfTX3, "book_fundedamount"), 26000)
+check("OK-S PF (10 + 1)", val("book_prioritizationfundings", pfOK6, "book_fundedamount"), 11000)
+check("ledger pair (cross-LOA leg)", len(_q("book_ledgers", "book_ledgerid", "_book_stateswap_value eq %s" % swap)), 2)
 
 print("\nRESULT: %s" % ("PASS" if not fails else "FAIL: " + ", ".join(fails)))

@@ -11,6 +11,13 @@ and the changes landed since the last merge (`d75d195`).
 > assembly **and all plugin steps** plus the FY27 schema/forms; the runbook covers
 > the remaining manual work (stale steps, roles, flows, env vars).
 
+> 🆕 **Update (2026-12-10) — Turn-In National chain (RI / CSOR).** In PRT, edit the
+> `TurnInValidator` step (Update · `book_turnin` · Pre-Operation): add
+> `book_ridecision, book_csordecision` to the **filtering attributes**. Then register the
+> rebuilt `Checkbook_Plugins.dll`. Columns `book_ridecision`, `book_ridecisionby`,
+> `book_ridecisionon`, `book_csordecision`, `book_csordecisionby`, `book_csordecisionon` must
+> exist on `book_turnin` (done in the maker portal; choices use the global Approvals set).
+
 > ✅ **Update (2026-08-02).** The **FY27 Spend Plan** and **Fund-Center-lock**
 > work formerly tagged *[PENDING – other session]* landed as commit `794cac1`
 > — schema, filters, and pre-images below are now final (source of truth:
@@ -27,6 +34,53 @@ and the changes landed since the last merge (`d75d195`).
 > (backfill/cascade, unchanged). The Itemized-Detail `book_fundcenter` column
 > and its grid column stay. `book_prioritization.js` was re-simplified — make
 > sure the **current** file is what gets pasted in step H.
+
+---
+
+## 🔀 State Swap approval by SAG — State A → State B (→ BE only when a part crosses SAG) (2026-12-10)
+
+FY27+ State Swaps whose parts all land on the same SAG they are sent from approve
+**State A → State B**, and State B's approval posts the swap. A swap with **any** part
+landing on a different SAG keeps **State A → State B → BE**. FY26 swaps are unchanged
+(always BE). Spec: [`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTRATION.md) → `SwapApprovalPlugin`.
+**Do the steps in this order** — `SwapRollupPlugin` writes the new column on every part
+save, so part saves fail until the column exists.
+
+> **Sandbox:** steps 1, 3, 4, 5 and 6 are scripted —
+> `direnv exec . python3 devtools/sandbox-import/schema/swap_crosssag_schema.py` (idempotent),
+> then push the DLL (step 2) and run `fy27_swap_validate.py` + `fy27_swap_crossloa_validate.py`.
+> **Gov:** by hand, as below.
+>
+> ⚠ **Provisional rule:** a line with no SAG is compared by **PG** instead — subject to change.
+
+1. **Schema** (maker portal, Checkbook solution) — on `book_stateswap` add
+   `book_crosssag` — *Crosses SAG*, Yes/No, default **No**. Description: "Yes when a part
+   lands on a different SAG than it is sent from; BE approval is then required."
+   Plugin-maintained: read-only on the form, or leave it off the form.
+2. **Assembly**: push the rebuilt `Checkbook_Plugins.dll` (update the existing assembly).
+3. **`SwapApprovalPlugin`** step (Update `book_stateswap`, Post-Op Sync):
+   filtering attributes → `book_beapproved, book_stateaapproved, book_statebapproved`.
+   PreImage unchanged (full image).
+4. **`SwapRollupPlugin`** step #2 (Update `book_swapitem`, Post-Op Sync): add
+   `book_debitprioritizationfunding, book_creditprioritizationfunding` to the filtering
+   attributes (PreImage unchanged).
+5. **Backfill `book_crosssag` on open swaps — required.** The column defaults to No, so an
+   open swap that crosses SAG would show only two steps; once both states approve, the stepper
+   reads *Approved* with no BE button while the server still waits for BE. Set it to **Yes** on
+   every active FY26 swap and every active FY27 swap with a part whose two lines differ in SAG
+   (no SAG on a line → compare PG); approved swaps' parts are locked, so a re-save can't do it.
+6. **Status reason**: relabel `book_stateswap` statuscode **2** from *BE Approved* to
+   **Approved** (a same-SAG swap ends there without BE). Publish.
+7. **PCFs**: build and import `StateSwapApprovalProcess` **0.2.15** and `SwapBuilder`
+   **0.2.22** via `ARNGCheckbookExtensions`.
+8. **Smoke test** (sandbox):
+   - A 131 → B 131 and A 111 ← B 111: A approves → B approves → posted (ledgers,
+     distributions, swap inactive); stepper shows 2 steps.
+   - A 131 → B 121 (or A 111 ← B 141, or both): A → B → still active, BE approves → posted.
+   - BE approving a same-SAG swap → blocked with a message.
+   - (API only — the stepper enforces A first) B approves before A on a same-SAG swap,
+     then A → posted on A's approval.
+   - FY26 swap: unchanged (State A → State B → BE).
 
 ---
 

@@ -488,6 +488,12 @@ export const useStyles = makeStyles({
   title: { fontWeight: tokens.fontWeightSemibold, fontSize: "16px" },
   /** Prioritization block title. */
   blockTitle: { fontWeight: tokens.fontWeightSemibold, fontSize: "14px", wordBreak: "break-word" },
+  /** Prioritization / package title on the editable sides: 16px, brand blue (Sending) or
+   *  brand alternative aquamarine (Receiving). */
+  prioTitleSend: { fontWeight: tokens.fontWeightSemibold, fontSize: "16px", wordBreak: "break-word", color: CB.brand },
+  prioTitleReceive: { fontWeight: tokens.fontWeightSemibold, fontSize: "16px", wordBreak: "break-word", color: CB.brandAlt },
+  /** Sending Prioritization header: title with its Itemized tag underneath. */
+  prioTitleStack: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "6px", minWidth: 0, flexShrink: 1 },
   /** Small field label above an input. */
   fieldLabel: { fontWeight: tokens.fontWeightSemibold, fontSize: "12px", color: tokens.colorNeutralForeground2 },
   pickerField: { display: "flex", flexDirection: "column", rowGap: "4px", width: "100%", minWidth: 0 },
@@ -556,24 +562,25 @@ export const useStyles = makeStyles({
   // ---- Line / package sections (no table header): name + chips left, money card right.
   lineHead: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "12px", rowGap: "8px", width: "100%" },
   lineName: { flexGrow: 1, flexBasis: "200px", minWidth: 0, wordBreak: "break-word" },
-  /** One incoming package; hairline between packages. */
+  /** Two money cards side by side in a line head (Receiving · Allocated). */
+  cardPair: { display: "flex", alignItems: "flex-start", columnGap: "40px" },
+  /** One incoming package; a strong Separator sits above each (rendered by ReceiveSide). */
   packageSection: {
     display: "flex",
     flexDirection: "column",
     rowGap: "12px",
     minWidth: 0,
-    ...shorthands.padding("12px", "0", "20px"),
-    ...shorthands.borderBottom("1px", "solid", CB.rowLine),
-    // The module's Separator follows the last package; no second rule above it.
-    ":last-child": { borderBottomStyle: "none" },
+    ...shorthands.padding("4px", "0", "12px"),
   },
   /** The sent amount of one line, the Allocated-to chips underneath. */
   sendList: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "4px" },
   /** The parts of one package, spaced well apart so each reads as its own block. */
-  partList: { display: "flex", flexDirection: "column", rowGap: "24px", minWidth: 0 },
-  /** One part of a received package: "Part 1: [amount] [✕]", the line picker underneath. */
+  /** Parts of a split package, a Separator after each (its 8px margins add to the gap). */
+  partList: { display: "flex", flexDirection: "column", rowGap: "12px", minWidth: 0 },
+  /** One part of a received package: "Part 1 … [Remove]", "Allocate: [amount]", the line picker underneath. */
   partEntry: { display: "flex", flexDirection: "column", alignItems: "stretch", rowGap: "8px", minWidth: 0 },
   partLine: { display: "flex", alignItems: "center", columnGap: "8px" },
+  partTitle: { fontSize: "14px", fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground1 },
   partLabel: { minWidth: "48px", fontSize: "12px", fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground2 },
   /** A chip whose value is a long name: wraps instead of overflowing the panel. */
   wrapChip: {
@@ -584,6 +591,8 @@ export const useStyles = makeStyles({
   pickedHint: { fontWeight: tokens.fontWeightRegular, color: tokens.colorNeutralForeground3, fontSize: "12px" },
 
   balanceRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "10px", rowGap: "6px" },
+  /** A lone action centred under a list (Receiving: Split). */
+  centerRow: { display: "flex", justifyContent: "center" },
   spacer: { flexGrow: 1 },
 
   // §5 buttons: subtle, icon first. Color classes here; border and hover come from borderedClass().

@@ -47,6 +47,24 @@ const IconFuture: React.FC = () => (
   </svg>
 );
 
+// Solid flag (flag-solid-icon.svg, 32x32 grid) rendered at 15x15 — marks the final
+// "Completed" step. The 2.5px side margin keeps it on the same 20px footprint as the
+// other step icons so labels stay aligned. Design Documentation §8 "Approval process".
+const IconFlag: React.FC = () => (
+  <svg
+    width={15}
+    height={15}
+    viewBox="0 0 32 32"
+    aria-hidden="true"
+    style={{ margin: "0 2.5px", flexShrink: 0 }}
+  >
+    <path
+      fill="currentColor"
+      d="M26.5,4.8c-0.3-0.2-0.7-0.2-1,0c-3.5,2.2-6.1,0.8-9-0.8c-3-1.6-6.5-3.4-11-0.7C5.2,3.6,5,3.9,5,4.3V18v0.3V29c0,0.6,0.4,1,1,1s1-0.4,1-1V18.9c3.3-1.8,5.7-0.5,8.5,1c1.9,1,4,2.1,6.4,2.1c1.4,0,3-0.4,4.6-1.4c0.3-0.2,0.5-0.5,0.5-0.9v-14C27,5.3,26.8,5,26.5,4.8z"
+    />
+  </svg>
+);
+
 type WebApi = ComponentFramework.WebApi;
 type UserSettings = ComponentFramework.UserSettings;
 
@@ -66,6 +84,11 @@ const BE_APPROVED = "book_beapproved";
 const DENIED = "book_denied";
 const DENIAL_REASON = "book_denialreason";
 const IS_BALANCED = "book_isbalanced";
+// Set by SwapRollupPlugin: a part lands on a different SAG than it is sent from.
+const CROSS_SAG = "book_crosssag";
+const FISCAL_YEAR = "book_newfiscalyear";
+// FY26 and earlier always go to BE (FiscalYearHelper.IsLegacyFiscalYear).
+const LAST_LEGACY_FY = 26;
 const STATE_A_VALUE = "_book_statea_value";
 const STATE_B_VALUE = "_book_stateb_value";
 const STATE_ENTITY = "book_state";
@@ -98,6 +121,10 @@ interface SwapRecord {
   denied: boolean;
   denialReason: string | null;
   isBalanced: boolean;
+  // BE approval follows the two state approvals only when the swap crosses SAG (or is
+  // FY26). Otherwise the second state approval posts it. SwapApprovalPlugin decides
+  // this again on the server, so the stepper can't skip BE on a swap that needs it.
+  needsBE: boolean;
   // BU of each state's owning business unit. Compared to the caller's BU to
   // gate per-state approval (mirrors StateScopeHelper.IsUserInStateBU on the
   // plugin side). Null when the swap doesn't have that state set yet.
@@ -204,7 +231,8 @@ async function resolveStateBU(
 }
 
 /**
- * Current stage is the first uncompleted stage in [stateA, stateB, be].
+ * Current stage is the first uncompleted stage in [stateA, stateB, be] (be only when the
+ * swap needs BE approval).
  * Completed chevrons are light blue, the current one is brand blue, later
  * ones are gray. Because either state can approve first, a stateB-first flow
  * shows chevron B as past while chevron A is current — which reads as "State
@@ -213,7 +241,7 @@ async function resolveStateBU(
 function stageOf(rec: SwapRecord): Stage {
   if (!rec.stateAApproved) return "stateA";
   if (!rec.stateBApproved) return "stateB";
-  if (!rec.beApproved) return "be";
+  if (rec.needsBE && !rec.beApproved) return "be";
   return "done";
 }
 
@@ -249,7 +277,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
       const rec = await webAPI.retrieveRecord(
         entityName || SWAP_ENTITY,
         cleanId,
-        `?$select=${STATE_A_APPROVED},${STATE_B_APPROVED},${BE_APPROVED},${DENIED},${DENIAL_REASON},${IS_BALANCED},${STATE_A_VALUE},${STATE_B_VALUE}`
+        `?$select=${STATE_A_APPROVED},${STATE_B_APPROVED},${BE_APPROVED},${DENIED},${DENIAL_REASON},${IS_BALANCED},${CROSS_SAG},${FISCAL_YEAR},${STATE_A_VALUE},${STATE_B_VALUE}`
       );
 
       // Resolve each state's owning BU in parallel — needed for the per-state
@@ -268,6 +296,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
         denied: !!rec[DENIED],
         denialReason: (rec[DENIAL_REASON] as string | null) ?? null,
         isBalanced: !!rec[IS_BALANCED],
+        needsBE: !!rec[CROSS_SAG] || rec[FISCAL_YEAR] == null || Number(rec[FISCAL_YEAR]) % 100 <= LAST_LEGACY_FY,
         stateABUId: stateABU,
         stateBBUId: stateBBU,
         stateAName: (rec[STATE_A_VALUE + FORMATTED] as string | undefined) ?? null,
@@ -419,8 +448,9 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
     // "Maryland Approval" — falls back to "State A" if the lookup has no name.
     { key: "stateA", label: `${nameA} Approval` },
     { key: "stateB", label: `${nameB} Approval` },
-    { key: "be", label: "BE Approval" },
-    { key: "done", label: "Approved" },
+    // Only a swap that crosses SAG (or an FY26 swap) goes to BE.
+    ...(record.needsBE ? [{ key: "be" as Stage, label: "BE Approval" }] : []),
+    { key: "done", label: "Completed" },
   ];
   // "Past" here means the flag is set, regardless of position — so a stateB-
   // first flow shows chevron B as completed while A is current. Kept explicit
@@ -429,7 +459,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
     if (key === "stateA") return record.stateAApproved;
     if (key === "stateB") return record.stateBApproved;
     if (key === "be") return record.beApproved;
-    return record.stateAApproved && record.stateBApproved && record.beApproved;
+    return record.stateAApproved && record.stateBApproved && (record.beApproved || !record.needsBE);
   };
 
   // Approved and Denied are final looks: every step goes inactive under the outcome overlay.
@@ -449,6 +479,9 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
     );
 
   const iconFor = (key: Stage): React.ReactElement => {
+    // The final step is always the solid flag (it is never "current": reaching it
+    // is the Approved outcome, which greys the whole stepper).
+    if (key === "done") return <IconFlag />;
     if (isCurrent(key)) return <IconCurrent />;
     if (!outcome && flagFor(key)) return <IconCheck />;
     return <IconFuture />;
@@ -499,34 +532,34 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
             {current === "stateA" && (
               <Button
                 appearance="subtle"
-                className={mergeClasses(buttons.approve, tint)}
+                className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveStateA || notReady}
                 onClick={() => void updateFields({ [STATE_A_APPROVED]: true })}
               >
-                Approve — {nameA}
+                {nameA} Approve
               </Button>
             )}
             {current === "stateB" && (
               <Button
                 appearance="subtle"
-                className={mergeClasses(buttons.approve, tint)}
+                className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveStateB || notReady}
                 onClick={() => void updateFields({ [STATE_B_APPROVED]: true })}
               >
-                Approve — {nameB}
+                {nameB} Approve
               </Button>
             )}
             {current === "be" && (
               <Button
                 appearance="subtle"
-                className={mergeClasses(buttons.approve, tint)}
+                className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveBE || notReady}
                 onClick={() => void updateFields({ [BE_APPROVED]: true })}
               >
-                Approve — Budget Execution
+                BE Approve
               </Button>
             )}
 

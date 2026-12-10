@@ -5,6 +5,7 @@ using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Base;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
+using Checkbook.Plugins.StateSwaps.Helpers;
 
 namespace Checkbook.Plugins.StateSwaps
 {
@@ -20,6 +21,10 @@ namespace Checkbook.Plugins.StateSwaps
     ///                           readiness — the equal-totals rule and the
     ///                           both-sides-contribute rule were both retired
     ///                           (one-sided transfers are allowed).
+    ///   - book_crosssag       = SwapRules.CrossesSag: a placed part lands on a
+    ///                           different SAG than it is sent from (always true
+    ///                           on FY26). Tells the approval stepper whether
+    ///                           BE approval follows the two state approvals.
     ///
     /// Recomputes both the current parent and (on Update) the previous parent if
     /// the item was re-parented.
@@ -88,7 +93,7 @@ namespace Checkbook.Plugins.StateSwaps
             var swap = service.Retrieve(
                 EntityNames.StateSwap,
                 swapId,
-                new ColumnSet(StateSwapAttributes.StateA, StateSwapAttributes.StateB));
+                new ColumnSet(StateSwapAttributes.StateA, StateSwapAttributes.StateB, StateSwapAttributes.FiscalYear));
 
             var stateA = swap.GetAttributeValue<EntityReference>(StateSwapAttributes.StateA);
             var stateB = swap.GetAttributeValue<EntityReference>(StateSwapAttributes.StateB);
@@ -103,16 +108,20 @@ namespace Checkbook.Plugins.StateSwaps
 
             int unpairedItems = CountItemsMissingCreditPrio(service, swapId);
             var isBalanced = (totalA > 0m || totalB > 0m) && unpairedItems == 0;
+            // Display copy for the approval stepper (whose user can't read the other state's
+            // lines); the approval plugins recompute it live.
+            var crossSag = SwapRules.CrossesSag(service, tracing, swap);
 
             tracing.Trace(
                 $"SwapRollupPlugin: swap {swapId} totals A={totalA}, B={totalB}, " +
-                $"unpaired={unpairedItems}, readyToApprove={isBalanced}.");
+                $"unpaired={unpairedItems}, readyToApprove={isBalanced}, crossSag={crossSag}.");
 
             var update = new Entity(EntityNames.StateSwap, swapId)
             {
                 [StateSwapAttributes.TotalSentByA] = totalA,
                 [StateSwapAttributes.TotalSentByB] = totalB,
                 [StateSwapAttributes.IsBalanced]   = isBalanced,
+                [StateSwapAttributes.CrossSag]     = crossSag,
             };
             service.Update(update);
         }

@@ -137,6 +137,23 @@ namespace Checkbook.Plugins.TurnIns
             bool beRequired = anyRfOnly || !TurnInRules.IsLegacy(merged);
             bool readyToExecute = beRequired ? (newStateApproved && newBeApproved) : newStateApproved;
 
+            // FY27+ National (RF-level) chain: NPM Submit -> RI -> CSOR -> BE. TurnInValidator
+            // blocks BE before RI + CSOR; re-checked here so funds never move without them even
+            // if the validator step is missing the RI / CSOR filter attributes.
+            bool rfLevel = !TurnInRules.IsLegacy(merged) && items.Count > 0 && items.All(i => i.IsRFOnly);
+            if (readyToExecute && rfLevel)
+            {
+                var decisions = service.Retrieve(EntityNames.Turnin, turnInId,
+                    new ColumnSet(TurninAttributes.RIDecision, TurninAttributes.CSORDecision));
+                bool riApproved = decisions.GetAttributeValue<OptionSetValue>(TurninAttributes.RIDecision)?.Value
+                    == RealignmentBEDecisionValues.Approved;
+                bool csorApproved = decisions.GetAttributeValue<OptionSetValue>(TurninAttributes.CSORDecision)?.Value
+                    == RealignmentBEDecisionValues.Approved;
+                if (!riApproved || !csorApproved)
+                    throw new InvalidPluginExecutionException(
+                        "This Turn-In requires RI and CSOR Approval before BE can approve it.");
+            }
+
             if (!readyToExecute)
             {
                 tracing.Trace(
@@ -165,7 +182,6 @@ namespace Checkbook.Plugins.TurnIns
             // context once the acting user (InitiatingUserId) passes the same role gate
             // TurnInValidator applies pre-op — re-checked here so the elevation never depends on
             // the validator step being registered.
-            bool rfLevel = !TurnInRules.IsLegacy(merged) && items.Count > 0 && items.All(i => i.IsRFOnly);
             TurnInValidator.EnforceApprovalRoles(
                 service, tracing, context.InitiatingUserId, stateApprovedInPayload, beApprovedInPayload, rfLevel);
             service = ElevatedService.ForAuthorizedPosting(service);

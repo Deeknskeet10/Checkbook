@@ -71,4 +71,16 @@
   <Import Project="$(MSBuildToolsPath)\Microsoft.Common.targets" />
   <Import Project="$(PowerAppsTargetsPath)\Microsoft.PowerApps.VisualStudio.Solution.targets" Condition="Exists('$(PowerAppsTargetsPath)\Microsoft.PowerApps.VisualStudio.Solution.targets')" />
 
+  <!-- After every build, copy the packed zip to <repo>/solutions/ (bin/ is git-ignored), so a
+       plain `dotnet build` leaves the importable zip in the same place as
+       devtools/build-extensions.ps1 does. -->
+  <PropertyGroup>
+    <BuiltSolutionZip>$(MSBuildThisFileDirectory)bin\$(Configuration)\$(MSBuildProjectName).zip</BuiltSolutionZip>
+    <SolutionsDir>$(MSBuildThisFileDirectory)..\..\solutions</SolutionsDir>
+  </PropertyGroup>
+  <Target Name="CopyZipToSolutions" AfterTargets="Build" Condition="Exists('$(BuiltSolutionZip)')">
+    <Copy SourceFiles="$(BuiltSolutionZip)" DestinationFolder="$(SolutionsDir)" />
+    <Message Importance="high" Text="Copied $(MSBuildProjectName).zip -> solutions\" />
+  </Target>
+
 </Project>

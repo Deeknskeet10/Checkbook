@@ -37,6 +37,8 @@ export const CB = {
   brand: "#2086ff",
   brandHover: "#1a74e0",
   brandPressed: "#1560bd",
+  /** Brand alternative (aquamarine): Receiving-side titles. */
+  brandAlt: "#06ae66",
 
   rowHover: "#fbfbfb",
   rowSelected: "#f5f9ff",
@@ -831,15 +833,18 @@ const useSeparatorStyles = makeStyles({
     backgroundColor: tokens.colorNeutralStroke2,
     ...shorthands.margin("8px", "0"),
   },
+  /** Heavier rule above each Prioritization / package, so groups read apart from their parts. */
+  strong: { height: "2px", backgroundColor: tokens.colorNeutralStroke1 },
 });
 
 /**
  * Separator (§8): 1px full-width rule between groups in a section. Sections are flex columns
  * with an 8px gap; the separator adds 8px margin on each side, so 16px each way. Decorative.
+ * `strong`: 2px and darker — above each Prioritization (Sending) / package (Receiving).
  */
-export const Separator: React.FC = () => {
+export const Separator: React.FC<{ strong?: boolean }> = ({ strong }) => {
   const s = useSeparatorStyles();
-  return <div aria-hidden="true" className={s.separator} />;
+  return <div aria-hidden="true" className={mergeClasses(s.separator, strong && s.strong)} />;
 };
 
 const useNoticeBarStyles = makeStyles({
@@ -1248,21 +1253,32 @@ const useMoneyCardStyles = makeStyles({
   compactSmall: { fontSize: "12px", lineHeight: 1 },
 });
 
+/** Text colors for a MoneyCard that reports progress against a target. */
+export const MONEY_CARD_TONES = {
+  success: "#15803d", // dark green — on target
+  warning: "#a16207", // dark yellow — not there yet
+} as const;
+
 /**
  * Card: title, abbreviated amount, full amount in parentheses underneath.
  * `compacted`: no frame, 11px title / 18px amount / 12px full amount.
+ * `tone`: colors all three lines (e.g. Allocated: green when it matches Receiving).
  */
-export const MoneyCard: React.FC<{ title: string; amount: number; compacted?: boolean }> = ({
-  title,
-  amount,
-  compacted,
-}) => {
+export const MoneyCard: React.FC<{
+  title: string;
+  amount: number;
+  compacted?: boolean;
+  tone?: keyof typeof MONEY_CARD_TONES;
+}> = ({ title, amount, compacted, tone }) => {
   const s = useMoneyCardStyles();
+  const color = tone ? { color: MONEY_CARD_TONES[tone] } : undefined;
   return (
     <div className={mergeClasses(s.card, compacted && s.compactCard)}>
-      <span className={mergeClasses(s.title, compacted && s.compactTitle)}>{title}</span>
-      <span className={mergeClasses(s.big, compacted && s.compactBig)}>{moneyShort(amount)}</span>
-      <span className={mergeClasses(s.small, compacted && s.compactSmall)}>({USD_FULL.format(amount)})</span>
+      <span className={mergeClasses(s.title, compacted && s.compactTitle)} style={color}>{title}</span>
+      <span className={mergeClasses(s.big, compacted && s.compactBig)} style={color}>{moneyShort(amount)}</span>
+      <span className={mergeClasses(s.small, compacted && s.compactSmall)} style={color}>
+        ({USD_FULL.format(amount)})
+      </span>
     </div>
   );
 };

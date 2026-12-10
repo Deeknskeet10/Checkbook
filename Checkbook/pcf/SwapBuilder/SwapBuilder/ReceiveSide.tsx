@@ -37,12 +37,12 @@ import {
   errorText,
   useStyles,
 } from "./shared";
-import { AmountInput, DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, sourceChips } from "./details";
+import { AmountInput, DetailGrid, DetailStatus, FlowLabel, LineHead, detailBalanced, detailInvalid, sourceChips } from "./details";
 import {
   AddIcon,
   CB,
-  CloseIcon,
   CollapsiblePanel,
+  DeleteIcon,
   ErrorBar,
   SaveIcon,
   Separator,
@@ -101,6 +101,9 @@ let nextKey = 0;
 /** An unsplit part is always the whole package, so it has no amount box of its own. */
 const amountOf = (pkg: Package, d: Draft): number => (pkg.parts.length === 1 ? pkg.total : num(d.amount));
 const allocated = (pkg: Package): number => pkg.parts.reduce((s, d) => s + amountOf(pkg, d), 0);
+/** The package's "Allocated" card: Σ amounts of the parts that have a landing line picked. */
+const placed = (pkg: Package): number =>
+  pkg.parts.reduce((s, d) => s + (d.pick ? amountOf(pkg, d) : 0), 0);
 const packageOk = (pkg: Package): boolean =>
   Math.abs(allocated(pkg) - pkg.total) < EPS && pkg.parts.every((d) => amountOf(pkg, d) > EPS);
 
@@ -282,21 +285,40 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
   const total = packages.reduce((s, pkg) => s + pkg.total, 0);
   const unpicked = drafts.filter((d) => !d.pick).length;
 
-  const detailBlock = (prioId: string, required: number, name: string): React.ReactElement => {
+  const detailBlock = (prioId: string, required: number, name: string, statusInTitle = false): React.ReactElement => {
     const b = details[prioId];
     return !b || b.loading ? (
       <Spinner size="tiny" label={`Loading ${name}…`} />
     ) : (
       // Table 2 — Itemized: the details rise by what this Prioritization receives.
-      <DetailGrid mode="increase" rows={b.rows} required={required} onChange={(id, v) => setDetail(prioId, id, v)} />
+      <DetailGrid
+        mode="increase"
+        rows={b.rows}
+        required={required}
+        statusInTitle={statusInTitle}
+        onChange={(id, v) => setDetail(prioId, id, v)}
+      />
     );
+  };
+  /** Balance label for a collapsible "Allocate to" title; nothing until the details load. */
+  const detailStatus = (prioId: string, required: number): React.ReactNode => {
+    const b = details[prioId];
+    return b && !b.loading ? <DetailStatus mode="increase" rows={b.rows} required={required} /> : undefined;
   };
 
   const renderPart = (pkg: Package, d: Draft, index: number): React.ReactElement => {
     const sourceName = pkg.source.debitLine || pkg.source.debitPrioName;
     const split = pkg.parts.length > 1;
     const partName = split ? `part ${index + 1} of ${sourceName}` : sourceName;
-    const fits = (candidates ?? []).filter((c) => compatibleFunds(funds.get(pkg.source.fundId), funds.get(c.fundId)));
+    const compatible = (candidates ?? []).filter((c) =>
+      compatibleFunds(funds.get(pkg.source.fundId), funds.get(c.fundId))
+    );
+    // A Prioritization another part of this package already lands on isn't offered again
+    // (this part's own pick always stays listed).
+    const taken = new Set(
+      pkg.parts.filter((x) => x.key !== d.key && x.pick).map((x) => byId.get(x.pick)?.prioId)
+    );
+    const fits = compatible.filter((c) => c.id === d.pick || !taken.has(c.prioId));
     const picked = byId.get(d.pick);
     const label = picked ? optionText(picked) : d.pick ? `${d.saved?.creditPrioName} — ${d.saved?.creditLine}` : "";
     const query = typed[d.key];
@@ -305,7 +327,11 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
 
     const picker =
       fits.length === 0 && !d.pick ? (
-        <Text className={styles.muted}>No funded line of yours has the same appropriation and Fiscal Year.</Text>
+        <Text className={styles.muted}>
+          {compatible.length === 0
+            ? "No funded line of yours has the same appropriation and Fiscal Year."
+            : "Every matching Prioritization is already used by another part."}
+        </Text>
       ) : (
         <Combobox
           appearance="filled-lighter"
@@ -341,24 +367,31 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     return (
       <div key={d.key} className={styles.partEntry}>
         {split && (
-          <div className={styles.partLine}>
-            <span className={styles.partLabel}>Part {index + 1}:</span>
-            <AmountInput
-              aria-label={`Amount of ${partName}`}
-              value={d.amount}
-              onChange={(v) => setPart(pkg.pfId, d.key, { amount: v })}
-            />
-            {/* Native title, not a Fluent Tooltip: that one portals outside the theme. */}
-            <Button
-              appearance="subtle"
-              size="small"
-              className={mergeClasses(styles.iconButton, buttons.redTone, buttons.coloredHover)}
-              icon={<CloseIcon size={16} />}
-              aria-label={`Remove ${partName}`}
-              title="Remove part"
-              onClick={() => removeDraft(pkg.pfId, d.key)}
-            />
-          </div>
+          <>
+            <div className={styles.balanceRow}>
+              <Text className={styles.partTitle}>Part {index + 1}</Text>
+              <span className={styles.spacer} />
+              {/* Same Remove button as a Prioritization block on the Sending side. */}
+              <Button
+                appearance="subtle"
+                size="small"
+                className={mergeClasses(styles.destructive, bordered, buttons.minorAction)}
+                icon={<DeleteIcon />}
+                aria-label={`Remove ${partName}`}
+                onClick={() => removeDraft(pkg.pfId, d.key)}
+              >
+                Remove
+              </Button>
+            </div>
+            <div className={styles.partLine}>
+              <Text className={styles.fieldLabel}>Allocate:</Text>
+              <AmountInput
+                aria-label={`Amount of ${partName}`}
+                value={d.amount}
+                onChange={(v) => setPart(pkg.pfId, d.key, { amount: v })}
+              />
+            </div>
+          </>
         )}
         {inline ? (
           <CollapsiblePanel
@@ -368,9 +401,11 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
                 Allocate to <span className={styles.pickedHint}>· {inline.prioName}</span>
               </>
             }
+            // In the title, so the balance shows while the panel is folded.
+            aside={detailStatus(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? 0)}
           >
             {picker}
-            {detailBlock(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? 0, inline.prioName)}
+            {detailBlock(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? 0, inline.prioName, true)}
           </CollapsiblePanel>
         ) : (
           <div className={styles.pickerField}>
@@ -389,34 +424,51 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       <div key={pkg.pfId} className={styles.packageSection}>
         <LineHead
           name={name}
+          nameClassName={styles.prioTitleReceive}
           chips={sourceChips(pkg.source.fundName, pkg.source.sagName, pkg.source.pgName)}
           cardTitle="Receiving"
           amount={pkg.total}
+          second={{
+            title: "Allocated",
+            amount: placed(pkg),
+            tone: Math.abs(placed(pkg) - pkg.total) < EPS ? "success" : "warning",
+          }}
         />
         {/* Rule between what was sent and how it is being allocated. */}
         <Separator />
-        <div className={styles.partList}>{pkg.parts.map((d, i) => renderPart(pkg, d, i))}</div>
-        <div className={styles.balanceRow}>
+        {/* Split: a rule between parts (the one above Part 1 is the rule under the package
+            head); none after the last part, so Split follows it directly. */}
+        <div className={styles.partList}>
+          {pkg.parts.map((d, i) => (
+            <React.Fragment key={d.key}>
+              {i > 0 && <Separator />}
+              {renderPart(pkg, d, i)}
+            </React.Fragment>
+          ))}
+        </div>
+        {/* Only problems are called out here; the Allocated card shows progress. */}
+        {pkg.parts.length > 1 && !packageOk(pkg) && (
+          <div className={styles.balanceRow}>
+            {Math.abs(left) >= EPS ? (
+              <StatusLabel kind={left < 0 ? "danger" : "warning"}>
+                {left > 0 ? `${money(left)} left to allocate` : `${money(-left)} over`}
+              </StatusLabel>
+            ) : (
+              <StatusLabel kind="danger">Every part needs an amount above zero</StatusLabel>
+            )}
+          </div>
+        )}
+        <div className={styles.centerRow}>
           <Button
             appearance="subtle"
             size="small"
-            className={mergeClasses(buttons.add, buttons.coloredHover, buttons.minorAction)}
+            className={mergeClasses(buttons.add, bordered, buttons.minorAction)}
             icon={<AddIcon size={16} />}
             aria-label={`Split ${name} into another part`}
             onClick={() => addPart(pkg.pfId)}
           >
             Split
           </Button>
-          {pkg.parts.length > 1 &&
-            (Math.abs(left) >= EPS ? (
-              <StatusLabel kind={left < 0 ? "danger" : "warning"}>
-                {left > 0 ? `${money(left)} left to allocate` : `${money(-left)} over`}
-              </StatusLabel>
-            ) : packageOk(pkg) ? (
-              <StatusLabel kind="success">Balanced</StatusLabel>
-            ) : (
-              <StatusLabel kind="danger">Every part needs an amount above zero</StatusLabel>
-            ))}
         </div>
       </div>
     );
@@ -450,17 +502,28 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
             same appropriation and Fiscal Year. The Fund, PG and SAG can differ. Split an amount into parts to land it
             on more than one line. Requested is raised only when the new Funded would exceed it.
           </Text>
-          <div>{packages.map(renderPackage)}</div>
+          {/* A strong rule above every package, so one package's Split doesn't run into the
+              next package's title. */}
+          <div>
+            {packages.map((pkg) => (
+              <React.Fragment key={pkg.pfId}>
+                <Separator strong />
+                {renderPackage(pkg)}
+              </React.Fragment>
+            ))}
+          </div>
 
           {[...itemizedRequired]
             .filter(([prioId]) => (partsPerPrio.get(prioId) ?? 0) > 1)
             .map(([prioId, req]) => (
               <div key={prioId} className={styles.section}>
+                <Separator strong />
                 <div className={styles.balanceRow}>
-                  <Text className={styles.blockTitle}>{req.name}</Text>
+                  <Text className={styles.prioTitleReceive}>{req.name}</Text>
                   <TagLabel>Itemized</TagLabel>
+                  {detailStatus(prioId, req.amount)}
                 </div>
-                {detailBlock(prioId, req.amount, req.name)}
+                {detailBlock(prioId, req.amount, req.name, true)}
               </div>
             ))}
         </>
@@ -486,7 +549,7 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
           disabled={!canSave}
           onClick={() => void save()}
         >
-          {saving ? "Confirming…" : "Confirm Received Amount"}
+          {saving ? "Allocating…" : "Allocate"}
         </Button>
       </div>
     </CollapsiblePanel>

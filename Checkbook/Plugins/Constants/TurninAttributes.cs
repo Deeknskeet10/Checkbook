@@ -34,6 +34,16 @@ namespace Checkbook.Plugins.Constants
         public const string IdentifiedTurnInAmount = "book_identifiedturninamount";
         public const string StateApproved = "book_stateapproved";
         public const string BEApproved = "book_beapproved";
+        // FY27+ National (RF-level, "TARC Requirement (NPM)") chain:
+        //   NPM Submit (book_stateapproved) -> RI Approve -> CSOR Approve -> BE Approve (book_beapproved).
+        // Decision = global book_approval choice (Approved 0 / Denied 1 — RealignmentBEDecisionValues),
+        // *By = Lookup -> systemuser, *On = DateTime; the By/On pair is stamped by TurnInValidator.
+        public const string RIDecision = "book_ridecision";
+        public const string RIDecisionBy = "book_ridecisionby";
+        public const string RIDecisionOn = "book_ridecisionon";
+        public const string CSORDecision = "book_csordecision";
+        public const string CSORDecisionBy = "book_csordecisionby";
+        public const string CSORDecisionOn = "book_csordecisionon";
         // Derived flag: does this Turn-In need Budget Execution approval in addition
         // to State approval? True when (a) any active item lacks a Prioritization
         // (RF-only), or (b) the Turn-In has zero active items (AFP-only path).

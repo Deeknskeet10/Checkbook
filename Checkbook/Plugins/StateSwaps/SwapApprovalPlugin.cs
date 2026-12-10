@@ -11,10 +11,15 @@ using Checkbook.Plugins.StateSwaps.Helpers;
 namespace Checkbook.Plugins.StateSwaps
 {
     /// <summary>
-    /// Post-operation orchestrator for a BE-approved State Swap.
+    /// Post-operation orchestrator that posts an approved State Swap.
     ///
-    /// Fires on book_stateswap Update when the payload carries
-    /// book_beapproved = true and the swap is still active — deactivation at
+    /// Which approval posts it depends on SAG (SwapRules.CrossesSag, recomputed live):
+    ///   • crosses SAG (and every FY26 swap): State A → State B → BE; book_beapproved = true posts.
+    ///   • no part crosses SAG (FY27+):       State A → State B; the state approval that
+    ///     leaves both state flags true posts (SwapValidator refuses BE approval on it).
+    ///
+    /// Fires on book_stateswap Update when the payload carries one of those
+    /// approval flags = true and the swap is still active — deactivation at
     /// step 7 marks "processed" and the ledger-existence guard is the durable
     /// double-processing barrier. No nesting/Depth guard: server-side field
     /// setters on this table (real-time Business Rules, pre-op target
@@ -33,7 +38,7 @@ namespace Checkbook.Plugins.StateSwaps
     ///      then create AFP/Allotment Distributions (SwapDistributionCreator:
     ///      per direction, giving state → A18 pair + A18 → receiving state pair,
     ///      all linked to the swap via book_stateswap)
-    ///   7. Deactivate the swap (statecode Inactive, statuscode 2 = BE Approved)
+    ///   7. Deactivate the swap (statecode Inactive, statuscode 2 = Approved)
     ///
     /// Steps 3–6 above are the FY26 (Prio-level) path. FY27+ swaps (PF → PF legs,
     /// branch on book_newfiscalyear) resolve via SwapLOAResolver.ResolveLegs and run
@@ -44,8 +49,8 @@ namespace Checkbook.Plugins.StateSwaps
     /// running pre-op on the same Update. By the time this runs we trust the
     /// input; the idempotency guard is defense-in-depth.
     ///
-    /// Register PreImage 'PreImage' on the Update step (filter attr =
-    /// book_beapproved) so the transition is detectable.
+    /// Register PreImage 'PreImage' (full image) on the Update step, filtering attributes
+    /// book_beapproved, book_stateaapproved, book_statebapproved.
     /// </summary>
     public class SwapApprovalPlugin : PluginBase
     {
@@ -95,14 +100,42 @@ namespace Checkbook.Plugins.StateSwaps
 
             bool beApprovedInPayload = ApprovalTransitionDetector.PayloadHasBoolValue(
                 target, StateSwapAttributes.BEApproved);
+            bool stateAInPayload = ApprovalTransitionDetector.PayloadHasBoolValue(
+                target, StateSwapAttributes.StateAApproved);
+            bool stateBInPayload = ApprovalTransitionDetector.PayloadHasBoolValue(
+                target, StateSwapAttributes.StateBApproved);
 
-            if (!beApprovedInPayload)
+            if (!beApprovedInPayload && !stateAInPayload && !stateBInPayload)
             {
-                tracing.Trace("SwapApprovalPlugin: no BE approval value in payload; nothing to do.");
+                tracing.Trace("SwapApprovalPlugin: no approval value in payload; nothing to do.");
                 return;
             }
 
             var swapId = context.PrimaryEntityId;
+            var swap = service.Retrieve(EntityNames.StateSwap, swapId,
+                new ColumnSet(StateSwapAttributes.FiscalYear, StateSwapAttributes.StateA, StateSwapAttributes.StateB));
+
+            // Which approval posts the swap: BE when it crosses SAG (SwapValidator refuses BE
+            // approval otherwise), else the second state approval. A state approval that leaves
+            // the other state outstanding, or that BE must still follow, posts nothing.
+            bool postOnStateApproval = false;
+            if (!beApprovedInPayload)
+            {
+                bool effA = GetEffectiveBool(target, preImage, StateSwapAttributes.StateAApproved);
+                bool effB = GetEffectiveBool(target, preImage, StateSwapAttributes.StateBApproved);
+                if (!effA || !effB)
+                {
+                    tracing.Trace("SwapApprovalPlugin: state approval recorded; the other state has not approved yet.");
+                    return;
+                }
+                if (SwapRules.CrossesSag(service, tracing, swap))
+                {
+                    tracing.Trace("SwapApprovalPlugin: both states approved; swap crosses SAG — waiting for BE approval.");
+                    return;
+                }
+                postOnStateApproval = true;
+                tracing.Trace("SwapApprovalPlugin: both states approved and no part crosses SAG — posting now.");
+            }
 
             // ---- 0. Authorize, then post as SYSTEM ----
             // The posting writes Ledgers, LOA TDP, Prio / PF / RF funding and Distributions across
@@ -110,7 +143,9 @@ namespace Checkbook.Plugins.StateSwaps
             // once the acting user is confirmed as an approver. SwapValidator already enforces this
             // pre-op; it is re-checked here (on InitiatingUserId, the real user) so the elevation
             // never depends on another step being registered.
-            if (!UserRoleHelper.HasAnyRole(
+            if (postOnStateApproval)
+                AuthorizeStateApprover(service, tracing, context.InitiatingUserId, swap, stateAInPayload, stateBInPayload);
+            else if (!UserRoleHelper.HasAnyRole(
                     service, tracing, context.InitiatingUserId,
                     RoleNames.BudgetExecutor, RoleNames.CheckbookAdministrator))
             {
@@ -129,10 +164,9 @@ namespace Checkbook.Plugins.StateSwaps
                 return;
             }
 
-            tracing.Trace($"SwapApprovalPlugin: processing BE approval on swap {swapId}.");
+            tracing.Trace(
+                $"SwapApprovalPlugin: processing {(postOnStateApproval ? "final state" : "BE")} approval on swap {swapId}.");
 
-            var swap = service.Retrieve(EntityNames.StateSwap, swapId,
-                new ColumnSet(StateSwapAttributes.FiscalYear));
             bool legacy = SwapRules.IsLegacy(swap);
 
             // ---- 2. Resolve LOAs + RFs ----
@@ -156,7 +190,8 @@ namespace Checkbook.Plugins.StateSwaps
             SwapDistributionCreator.CreateDistributions(service, tracing, swapId, items);
 
             // ---- 7. Deactivate ----
-            // statuscode 2 = BE Approved (mapped Inactive in the schema).
+            // statuscode 2 = Approved (mapped Inactive in the schema; labelled "BE Approved"
+            // until 2026-12-10 — a same-SAG swap ends here without BE).
             tracing.Trace($"SwapApprovalPlugin: deactivating swap {swapId}.");
             service.Update(new Entity(EntityNames.StateSwap, swapId)
             {
@@ -165,6 +200,41 @@ namespace Checkbook.Plugins.StateSwaps
             });
 
             tracing.Trace("SwapApprovalPlugin: completed successfully.");
+        }
+
+        /// <summary>
+        /// Mirrors SwapValidator.EnforceApprovalRoles for the state approval(s) in the payload:
+        /// a state approver role, and membership in that state's business unit unless the user
+        /// is a Checkbook Administrator.
+        /// </summary>
+        private static void AuthorizeStateApprover(
+            IOrganizationService service, ITracingService tracing, Guid userId,
+            Entity swap, bool stateAInPayload, bool stateBInPayload)
+        {
+            if (UserRoleHelper.HasAnyRole(service, tracing, userId, RoleNames.CheckbookAdministrator))
+                return;
+            if (!UserRoleHelper.HasAnyRole(service, tracing, userId,
+                    RoleNames.StateApprover, RoleNames.StateAdministrator))
+            {
+                throw new InvalidPluginExecutionException(
+                    "Only users in the State Approver, State Administrator, or Checkbook " +
+                    "Administrator roles may approve a State Swap for a State.");
+            }
+            var sides = new[]
+            {
+                new { InPayload = stateAInPayload, State = swap.GetAttributeValue<EntityReference>(StateSwapAttributes.StateA), Label = "State A" },
+                new { InPayload = stateBInPayload, State = swap.GetAttributeValue<EntityReference>(StateSwapAttributes.StateB), Label = "State B" },
+            };
+            foreach (var side in sides)
+            {
+                if (side.InPayload && (side.State == null
+                        || !StateMembershipHelper.IsUserInStateBU(service, tracing, userId, side.State)))
+                {
+                    throw new InvalidPluginExecutionException(
+                        $"You cannot approve the {side.Label} side of this Swap — your account " +
+                        $"does not belong to {side.Label}'s business unit.");
+                }
+            }
         }
 
         /// <summary>FY26 (Prio-level) steps 3–6: ledgers, LOA recalcs, Prio / RF deltas.</summary>

@@ -29,7 +29,9 @@ namespace Checkbook.Plugins.StateSwaps
     ///      to approve), so there is NO both-sides-contribute requirement.
     ///   5. Overdraw — the sum of item amounts debited from each Prio must not exceed
     ///      that Prio's book_newfundedamounttdp.
-    ///   6. BE approval requires both state approvals to be effectively true post-update.
+    ///   6. BE approval requires both state approvals to be effectively true post-update,
+    ///      and is refused on an FY27+ swap that does not cross SAG (SwapRules.CrossesSag):
+    ///      that swap is posted on the second state approval (State A → State B only).
     ///
     /// After validation passes, stamps the audit fields for each approval flag
     /// that transitions false → true in this Update: book_state[a|b]approvedby/
@@ -140,6 +142,15 @@ namespace Checkbook.Plugins.StateSwaps
             // ---- 6. BE approval prerequisites ----
             if (beTx)
             {
+                // Only a swap that crosses SAG goes to BE; one that doesn't is posted by
+                // SwapApprovalPlugin on the second state approval.
+                if (!SwapRules.CrossesSag(service, tracing, swap))
+                {
+                    throw new InvalidPluginExecutionException(
+                        "Every part of this State Swap lands on the same SAG it is sent from, so it needs no " +
+                        "Budget Execution approval: it is processed once both states approve.");
+                }
+
                 bool effStateA = GetEffectiveBool(target, preImage, StateSwapAttributes.StateAApproved);
                 bool effStateB = GetEffectiveBool(target, preImage, StateSwapAttributes.StateBApproved);
                 if (!effStateA || !effStateB)

@@ -41,9 +41,11 @@ namespace Checkbook.Plugins.TurnIns
     ///          "{ABBR} - State Approver/Administrator" owner team, ABBR not PEC/WTC)
     ///          may not turn in RF-only items — every item must carry a Prioritization.
     ///          PEC and WTC are exempt (may turn in RF-only).
-    ///        - Approval ordering: RF-only Turn-Ins — and ALL FY27+ Turn-Ins, RF-level
-    ///          included (NPM submits, then BE) — take a two-step approval (State / NPM
-    ///          first, then BE). This validator only enforces that a BE-approval save
+    ///        - Approval ordering: RF-only Turn-Ins — and ALL FY27+ Turn-Ins — take a
+    ///          multi-step approval. State: State Submit -> BE Approve. National (FY27+
+    ///          RF-level): NPM Submit -> RI Approve (book_ridecision) -> CSOR Approve
+    ///          (book_csordecision) -> BE Approve; each step requires the previous one, and
+    ///          the RI / CSOR By/On columns are stamped here. This validator only enforces that a BE-approval save
     ///          has State approval already in place; the RF-only "BE before funds move"
     ///          rule itself is gated in TurnInApprovalPlugin's execution-readiness check
     ///          (State-only approvals are allowed through here so they can route to BE).
@@ -73,8 +75,20 @@ namespace Checkbook.Plugins.TurnIns
                 target, TurninAttributes.StateApproved);
             bool beApprovedInPayload = ApprovalTransitionDetector.PayloadHasBoolValue(
                 target, TurninAttributes.BEApproved);
+            // FY27+ National chain stages (NPM Submit -> RI -> CSOR -> BE). Choice fields on the
+            // global book_approval option set, so a denial is a value too and is role-gated here.
+            bool riApprovedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, TurninAttributes.RIDecision, RealignmentBEDecisionValues.Approved);
+            bool riDeniedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, TurninAttributes.RIDecision, RealignmentBEDecisionValues.Denied);
+            bool csorApprovedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, TurninAttributes.CSORDecision, RealignmentBEDecisionValues.Approved);
+            bool csorDeniedInPayload = ApprovalTransitionDetector.PayloadHasOptionSetValue(
+                target, TurninAttributes.CSORDecision, RealignmentBEDecisionValues.Denied);
+            bool riAction = riApprovedInPayload || riDeniedInPayload;
+            bool csorAction = csorApprovedInPayload || csorDeniedInPayload;
 
-            if (!stateApprovedInPayload && !beApprovedInPayload)
+            if (!stateApprovedInPayload && !beApprovedInPayload && !riAction && !csorAction)
             {
                 tracing.Trace("TurnInValidator: no approval value in payload — skipping.");
                 return;
@@ -82,7 +96,7 @@ namespace Checkbook.Plugins.TurnIns
 
             tracing.Trace(
                 $"TurnInValidator: approval value in payload " +
-                $"(state={stateApprovedInPayload}, be={beApprovedInPayload})");
+                $"(state={stateApprovedInPayload}, be={beApprovedInPayload}, ri={riAction}, csor={csorAction})");
 
             // Effective post-update value of both flags — needed for the
             // approval-routing check at the end of this method.
@@ -112,7 +126,37 @@ namespace Checkbook.Plugins.TurnIns
             bool rfLevel = !isLegacy && items.Count > 0 && items.All(i => i.IsRFOnly);
 
             EnforceApprovalRoles(
-                service, tracing, context.InitiatingUserId, stateApprovedInPayload, beApprovedInPayload, rfLevel);
+                service, tracing, context.InitiatingUserId, stateApprovedInPayload, beApprovedInPayload, rfLevel,
+                riAction, csorAction);
+
+            // RI / CSOR stages exist only on the FY27+ National (RF-level) chain. Reject them
+            // elsewhere — including denials — so a State-chain Turn-In can't be decided by them.
+            if ((riAction || csorAction) && !rfLevel)
+            {
+                throw new InvalidPluginExecutionException(
+                    "RI and CSOR decisions only apply to FY27+ National (TARC Requirement) Turn-Ins. " +
+                    "This Turn-In uses the State Submit / BE Approve chain.");
+            }
+
+            // National decisions already stored, overlaid with this save — drives the chain order
+            // below and the By/On stamps. Read from the record: the pre-image may not carry them.
+            int? storedRi = null, storedCsor = null;
+            if (rfLevel)
+            {
+                var stored = service.Retrieve(EntityNames.Turnin, context.PrimaryEntityId,
+                    new ColumnSet(TurninAttributes.RIDecision, TurninAttributes.CSORDecision));
+                storedRi = stored.GetAttributeValue<OptionSetValue>(TurninAttributes.RIDecision)?.Value;
+                storedCsor = stored.GetAttributeValue<OptionSetValue>(TurninAttributes.CSORDecision)?.Value;
+            }
+
+            // Denials skip the readiness checks (the Turn-In is closed, nothing moves). The
+            // deny save also clears book_stateapproved, which TurnInDeactivator keys on.
+            if (!stateApprovedInPayload && !beApprovedInPayload && !riApprovedInPayload && !csorApprovedInPayload)
+            {
+                StampNationalDecisions(context, target, tracing, storedRi, storedCsor, riAction, csorAction);
+                tracing.Trace("TurnInValidator: RI / CSOR denial — role gate passed.");
+                return;
+            }
 
             // ---- Idempotency: have we already created ledgers for this Turn-In? ----
             // Per design choice (Q2 = option C), existence of ledger rows linked back to
@@ -280,7 +324,61 @@ namespace Checkbook.Plugins.TurnIns
                     "Execution approval.");
             }
 
+            // National chain order: NPM Submit -> RI Approve -> CSOR Approve -> BE Approve.
+            if (rfLevel)
+            {
+                Func<string, int?, int?> effective = (attr, storedValue) => target.Contains(attr)
+                    ? target.GetAttributeValue<OptionSetValue>(attr)?.Value
+                    : storedValue;
+                bool riDone = effective(TurninAttributes.RIDecision, storedRi) == RealignmentBEDecisionValues.Approved;
+                bool csorDone = effective(TurninAttributes.CSORDecision, storedCsor) == RealignmentBEDecisionValues.Approved;
+
+                if (riApprovedInPayload && !newStateApproved)
+                    throw new InvalidPluginExecutionException(
+                        "The NPM must submit this Turn-In before RI can approve it.");
+                if (csorApprovedInPayload && !riDone)
+                    throw new InvalidPluginExecutionException(
+                        "This Turn-In requires RI Approval before CSOR can approve it.");
+                if (beApprovedInPayload && newBeApproved && (!riDone || !csorDone))
+                    throw new InvalidPluginExecutionException(
+                        "This Turn-In requires RI and CSOR Approval before BE can approve it.");
+
+                StampNationalDecisions(context, target, tracing, storedRi, storedCsor, riAction, csorAction);
+            }
+
             tracing.Trace("TurnInValidator: all validations passed.");
+        }
+
+        /// <summary>
+        /// Stamps book_ridecisionby/on and book_csordecisionby/on with the initiating user when
+        /// this save changes that decision. A re-save of an unchanged value keeps the original
+        /// decider. Pre-operation, so the stamp rides on the same write.
+        /// </summary>
+        private static void StampNationalDecisions(
+            IPluginExecutionContext context,
+            Entity target,
+            ITracingService tracing,
+            int? storedRi,
+            int? storedCsor,
+            bool riAction,
+            bool csorAction)
+        {
+            if (riAction && target.GetAttributeValue<OptionSetValue>(TurninAttributes.RIDecision)?.Value != storedRi)
+                Stamp(context, target, tracing, TurninAttributes.RIDecisionBy, TurninAttributes.RIDecisionOn);
+            if (csorAction && target.GetAttributeValue<OptionSetValue>(TurninAttributes.CSORDecision)?.Value != storedCsor)
+                Stamp(context, target, tracing, TurninAttributes.CSORDecisionBy, TurninAttributes.CSORDecisionOn);
+        }
+
+        private static void Stamp(
+            IPluginExecutionContext context,
+            Entity target,
+            ITracingService tracing,
+            string byAttribute,
+            string onAttribute)
+        {
+            target[byAttribute] = new EntityReference(EntityNames.SystemUser, context.InitiatingUserId);
+            target[onAttribute] = DateTime.UtcNow;
+            tracing.Trace($"TurnInValidator: stamped {byAttribute}/{onAttribute} for user {context.InitiatingUserId}.");
         }
 
         /// <summary>
@@ -349,27 +447,39 @@ namespace Checkbook.Plugins.TurnIns
             Guid userId,
             bool stateFlagInPayload,
             bool beFlagInPayload,
-            bool rfLevel)
+            bool rfLevel,
+            bool riAction = false,
+            bool csorAction = false)
         {
             if (rfLevel)
             {
-                // FY27 RF-level: same two-step flow as every Turn-In — Pending -> the NPM
-                // submits (book_stateapproved; no State team is involved) -> Awaiting BE
-                // Approval -> BE approves / denies (book_beapproved). Resource Integrator and
-                // CSOR keep their existing ability to give the final decision.
+                // FY27 National (RF-level): NPM Submit (book_stateapproved; no State team is
+                // involved) -> RI Approve (book_ridecision) -> CSOR Approve (book_csordecision)
+                // -> BE Approve (book_beapproved). Each stage is gated to its own role.
                 if (stateFlagInPayload && !UserRoleHelper.HasAnyRole(
                         service, tracing, userId,
                         RoleNames.NPM, RoleNames.CheckbookAdministrator))
                     throw new InvalidPluginExecutionException(
-                        "Only users in the NPM or Checkbook Administrator roles may submit a Requirement " +
-                        "Funding Turn-In for Budget Execution approval.");
+                        "Only users in the NPM or Checkbook Administrator roles may submit a National " +
+                        "(TARC Requirement) Turn-In.");
+                if (riAction && !UserRoleHelper.HasAnyRole(
+                        service, tracing, userId,
+                        RoleNames.ResourceIntegrator, RoleNames.CheckbookAdministrator))
+                    throw new InvalidPluginExecutionException(
+                        "Only users in the Resource Integrator or Checkbook Administrator roles may give " +
+                        "the RI decision on a Turn-In.");
+                if (csorAction && !UserRoleHelper.HasAnyRole(
+                        service, tracing, userId,
+                        RoleNames.CSOR, RoleNames.CheckbookAdministrator))
+                    throw new InvalidPluginExecutionException(
+                        "Only users in the CSOR or Checkbook Administrator roles may give the CSOR " +
+                        "decision on a Turn-In.");
                 if (beFlagInPayload && !UserRoleHelper.HasAnyRole(
                         service, tracing, userId,
-                        RoleNames.BudgetExecutor, RoleNames.ResourceIntegrator, RoleNames.CSOR,
-                        RoleNames.CheckbookAdministrator))
+                        RoleNames.BudgetExecutor, RoleNames.CheckbookAdministrator))
                     throw new InvalidPluginExecutionException(
-                        "Only users in the Budget Executor, Resource Integrator, CSOR, or Checkbook " +
-                        "Administrator roles may approve a Requirement Funding Turn-In.");
+                        "Only users in the Budget Executor or Checkbook Administrator roles may grant " +
+                        "Budget Execution approval on a Turn-In.");
                 return;
             }
 

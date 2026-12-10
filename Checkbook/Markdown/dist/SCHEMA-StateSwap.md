@@ -38,13 +38,14 @@ access is granted via sharing (see §5).
 | `book_statebapproved` | Two Options (Yes/No), default No | Optional | StateB sign-off |
 | `book_statebapprovedby` | Lookup → `systemuser` | Optional | Plugin-set on transition |
 | `book_statebapprovedon` | Date/Time | Optional | Plugin-set on transition |
-| `book_beapproved` | Two Options (Yes/No), default No | Optional | Budget Execution final approval — always required |
+| `book_beapproved` | Two Options (Yes/No), default No | Optional | Budget Execution final approval — required only when `book_crosssag` = Yes (and on every FY26 swap); refused otherwise |
+| `book_crosssag` | Two Options (Yes/No), default No | Optional | *Crosses SAG* (2026-12-10). Plugin-set (`SwapRollupPlugin`): Yes when a part lands on a different SAG than it is sent from (no SAG on a line → compared by PG, provisional). Drives the approval stepper; the plugins recompute it live |
 | `book_beapprovedby` | Lookup → `systemuser` | Optional | Plugin-set on transition |
 | `book_beapprovedon` | Date/Time | Optional | Plugin-set on transition |
 | `book_denied` | Two Options (Yes/No), default No | Optional | Any approver can deny; resets state approvals so the drafter can revise |
 | `book_denialreason` | Multiple Lines of Text (2000) | Optional | Free text when `book_denied = true` |
 | `book_notes` | Multiple Lines of Text (2000) | Optional | Free-text negotiation notes |
-| `statuscode` | Status Reason | System | Draft / State A Approved / State B Approved / BE Pending / BE Approved / Denied. See §7. |
+| `statuscode` | Status Reason | System | Draft / State A Approved / State B Approved / BE Pending / Approved / Denied. See §7. |
 
 ### Form layout suggestions
 
@@ -257,7 +258,7 @@ Already covered in §3.
 | `100000000` | State A Approved | Active |
 | `100000001` | State B Approved | Active |
 | `100000002` | BE Pending | Active |
-| `2` | BE Approved | Inactive |
+| `2` | Approved *(was "BE Approved"; relabelled 2026-12-10 — a same-SAG swap ends here without BE)* | Inactive |
 | `100000003` | Denied | Active |
 
 Rationale: values `1` and `2` are the Dataverse defaults for Active /

@@ -17,7 +17,7 @@ import {
   DialogActions,
   DialogContent,
 } from "@fluentui/react-components";
-import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, OutcomeStage, useButtonStyles } from "./ui";
+import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, Outcome, OutcomeStage, useButtonStyles } from "./ui";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
 // react/jsx-runtime (React 17+), and this project is pinned to React 16.14 to
@@ -47,6 +47,24 @@ const IconFuture: React.FC = () => (
   </svg>
 );
 
+// Solid flag (flag-solid-icon.svg, 32x32 grid) rendered at 15x15 — marks the final
+// "Completed" step. The 2.5px side margin keeps it on the same 20px footprint as the
+// other step icons so labels stay aligned. Design Documentation §8 "Approval process".
+const IconFlag: React.FC = () => (
+  <svg
+    width={15}
+    height={15}
+    viewBox="0 0 32 32"
+    aria-hidden="true"
+    style={{ margin: "0 2.5px", flexShrink: 0 }}
+  >
+    <path
+      fill="currentColor"
+      d="M26.5,4.8c-0.3-0.2-0.7-0.2-1,0c-3.5,2.2-6.1,0.8-9-0.8c-3-1.6-6.5-3.4-11-0.7C5.2,3.6,5,3.9,5,4.3V18v0.3V29c0,0.6,0.4,1,1,1s1-0.4,1-1V18.9c3.3-1.8,5.7-0.5,8.5,1c1.9,1,4,2.1,6.4,2.1c1.4,0,3-0.4,4.6-1.4c0.3-0.2,0.5-0.5,0.5-0.9v-14C27,5.3,26.8,5,26.5,4.8z"
+    />
+  </svg>
+);
+
 type WebApi = ComponentFramework.WebApi;
 type UserSettings = ComponentFramework.UserSettings;
 
@@ -63,34 +81,32 @@ const TURNIN_ENTITY = "book_turnin";
 const STATE_APPROVED = "book_stateapproved";
 const BE_APPROVED = "book_beapproved";
 const REQUIRES_BE = "book_requiresbeapproval";
+// FY27+ National chain stages — global book_approval choice (same as Realignment).
+const RI_DECISION = "book_ridecision";
+const CSOR_DECISION = "book_csordecision";
+// book_approval option values: mirror Plugins/Constants/OptionSetValues.cs::RealignmentBEDecisionValues.
+const APPROVED_VALUE = 0;
+const DENIED_VALUE = 1;
 // Fired on window by the TurnInBuilder control after it saves the Turn-In Items.
 const ITEMS_SAVED_EVENT = "book:turnin-items-saved";
 
-// Role gate — mirrors TurnInValidator.EnforceApprovalRoles. This is UX
-// only; the plugin remains the authoritative check.
+// Role gates — mirror TurnInValidator.EnforceApprovalRoles. UX only; the plugin
+// remains the authoritative check.
 const STATE_ROLES = [
   "Book - State Approver",
   "Book - State Administrator",
   "Book - Checkbook Administrator",
 ];
+const NPM_ROLES = ["Book - NPM", "Book - Checkbook Administrator"];
+const RI_ROLES = ["Book - Resource Integrator", "Book - Checkbook Administrator"];
+const CSOR_ROLES = ["Book - CSOR", "Book - Checkbook Administrator"];
 const BE_ROLES = ["Book - Budget Executor", "Book - Checkbook Administrator"];
-// FY27 Requirement Funding Turn-Ins take the same two steps as every Turn-In: the NPM submits
-// (carried on book_stateapproved — no State team is involved), then BE decides. Resource
-// Integrator / CSOR may also give the final decision.
-const RF_SUBMIT_ROLES = ["Book - NPM", "Book - Checkbook Administrator"];
-const RF_DECIDE_ROLES = [
-  "Book - Budget Executor",
-  "Book - Resource Integrator",
-  "Book - CSOR",
-  "Book - Checkbook Administrator",
-];
+
 const FISCAL_YEAR = "book_fiscalyear";
-const FIRST_RF_ROUTE_FY = 2027;
-// FY27+: every Turn-In goes State -> BE (the BE step is always shown, even when
-// book_requiresbeapproval is false). A BE Deny is final: status = Denied, State approval is
-// cleared (the signal TurnInDeactivator keys on) and the record is deactivated and kept for
-// record keeping — the user must create a new Turn-In.
-const FIRST_ALWAYS_BE_FY = 2027;
+// FY27+: every Turn-In ends in BE Approval (shown even when book_requiresbeapproval is false),
+// and a Deny is final: status = Denied, State / NPM submission cleared (the signal
+// TurnInDeactivator keys on) and the record is deactivated and kept for record keeping.
+const FIRST_FY27 = 2027;
 const TURNIN_STATUS = "book_turninstatus";
 const DENIAL_REASON = "book_denialreason";
 // book_turninstatus: Pending 0 / Awaiting BE Approval 1 / Approved 2 / Denied 3.
@@ -100,19 +116,27 @@ const ORIGIN_SWEEP = 1;
 const TURNIN_ITEM_ENTITY = "book_turninitems";
 const STATECODE_ACTIVE = 0;
 
-type Stage = "state" | "be" | "done";
+type Stage = "state" | "npm" | "ri" | "csor" | "be" | "done";
+
+/**
+ * Approval chain, picked from the Turn-In type (TurnInBuilder) and fiscal year:
+ *   • state    — FY27+ Prioritization (State):          State Submission → BE Approval → Completed
+ *   • national — FY27+ TARC Requirement (NPM), RF-only: NPM Submission → RI Approval → CSOR Approval → BE Approval → Completed
+ *   • legacy   — FY26 and earlier:                      State Approval → (BE Approval when required) → Approved
+ * Mirrors TurnInValidator's rfLevel test: FY27+, at least one line, every line without a Prioritization.
+ */
+type Chain = "state" | "national" | "legacy";
 
 interface TurnInRecord {
+  chain: Chain;
   stateApproved: boolean;
   beApproved: boolean;
   requiresBEApproval: boolean;
-  /** FY27+: the BE step is mandatory for every Turn-In, independent of requiresBEApproval. */
-  beAlways: boolean;
+  riApproved: boolean;
+  csorApproved: boolean;
   /** book_turninstatus = Denied — final; the Turn-In is kept for record keeping only. */
   denied: boolean;
   denialReason: string | null;
-  /** FY27+ Requirement Funding Turn-In: NPM submits (first step), then BE / RI / CSOR decides. */
-  rfRoute: boolean;
   /**
    * Has at least one active line with a Prioritization or Requirement Funding. Sweep
    * Turn-Ins are approved with zero lines (AFP-only path), so they always count as built.
@@ -120,12 +144,23 @@ interface TurnInRecord {
   built: boolean;
 }
 
+interface StageDef {
+  key: Stage;
+  label: string;
+}
+
 const useStyles = makeStyles({
-  provider: {
-    width: "100%",
-    boxSizing: "border-box",
+  // Design Documentation §6 editable field (#f7f7f7 rest; white + #b2c3f4 border on hover).
+  editable: {
+    backgroundColor: "#f7f7f7",
+    ...shorthands.border("2px", "solid", "transparent"),
+    ":hover": {
+      backgroundColor: "#fff",
+      ...shorthands.borderColor("#b2c3f4 !important"),
+    },
   },
   root: {
+    // Fill the form cell: the host sizes a virtual control to its content otherwise.
     width: "100%",
     boxSizing: "border-box",
     ...shorthands.padding("12px", "16px"),
@@ -189,20 +224,44 @@ const useStyles = makeStyles({
     ...shorthands.gap("8px"),
     width: "100%",
   },
-  // Design Documentation §6 editable field (#f7f7f7 rest; white + #b2c3f4 border on hover).
-  editable: {
-    backgroundColor: "#f7f7f7",
-    ...shorthands.border("2px", "solid", "transparent"),
-    ":hover": {
-      backgroundColor: "#fff",
-      ...shorthands.borderColor("#b2c3f4 !important"),
-    },
-  },
 });
 
-function stageOf(rec: TurnInRecord): Stage {
+function stagesOf(rec: TurnInRecord): StageDef[] {
+  if (rec.chain === "national") {
+    return [
+      { key: "npm", label: "NPM Submission" },
+      { key: "ri", label: "RI Approval" },
+      { key: "csor", label: "CSOR Approval" },
+      { key: "be", label: "BE Approval" },
+      { key: "done", label: "Completed" },
+    ];
+  }
+  if (rec.chain === "state") {
+    return [
+      { key: "state", label: "State Submission" },
+      { key: "be", label: "BE Approval" },
+      { key: "done", label: "Completed" },
+    ];
+  }
+  // FY26 and earlier keep the previous chain: BE only when the Turn-In requires it.
+  return [
+    { key: "state", label: "State Approval" },
+    ...(rec.requiresBEApproval ? [{ key: "be" as Stage, label: "BE Approval" }] : []),
+    { key: "done", label: "Approved" },
+  ];
+}
+
+/** First stage still waiting for a decision. */
+function currentOf(rec: TurnInRecord): Stage {
+  if (rec.chain === "national") {
+    if (!rec.stateApproved) return "npm";
+    if (!rec.riApproved) return "ri";
+    if (!rec.csorApproved) return "csor";
+    if (!rec.beApproved) return "be";
+    return "done";
+  }
   if (!rec.stateApproved) return "state";
-  if ((rec.requiresBEApproval || rec.beAlways) && !rec.beApproved) return "be";
+  if ((rec.chain === "state" || rec.requiresBEApproval) && !rec.beApproved) return "be";
   return "done";
 }
 
@@ -238,26 +297,33 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
         webAPI.retrieveRecord(
           entityName || TURNIN_ENTITY,
           cleanId,
-          `?$select=${STATE_APPROVED},${BE_APPROVED},${REQUIRES_BE},${FISCAL_YEAR},${ORIGIN},${TURNIN_STATUS},${DENIAL_REASON}`
+          `?$select=${STATE_APPROVED},${BE_APPROVED},${REQUIRES_BE},${RI_DECISION},${CSOR_DECISION},${FISCAL_YEAR},${ORIGIN},${TURNIN_STATUS},${DENIAL_REASON}`
         ),
         webAPI.retrieveMultipleRecords(
           TURNIN_ITEM_ENTITY,
-          `?$select=_book_turnin_value&$filter=_book_turnin_value eq ${cleanId}` +
-            ` and statecode eq ${STATECODE_ACTIVE}` +
-            " and (_book_prioritization_value ne null or _book_requirementfunding_value ne null)&$top=1"
+          "?$select=_book_prioritization_value,_book_requirementfunding_value" +
+            `&$filter=_book_turnin_value eq ${cleanId} and statecode eq ${STATECODE_ACTIVE}` +
+            " and (_book_prioritization_value ne null or _book_requirementfunding_value ne null)"
         ),
       ]);
       const fyRaw: unknown = rec[FISCAL_YEAR];
       const fy = typeof fyRaw === "number" ? fyRaw : 0;
+      const sweep = rec[ORIGIN] === ORIGIN_SWEEP;
+      const hasLines = lines.entities.length > 0;
+      const allRfOnly = hasLines && lines.entities.every((l) => !l._book_prioritization_value);
+      const chain: Chain =
+        fy < FIRST_FY27 ? "legacy" : !sweep && allRfOnly ? "national" : "state";
       setRecord({
+        chain,
         stateApproved: !!rec[STATE_APPROVED],
         beApproved: !!rec[BE_APPROVED],
         requiresBEApproval: !!rec[REQUIRES_BE],
-        beAlways: fy >= FIRST_ALWAYS_BE_FY,
+        riApproved: rec[RI_DECISION] === APPROVED_VALUE,
+        csorApproved: rec[CSOR_DECISION] === APPROVED_VALUE,
         denied: rec[TURNIN_STATUS] === TURNIN_STATUS_DENIED,
-        denialReason: typeof rec[DENIAL_REASON] === "string" && rec[DENIAL_REASON] !== "" ? (rec[DENIAL_REASON]) : null,
-        rfRoute: !!rec[REQUIRES_BE] && fy >= FIRST_RF_ROUTE_FY,
-        built: rec[ORIGIN] === ORIGIN_SWEEP || lines.entities.length > 0,
+        denialReason:
+          typeof rec[DENIAL_REASON] === "string" && rec[DENIAL_REASON] !== "" ? rec[DENIAL_REASON] : null,
+        built: sweep || hasLines,
       });
     } catch (e: any) {
       setError(e?.message ?? "Failed to load Turn-In record.");
@@ -299,30 +365,25 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
   }, [reload, loadRoles]);
 
   // The TurnInBuilder (a separate control on the same form) fires this after saving
-  // items — whether BE Approval is needed depends on them, so re-read the record.
+  // items — the chain (State / National) depends on them, so re-read the record.
   React.useEffect(() => {
     const onSaved = (): void => void reload();
     window.addEventListener(ITEMS_SAVED_EVENT, onSaved);
     return () => window.removeEventListener(ITEMS_SAVED_EVENT, onSaved);
   }, [reload]);
 
-  const rfRoute = !!record?.rfRoute;
-  const canApproveState = React.useMemo(
-    () => (rfRoute ? RF_SUBMIT_ROLES : STATE_ROLES).some((r) => userRoles.has(r)),
-    [userRoles, rfRoute]
-  );
-  const canApproveBE = React.useMemo(
-    () => (rfRoute ? RF_DECIDE_ROLES : BE_ROLES).some((r) => userRoles.has(r)),
-    [userRoles, rfRoute]
+  const hasAny = React.useCallback(
+    (roles: string[]) => roles.some((r) => userRoles.has(r)),
+    [userRoles]
   );
 
   /** Returns true when the save went through. */
-  const update = async (payload: Record<string, unknown>): Promise<boolean> => {
+  const updateFields = async (patch: Record<string, unknown>): Promise<boolean> => {
     if (!cleanId) return false;
     setBusy(true);
     setError(null);
     try {
-      await webAPI.updateRecord(entityName || TURNIN_ENTITY, cleanId, payload);
+      await webAPI.updateRecord(entityName || TURNIN_ENTITY, cleanId, patch);
       await reload();
       return true;
     } catch (e: any) {
@@ -335,16 +396,106 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     }
   };
 
-  const setFlag = (field: string, value: boolean) => update({ [field]: value });
+  const shell = (child: React.ReactNode): React.ReactElement => (
+    <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
+      <div className={styles.root}>{child}</div>
+    </FluentProvider>
+  );
 
-  // Both denials are confirmed in a dialog and record the reason.
-  // FY27+ BE Deny is final: Status -> Denied and State approval cleared in one save;
-  // TurnInDeactivator keys on the State flag flipping true -> false and deactivates the record.
-  // Pre-FY27 Deny only clears State approval (returns the Turn-In to State).
+  if (loading) return shell(<Spinner size="tiny" label="Loading Turn-In status..." />);
+  if (!record) return shell(<Text>Save the Turn-In first to see the approval process.</Text>);
+
+  const stages = stagesOf(record);
+  const current = currentOf(record);
+  const done = current === "done";
+  // FY27+ with no saved lines: the chain (State / National) is not known yet.
+  if (!record.built && !done && !record.denied && record.chain !== "legacy") {
+    return shell(<Text>Add and save the Turn-In lines below to see the approval path.</Text>);
+  }
+  const notBuilt = !record.built && !done;
+  const isFy27 = record.chain !== "legacy";
+
+  // Approved and Denied are final: every step goes inactive under the outcome overlay.
+  const outcome: Outcome | null = record.denied ? "denied" : done ? "approved" : null;
+
+  const flagFor = (key: Stage): boolean => {
+    if (key === "state" || key === "npm") return record.stateApproved;
+    if (key === "ri") return record.riApproved;
+    if (key === "csor") return record.csorApproved;
+    if (key === "be") return record.beApproved;
+    return done;
+  };
+  const isCurrent = (key: Stage): boolean => !outcome && key === current;
+  const chevronClass = (key: Stage, i: number): string =>
+    mergeClasses(
+      styles.chevron,
+      i === 0 && styles.chevronFirst,
+      i === stages.length - 1 && styles.chevronLast,
+      isCurrent(key) ? styles.chevronCurrent : !outcome && flagFor(key) && styles.chevronPast
+    );
+  const iconFor = (key: Stage): React.ReactElement => {
+    // The final step is always the solid flag (it is never "current": reaching it
+    // is the Approved outcome, which greys the whole stepper).
+    if (key === "done") return <IconFlag />;
+    if (isCurrent(key)) return <IconCurrent />;
+    if (!outcome && flagFor(key)) return <IconCheck />;
+    return <IconFuture />;
+  };
+
+  // One approve button per stage: label, field to write and who may press it.
+  const action: Record<Exclude<Stage, "done">, { label: string; patch: Record<string, unknown>; roles: string[]; who: string }> = {
+    state: {
+      label: isFy27 ? "State Submit" : "State Approve",
+      patch: { [STATE_APPROVED]: true },
+      roles: STATE_ROLES,
+      who: `Only State Approvers, State Administrators, or Checkbook Administrators can ${isFy27 ? "submit" : "approve"} for the State.`,
+    },
+    npm: {
+      label: "NPM Submit",
+      patch: { [STATE_APPROVED]: true },
+      roles: NPM_ROLES,
+      who: "Only NPMs or Checkbook Administrators can submit a National Turn-In.",
+    },
+    ri: {
+      label: "RI Approve",
+      patch: { [RI_DECISION]: APPROVED_VALUE },
+      roles: RI_ROLES,
+      who: "Only Resource Integrators or Checkbook Administrators can approve RI.",
+    },
+    csor: {
+      label: "CSOR Approve",
+      patch: { [CSOR_DECISION]: APPROVED_VALUE },
+      roles: CSOR_ROLES,
+      who: "Only CSOR users or Checkbook Administrators can approve CSOR.",
+    },
+    be: {
+      label: "BE Approve",
+      patch: { [BE_APPROVED]: true },
+      roles: BE_ROLES,
+      who: "Only Budget Executors or Checkbook Administrators can approve BE.",
+    },
+  };
+  const active = done ? null : action[current];
+  const canApprove = !!active && hasAny(active.roles);
+
+  // Deny is offered once the Turn-In is submitted: on the RI / CSOR / BE stages, by
+  // whoever may decide that stage. Pre-FY27 the State returns it from the BE stage.
+  const canDeny =
+    current === "ri" || current === "csor" || current === "be"
+      ? isFy27
+        ? canApprove
+        : hasAny(STATE_ROLES)
+      : false;
+
+  // Clearing book_stateapproved is the denial signal TurnInDeactivator keys on (it deactivates
+  // the record and stamps Denied). FY27+ also stamps Denied here, and on the RI / CSOR stage
+  // records that stage's decision (TurnInValidator stamps the By / On columns).
   const doDeny = async () => {
-    const saved = await update({
+    const saved = await updateFields({
       [STATE_APPROVED]: false,
-      ...(record?.beAlways ? { [TURNIN_STATUS]: TURNIN_STATUS_DENIED } : {}),
+      ...(isFy27 ? { [TURNIN_STATUS]: TURNIN_STATUS_DENIED } : {}),
+      ...(current === "ri" ? { [RI_DECISION]: DENIED_VALUE } : {}),
+      ...(current === "csor" ? { [CSOR_DECISION]: DENIED_VALUE } : {}),
       [DENIAL_REASON]: denyReason.trim() || null,
     });
     // On failure the error banner shows; keep the typed reason for the next try.
@@ -352,191 +503,109 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     setDenyOpen(false);
   };
 
-  if (loading) {
-    return (
-      <FluentProvider theme={checkbookTheme} className={styles.provider}>
-        <div className={styles.root}>
-          <Spinner size="tiny" label="Loading Turn-In status..." />
-        </div>
-      </FluentProvider>
-    );
-  }
-
-  if (!record) {
-    return (
-      <FluentProvider theme={checkbookTheme} className={styles.provider}>
-        <div className={styles.root}>
-          <Text>Save the Turn-In first to see the approval process.</Text>
-        </div>
-      </FluentProvider>
-    );
-  }
-
-  const current = stageOf(record);
-  // FY27+: the BE step is always visible. Pre-FY27 it only appears when BE is required.
-  const showBE = record.requiresBEApproval || record.beAlways;
-  // Nothing to approve yet: no Prioritization or Requirement Funding lines are saved.
-  const notBuilt = !record.built && current !== "done";
-  const blocked = busy || isDisabled || notBuilt;
-
-  // Stage list — index used to decide past/current/future styling.
-  const stages: { key: Stage; label: string }[] = [
-    { key: "state", label: record.rfRoute ? "NPM Approval" : "State Approval" },
-    ...(showBE ? [{ key: "be" as Stage, label: "BE Approval" }] : []),
-    { key: "done", label: "Approved" },
-  ];
-  // Approved and Denied are final: index -1 leaves every step inactive under the outcome overlay.
-  const currentIdx =
-    record.denied || current === "done" ? -1 : stages.findIndex((s) => s.key === current);
-
-  const iconFor = (idx: number) => {
-    if (idx < currentIdx) return <IconCheck />;
-    if (idx === currentIdx) return <IconCurrent />;
-    return <IconFuture />;
-  };
-
   const stepper = (
     <div className={styles.chevronRow}>
       {stages.map((s, i) => (
         <div
           key={s.key}
-          aria-current={i === currentIdx ? "step" : undefined}
-          className={mergeClasses(
-            styles.chevron,
-            i === 0 && styles.chevronFirst,
-            i === stages.length - 1 && styles.chevronLast,
-            i < currentIdx && styles.chevronPast,
-            i === currentIdx && styles.chevronCurrent
-          )}
+          aria-current={isCurrent(s.key) ? "step" : undefined}
+          className={chevronClass(s.key, i)}
         >
-          {iconFor(i)}
+          {iconFor(s.key)}
           <Text weight="semibold">{s.label}</Text>
         </div>
       ))}
     </div>
   );
 
-  // Denied is terminal: no actions, just the outcome. The record is kept (inactive) for record
-  // keeping; a new Turn-In must be created instead.
-  if (record.denied) {
-    return (
-      <FluentProvider theme={checkbookTheme} className={styles.provider}>
-        <div className={styles.root}>
-          <OutcomeStage outcome="denied" denialReason={record.denialReason}>
-            {stepper}
-          </OutcomeStage>
-        </div>
-      </FluentProvider>
-    );
-  }
-
   return (
-    <FluentProvider theme={checkbookTheme} className={styles.provider}>
+    <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
       <div className={styles.root}>
-        {current === "done" ? (
-          <OutcomeStage outcome="approved">
+        {outcome ? (
+          <OutcomeStage outcome={outcome} denialReason={record.denialReason}>
             {stepper}
           </OutcomeStage>
         ) : (
           stepper
         )}
 
-        {current !== "done" && (
+        {!outcome && active && (
           <div className={styles.actionsRow}>
-            {current === "state" && (
-              <>
-                <Button
-                  appearance="subtle"
-                  className={mergeClasses(buttons.approve, tint)}
-                  icon={<BadgeCheckIcon />}
-                  disabled={blocked || !canApproveState}
-                  onClick={() => void setFlag(STATE_APPROVED, true)}
-                >
-                  {record.rfRoute ? "Submit — NPM" : "Approve — State"}
-                </Button>
-                {!canApproveState && (
-                  <Text className={styles.helper}>
-                    {record.rfRoute
-                      ? "Only NPMs or Checkbook Administrators can submit a Requirement Funding Turn-In."
-                      : "Only State Approvers, State Administrators, or Checkbook Administrators can approve."}
-                  </Text>
-                )}
-              </>
-            )}
+            <Button
+              appearance="subtle"
+              className={mergeClasses(buttons.approveGreen, tint)}
+              icon={<BadgeCheckIcon />}
+              disabled={busy || isDisabled || notBuilt || !canApprove}
+              onClick={() => void updateFields(active.patch)}
+            >
+              {active.label}
+            </Button>
 
-            {current === "be" && (
-              <>
-                <Button
-                  appearance="subtle"
-                  className={mergeClasses(buttons.approve, tint)}
-                  icon={<BadgeCheckIcon />}
-                  disabled={blocked || !canApproveBE}
-                  onClick={() => void setFlag(BE_APPROVED, true)}
-                >
-                  Approve — Budget Execution
-                </Button>
-                {/* FY27+: only BE can Deny (final). Pre-FY27: State returns it to State approval. */}
-                <Dialog
-                  open={denyOpen}
-                  onOpenChange={(_, data) => {
-                    if (!busy) setDenyOpen(data.open);
-                  }}
-                >
-                  <DialogTrigger disableButtonEnhancement>
-                    <Button
-                      appearance="subtle"
-                      className={mergeClasses(buttons.deny, tint)}
-                      icon={<CloseIcon />}
-                      disabled={busy || isDisabled || !(record.beAlways ? canApproveBE : canApproveState)}
-                    >
-                      {record.beAlways ? "Deny" : "Deny (return to State)"}
-                    </Button>
-                  </DialogTrigger>
-                  <DialogSurface>
-                    <DialogBody>
-                      <DialogTitle>Deny Turn-In</DialogTitle>
-                      <DialogContent>
-                        <div className={styles.reasonBlock}>
-                          <Text>
-                            {record.beAlways
-                              ? "Denial closes this Turn-In. The reason is recorded on the record. Create a new Turn-In to resubmit."
-                              : "Denial returns this Turn-In to State approval. The reason is recorded on the record."}
-                          </Text>
-                          <Textarea
-                            appearance="filled-lighter"
-                            className={styles.editable}
-                            aria-label="Reason for denial"
-                            value={denyReason}
-                            onChange={(_, data) => setDenyReason(data.value)}
-                            placeholder="Reason for denial (optional but recommended)"
-                            rows={4}
-                          />
-                        </div>
-                      </DialogContent>
-                      <DialogActions>
-                        <Button appearance="subtle" className={mergeClasses(buttons.neutral, tint)} disabled={busy} onClick={() => setDenyOpen(false)}>
+            {(current === "ri" || current === "csor" || current === "be") && (
+              <Dialog
+                open={denyOpen}
+                onOpenChange={(_, data) => {
+                  // No dismissing (Esc, backdrop) while the denial is saving.
+                  if (!busy) setDenyOpen(data.open);
+                }}
+              >
+                <DialogTrigger disableButtonEnhancement>
+                  <Button
+                    appearance="subtle"
+                    className={mergeClasses(buttons.deny, tint)}
+                    icon={<CloseIcon />}
+                    disabled={busy || isDisabled || !canDeny}
+                  >
+                    {isFy27 ? "Deny" : "Deny (return to State)"}
+                  </Button>
+                </DialogTrigger>
+                <DialogSurface>
+                  <DialogBody>
+                    <DialogTitle>Deny Turn-In</DialogTitle>
+                    <DialogContent>
+                      <div className={styles.reasonBlock}>
+                        <Text>
+                          {isFy27
+                            ? "Denial closes this Turn-In. The reason is recorded on the record. Create a new Turn-In to resubmit."
+                            : "Denial returns this Turn-In to State approval. The reason is recorded on the record."}
+                        </Text>
+                        <Textarea
+                          appearance="filled-lighter"
+                          className={styles.editable}
+                          aria-label="Reason for denial"
+                          value={denyReason}
+                          onChange={(_, data) => setDenyReason(data.value)}
+                          placeholder="Reason for denial (optional but recommended)"
+                          rows={4}
+                        />
+                      </div>
+                    </DialogContent>
+                    <DialogActions>
+                      <DialogTrigger disableButtonEnhancement>
+                        <Button appearance="subtle" className={mergeClasses(buttons.neutral, tint)} disabled={busy}>
                           Cancel
                         </Button>
-                        <Button appearance="primary" className={buttons.confirmDeny} icon={<CloseIcon />} disabled={busy} onClick={() => void doDeny()}>
-                          Confirm denial
-                        </Button>
-                      </DialogActions>
-                    </DialogBody>
-                  </DialogSurface>
-                </Dialog>
-                {!canApproveBE && (
-                  <Text className={styles.helper}>
-                    {record.rfRoute
-                      ? "Only Budget Executors, Resource Integrators, CSORs, or Checkbook Administrators can approve BE."
-                      : "Only Budget Executors or Checkbook Administrators can approve BE."}
-                  </Text>
-                )}
-              </>
+                      </DialogTrigger>
+                      <Button
+                        appearance="primary"
+                        className={buttons.confirmDeny}
+                        icon={<CloseIcon />}
+                        disabled={busy}
+                        onClick={() => void doDeny()}
+                      >
+                        Confirm denial
+                      </Button>
+                    </DialogActions>
+                  </DialogBody>
+                </DialogSurface>
+              </Dialog>
             )}
+
+            {!canApprove && <Text className={styles.helper}>{active.who}</Text>}
           </div>
         )}
 
-        {notBuilt && (
+        {notBuilt && !outcome && (
           <Banner kind="info">Please complete building the Turn-In before approving.</Banner>
         )}
 

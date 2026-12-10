@@ -4,9 +4,10 @@ namespace Checkbook.Plugins.Constants
     /// Attribute schema names for book_stateswap entity.
     /// A State Swap records an agreed-upon fund exchange between two states.
     /// Owned by the initiating State's user; auto-shared with StateA + StateB
-    /// role-teams. BE approval is always required; on BE approval, the swap
-    /// orchestrator writes ledger entries (skipping same-LOA pairs as net-zero)
-    /// and adjusts Prio.FundedAmount on both sides.
+    /// role-teams. BE approval is required when the swap crosses SAG (and on every
+    /// FY26 swap); a FY27+ swap whose parts all stay on their SAG is posted on the
+    /// second state approval instead. Posting writes ledger entries (skipping
+    /// same-LOA pairs as net-zero) and adjusts funding on both sides.
     /// </summary>
     public static class StateSwapAttributes
     {
@@ -23,6 +24,12 @@ namespace Checkbook.Plugins.Constants
         public const string TotalSentByB = "book_totalsentbyb";
         // Two Options; true iff totals are equal and > 0.
         public const string IsBalanced = "book_isbalanced";
+        // Two Options, plugin-maintained (SwapRollupPlugin): true when any part lands on a
+        // different SAG than the line it is sent from (always true for FY26 swaps). Decides
+        // the approval chain: false → State A → State B (State B's approval posts the swap);
+        // true → State A → State B → BE. Display only: the approval plugins recompute it
+        // live (SwapRules.CrossesSag), so a stale value can never skip BE approval.
+        public const string CrossSag = "book_crosssag";
 
         // Approval flags. State A and State B approvals gate BE approval;
         // BE approval is the ledger-write trigger. Written by the PCF (and

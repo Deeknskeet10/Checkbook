@@ -53,6 +53,10 @@ interface Loaded {
   parts: Part[];
   reductions: Adjustment[];
   increases: Adjustment[];
+  /** The reload this data came from. The editable sides are keyed on it, not on reloadKey:
+   *  they seed their state from props on mount, so they must remount only once the fresh
+   *  data has arrived — remounting on the save event would seed them with the old data. */
+  version: number;
 }
 
 /**
@@ -145,6 +149,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           parts,
           reductions,
           increases,
+          version: reloadKey,
         });
         setError(null);
       } catch (e) {
@@ -279,7 +284,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
               {canEdit(side) ? (
                 <>
                   <SendSide
-                    key={`send-${side}-${reloadKey}`}
+                    key={`send-${side}-${data.version}`}
                     webAPI={webAPI}
                     swapId={id}
                     fiscalYear={fy}
@@ -291,7 +296,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                     onSaved={done}
                   />
                   <ReceiveSide
-                    key={`receive-${side}-${reloadKey}`}
+                    key={`receive-${side}-${data.version}`}
                     webAPI={webAPI}
                     swapId={id}
                     fiscalYear={fy}

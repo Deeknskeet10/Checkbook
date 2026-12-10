@@ -15,7 +15,9 @@ One swap, four legs (many-to-many, both directions, one PF on both sides):
 
   Blocks: appropriation mismatch at save; unfunded credit PF at save; approval
   without the detail increase / reduction; over-draw of a PF; edits after State A approval.
-  Then State A -> State B -> BE: PFs, Prio totals (OK-D Requested lifted 20k -> 27k, TX-D
+  Every leg stays on its SAG (G3 -> G3, G4 -> G4), so book_crosssag = No and the chain is
+  State A -> State B only: BE approval is blocked, State B's approval posts the swap
+  (cross-SAG -> BE is covered by fy27_swap_crossloa_validate.py). Then: PFs, Prio totals (OK-D Requested lifted 20k -> 27k, TX-D
   Requested unchanged), Σ details ≡ total ≡ Σ PF on both itemized Prios, RF TDP / Funded,
   G3 / G4 TDP + remaining unchanged (same-LOA legs, no ledgers), G4 distributions, deactivated.
 
@@ -299,6 +301,7 @@ check("L1 derived credit Prio = OK-D", 1 if val("book_swapitems", L1, "_book_cre
 check("swap ready once paired", 1 if val("book_stateswaps", swap, "book_isbalanced") else 0, 1)
 check("total sent by TX", val("book_stateswaps", swap, "book_totalsentbya"), 15000)
 check("total sent by OK", val("book_stateswaps", swap, "book_totalsentbyb"), 2000)
+check("crosssag = No (every leg stays on its SAG)", 1 if val("book_stateswaps", swap, "book_crosssag") is False else 0, 1)
 
 print("\n########## approval blocks ##########")
 expect_block("debit itemized without detail reduction", lambda: approve(book_stateaapproved=True), "reduce its Itemized Details")
@@ -309,17 +312,19 @@ dvapi.patch("book_swapitems", L1, {"book_newamount": 31000})
 expect_block("PF over-draw (L1 31k of 30k)", lambda: approve(book_stateaapproved=True), "holds only")
 dvapi.patch("book_swapitems", L1, {"book_newamount": 5000})
 
-print("\n########## State A -> lock -> State B -> BE ##########")
+print("\n########## State A -> lock -> State B (posts; no BE step) ##########")
 approve(book_stateaapproved=True)
 check("State A approved", 1 if val("book_stateswaps", swap, "book_stateaapproved") else 0, 1)
+check("still active after State A only", val("book_stateswaps", swap, "statecode"), 0)
 expect_block("edit a leg after State A approval", lambda: dvapi.patch("book_swapitems", L1, {"book_newamount": 4000}), "can no longer be added")
 expect_block("add a detail row after State A approval",
              lambda: mkadj("book_swapdetailincreases", "book_swapdetailincrease", idOK1, 1), "can no longer be added")
+expect_block("BE approval on a same-SAG swap", lambda: approve(book_beapproved=True), "needs no")
 approve(book_statebapproved=True)
-approve(book_beapproved=True)
 
-print("\n########## after BE approval ##########")
+print("\n########## after State B approval (posted) ##########")
 check("swap deactivated", val("book_stateswaps", swap, "statecode"), 1)
+check("BE approval never set", 1 if not val("book_stateswaps", swap, "book_beapproved") else 0, 1)
 check("TX-D PF G3 (30 - 5 + 2)", pf_funded(pfTXD3), 27000)
 check("TX-D PF G4 (20 - 6)", pf_funded(pfTXD4), 14000)
 check("TX-D funded", prio_val(txD, "book_newfundedamounttdp"), 41000)

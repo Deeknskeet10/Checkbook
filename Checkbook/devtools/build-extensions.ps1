@@ -6,6 +6,8 @@
   1. npm install in each referenced PCF project that is missing node_modules
   2. dotnet build -c Release on solution/ARNGCheckbookExtensions
   3. Copy bin/Release/ARNGCheckbookExtensions.zip -> solutions/ (bin/ is git-ignored)
+     (the CopyZipToSolutions target in the .cdsproj already copies it on every
+     dotnet build; this step is kept so the script works on its own)
 
   Usage (from anywhere):  pwsh devtools/build-extensions.ps1   (or powershell -File ...)
 #>

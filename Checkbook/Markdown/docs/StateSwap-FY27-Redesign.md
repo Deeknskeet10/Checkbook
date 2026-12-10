@@ -136,7 +136,20 @@ Update (a latent case for Realignment too).
 | `SwapItemAutoSharePlugin` | Also register on Create of both new tables (reads the parent swap, shares with StateA + StateB teams), or generalise to read the parent lookup per entity. |
 | `FundedAmountLockBase`, `PrioritizationFundingValidator`, `RequirementFundingTDPValidator` | **No change** — they already treat a `book_stateswap` Update ancestor as an authorised reducer / bypass. |
 
-## 6. Execution order (`SwapExecutor`, on BE approval)
+## 5a. Approval chain by SAG (2026-12-10)
+
+A part **crosses SAG** when the receiving line's LOA SAG differs from the sending line's. When
+either line has no SAG, the part is compared by **PG** instead — ⚠ **provisional, subject to
+change**; with neither comparable it counts as crossing. `SwapRules.CrossesSag` decides it live at approval time;
+`SwapRollupPlugin` also stores it on `book_stateswap.book_crosssag` for the approval stepper.
+
+| Swap | Chain | Posted by |
+|---|---|---|
+| No part crosses SAG — e.g. A 131 → B 131 and A 111 ← B 111 | State A → State B | the second state approval (`SwapApprovalPlugin`); BE approval is refused |
+| Any part crosses SAG — e.g. A 131 → B 121, and/or A 111 ← B 141 | State A → State B → BE | BE approval |
+| FY26 | State A → State B → BE | BE approval (unchanged) |
+
+## 6. Execution order (`SwapExecutor`, on the posting approval)
 
 Per item, **debit-first** so every intermediate state is valid without relying on bypasses
 (same reasoning as `SwapPrioritizationUpdater` and `MovePfJunction`):

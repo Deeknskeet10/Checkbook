@@ -64,20 +64,36 @@ export const NameCell: React.FC<{ name: string; chips: ChipData[] }> = ({ name, 
   </>
 );
 
-/** Line / package heading (no table header): name + chips left, compacted money card right. */
-export const LineHead: React.FC<{ name: string; chips: ChipData[]; cardTitle: string; amount: number }> = ({
-  name,
-  chips: list,
-  cardTitle,
-  amount,
-}) => {
+/**
+ * Line / package heading (no table header): name + chips left, compacted money card right.
+ * An optional second card sits to the right of the first (Receiving → Allocated).
+ */
+export const LineHead: React.FC<{
+  name: string;
+  chips: ChipData[];
+  cardTitle: string;
+  amount: number;
+  second?: { title: string; amount: number; tone?: "success" | "warning" };
+  /** Restyles the name (e.g. the Receiving package title: 16px aquamarine). */
+  nameClassName?: string;
+}> = ({ name, chips: list, cardTitle, amount, second, nameClassName }) => {
   const styles = useStyles();
+  const first = <MoneyCard compacted title={cardTitle} amount={amount} />;
   return (
     <div className={styles.lineHead}>
       <div className={styles.lineName}>
-        <NameCell name={name} chips={list} />
+        <ItemName name={nameClassName ? <span className={nameClassName}>{name}</span> : name} />
+        <ChipList chips={list} />
       </div>
-      <MoneyCard compacted title={cardTitle} amount={amount} />
+      {second ? (
+        // Two cards: 40px apart, so the pair reads as two figures, not one wide one.
+        <div className={styles.cardPair}>
+          {first}
+          <MoneyCard compacted title={second.title} amount={second.amount} tone={second.tone} />
+        </div>
+      ) : (
+        first
+      )}
     </div>
   );
 };
@@ -128,15 +144,43 @@ export const detailInvalid = (rows: DetailRow[], mode: DetailMode): boolean =>
 export const detailBalanced = (rows: DetailRow[], required: number): boolean =>
   Math.abs(detailTotal(rows) - required) < EPS;
 
+/**
+ * Balance of an Itemized Detail grid. Red for anything invalid (an amount below zero or above
+ * a detail's funding, or a total over what's required); yellow only while some is left to enter.
+ * Shown in the grid's Total row, or by the caller in a collapsible panel's title so it stays
+ * visible while the panel is folded.
+ */
+export const DetailStatus: React.FC<{ mode: DetailMode; rows: DetailRow[]; required: number }> = ({
+  mode,
+  rows,
+  required,
+}) => {
+  if (rows.length === 0) return null;
+  const left = required - detailTotal(rows);
+  const invalid = detailInvalid(rows, mode);
+  return detailBalanced(rows, required) ? (
+    invalid ? (
+      <StatusLabel kind="danger">Invalid amount</StatusLabel>
+    ) : (
+      <StatusLabel kind="success">Balanced</StatusLabel>
+    )
+  ) : (
+    <StatusLabel kind={invalid || left < 0 ? "danger" : "warning"}>
+      {left > 0 ? `${money(left)} remaining` : `${money(-left)} over`}
+    </StatusLabel>
+  );
+};
+
 export const DetailGrid: React.FC<{
   mode: DetailMode;
   rows: DetailRow[];
   required: number;
   onChange: (detailId: string, value: string) => void;
-}> = ({ mode, rows, required, onChange }) => {
+  /** The caller shows <DetailStatus> in its panel title, so the Total row leaves it out. */
+  statusInTitle?: boolean;
+}> = ({ mode, rows, required, onChange, statusInTitle }) => {
   const styles = useStyles();
   const entered = detailTotal(rows);
-  const left = required - entered;
   const verb = mode === "reduce" ? "reduce" : "increase";
   const invalid = detailInvalid(rows, mode);
   return (
@@ -185,19 +229,7 @@ export const DetailGrid: React.FC<{
                 <td className={styles.td} colSpan={3}>
                   <div className={styles.balanceRow}>
                     <span>Total</span>
-                    {/* Red for anything invalid (an amount below zero or above a detail's funding,
-                        or a total over what's required); yellow only while some is left to enter. */}
-                    {detailBalanced(rows, required) ? (
-                      invalid ? (
-                        <StatusLabel kind="danger">Invalid amount</StatusLabel>
-                      ) : (
-                        <StatusLabel kind="success">Balanced</StatusLabel>
-                      )
-                    ) : (
-                      <StatusLabel kind={invalid || left < 0 ? "danger" : "warning"}>
-                        {left > 0 ? `${money(left)} left to ${verb}` : `${money(-left)} over`}
-                      </StatusLabel>
-                    )}
+                    {!statusInTitle && <DetailStatus mode={mode} rows={rows} required={required} />}
                   </div>
                 </td>
                 <td className={mergeClasses(styles.td, styles.num)}>

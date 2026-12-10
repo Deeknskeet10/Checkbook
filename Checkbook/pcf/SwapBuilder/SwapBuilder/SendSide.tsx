@@ -38,7 +38,7 @@ import {
   matches,
   useStyles,
 } from "./shared";
-import { AmountInput, DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, fundedLineChips } from "./details";
+import { AmountInput, DetailGrid, DetailStatus, FlowLabel, LineHead, detailBalanced, detailInvalid, fundedLineChips } from "./details";
 import {
   CB,
   Chip,
@@ -49,6 +49,7 @@ import {
   Separator,
   TagLabel,
   borderedClass,
+  moneyShort,
   useButtonStyles,
 } from "./designSystem";
 
@@ -276,8 +277,22 @@ export const SendSide: React.FC<SendSideProps> = ({
     b.itemized && !b.loading && (blockSent(b) > 0 || b.details.some((d) => num(d.value) !== 0));
   // Itemized Details belong to the Prioritization, not to one line: inside the line's section
   // when the Prioritization has a single line, after its lines when it has several.
-  const detailGrid = (b: Block): React.ReactElement => (
-    <DetailGrid mode="reduce" rows={b.details} required={blockSent(b)} onChange={(id, v) => setDetail(b.prioId, id, v)} />
+  // Its own collapsible "Itemized" panel after the lines (one line or several). The balance
+  // label sits in that panel's title and in the Prioritization header, both visible while
+  // the panel is folded — not in the Total row.
+  const detailStatus = (b: Block): React.ReactElement => (
+    <DetailStatus mode="reduce" rows={b.details} required={blockSent(b)} />
+  );
+  const detailPanel = (b: Block): React.ReactElement => (
+    <CollapsiblePanel title="Itemized" label={`Itemized Details of ${b.prioName}`} aside={detailStatus(b)}>
+      <DetailGrid
+        mode="reduce"
+        rows={b.details}
+        required={blockSent(b)}
+        statusInTitle
+        onChange={(id, v) => setDetail(b.prioId, id, v)}
+      />
+    </CollapsiblePanel>
   );
 
   const renderLine = (b: Block, l: LineRow): React.ReactElement => (
@@ -304,15 +319,18 @@ export const SendSide: React.FC<SendSideProps> = ({
       {lineOver(l) && (
         <ErrorBar>This line sends more than its funding, or an amount is negative.</ErrorBar>
       )}
-      {b.lines.length === 1 && detailsShown(b) && detailGrid(b)}
     </CollapsiblePanel>
   );
 
   const renderBlock = (b: Block): React.ReactElement => (
     <div key={b.prioId} className={styles.section}>
       <div className={styles.balanceRow}>
-        <Text className={styles.blockTitle}>{b.prioName}</Text>
-        {b.itemized && <TagLabel>Itemized</TagLabel>}
+        {/* Title, its Itemized tag directly underneath. The balance label lives in the
+            Itemized panel's title only. */}
+        <div className={styles.prioTitleStack}>
+          <Text className={styles.prioTitleSend}>{b.prioName}</Text>
+          {b.itemized && <TagLabel>Itemized</TagLabel>}
+        </div>
         <span className={styles.spacer} />
         <Button
           appearance="subtle"
@@ -332,7 +350,7 @@ export const SendSide: React.FC<SendSideProps> = ({
       ) : (
         b.lines.map((l) => renderLine(b, l))
       )}
-      {b.lines.length > 1 && detailsShown(b) && detailGrid(b)}
+      {detailsShown(b) && detailPanel(b)}
     </div>
   );
 
@@ -363,7 +381,7 @@ export const SendSide: React.FC<SendSideProps> = ({
         >
           {options.map((p) => (
             <Option key={p.id} value={p.id} text={p.name}>
-              {`${p.name} — Funded ${money(p.funded)}`}
+              {`${p.name} — Funded ${moneyShort(p.funded)}`}
             </Option>
           ))}
           {options.length === 0 && (
@@ -378,7 +396,13 @@ export const SendSide: React.FC<SendSideProps> = ({
         </Text>
       </div>
 
-      {blocks.map(renderBlock)}
+      {/* A strong rule above every Prioritization. */}
+      {blocks.map((b) => (
+        <React.Fragment key={b.prioId}>
+          <Separator strong />
+          {renderBlock(b)}
+        </React.Fragment>
+      ))}
 
       {/* Confirm sits at the bottom of the module, below a separator. */}
       <Separator />
@@ -397,7 +421,7 @@ export const SendSide: React.FC<SendSideProps> = ({
           disabled={!canSave}
           onClick={() => void save()}
         >
-          {saving ? "Confirming…" : "Confirm Sent Amount"}
+          {saving ? "Sending…" : "Send"}
         </Button>
       </div>
     </CollapsiblePanel>

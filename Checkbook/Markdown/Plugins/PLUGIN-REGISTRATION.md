@@ -1390,6 +1390,17 @@ Pre-op validation of an in-flight Turn-In approval. Idempotency (no
 duplicate ledgers), header math, per-item math, aggregated availability per
 source, and approval ordering.
 
+> **National chain (FY27+ RF-level, "TARC Requirement (NPM)") — 2026-12-10.**
+> NPM Submit (`book_stateapproved`, NPM) → RI Approve (`book_ridecision` = Approved,
+> Resource Integrator) → CSOR Approve (`book_csordecision` = Approved, CSOR) → BE Approve
+> (`book_beapproved`, Budget Executor). Checkbook Administrators pass every gate. Each stage
+> requires the previous one; RI / CSOR are rejected on State-chain and FY26 Turn-Ins. RI /
+> CSOR denials are role-gated too. The validator stamps `book_ridecisionby/on` and
+> `book_csordecisionby/on` when the decision changes. `book_ridecision` / `book_csordecision`
+> **must be in the step's filtering attributes** — without them an RI / CSOR save is neither
+> role-gated nor stamped (`TurnInApprovalPlugin` still refuses to post until both are Approved).
+> State chain (Prioritization): State Submit → BE Approve, unchanged.
+
 > **Two-step approval (RF-only Turn-Ins).** RF-only Turn-Ins (any item with
 > no Prioritization) require **both** State and BE approval, granted in two
 > separate saves: State approves first (routing the Turn-In to Budget
@@ -1424,7 +1435,7 @@ renamed. The PCF process-bar control mirrors these lists on the UI side.
 
 | # | Message | Primary entity | Stage         | Mode | Filtering attributes                  | Notes |
 |---|---------|----------------|---------------|------|---------------------------------------|-------|
-| 1 | Update  | `book_turnin`  | Pre-Operation | Sync | `book_stateapproved, book_beapproved` | Fires when the payload carries an approval flag = true (value-based, not transition-based — so a re-save that re-drives a stuck approval is validated + role-gated like the original). **Requires PreImage** (`book_stateapproved, book_beapproved, book_newamount, book_origin, book_afpamount, book_allotmentamount, book_fiscalyear`) — `book_fiscalyear` picks the FY27 rules (falls back to a Retrieve when missing from the image); origin + AFP/Allotment amounts are needed to evaluate the sweep-origin AFP-only path. If the deployed image is missing `book_newamount`/`book_origin`/`book_afpamount`/`book_allotmentamount`, the plugin falls back to a single Retrieve for the absent columns (guards against pre-image drift that otherwise made the sweep AFP-only guard misfire — reading 0 and rejecting a Turn-In that carried a positive AFP amount). Registering the full image above avoids the extra Retrieve. |
+| 1 | Update  | `book_turnin`  | Pre-Operation | Sync | `book_stateapproved, book_beapproved, book_ridecision, book_csordecision` | Fires when the payload carries an approval flag = true or an RI / CSOR decision (value-based, not transition-based — so a re-save that re-drives a stuck approval is validated + role-gated like the original). **Requires PreImage** (`book_stateapproved, book_beapproved, book_newamount, book_origin, book_afpamount, book_allotmentamount, book_fiscalyear`) — `book_fiscalyear` picks the FY27 rules (falls back to a Retrieve when missing from the image); origin + AFP/Allotment amounts are needed to evaluate the sweep-origin AFP-only path. If the deployed image is missing `book_newamount`/`book_origin`/`book_afpamount`/`book_allotmentamount`, the plugin falls back to a single Retrieve for the absent columns (guards against pre-image drift that otherwise made the sweep AFP-only guard misfire — reading 0 and rejecting a Turn-In that carried a positive AFP amount). Registering the full image above avoids the extra Retrieve. |
 
 ### `Checkbook.Plugins.TurnIns.TurnInApprovalPlugin`
 
@@ -1591,13 +1602,15 @@ PF's Fund to share the debit Fund's appropriation (first 4 characters of the nam
 ### `Checkbook.Plugins.StateSwaps.SwapRollupPlugin`
 
 Post-op cross-entity writer that keeps `book_stateswap.book_totalsentbya`,
-`book_totalsentbyb`, and `book_isbalanced` in sync as child items change.
-Handles reparent (recomputes both old and new parent on Update).
+`book_totalsentbyb`, `book_isbalanced` and `book_crosssag` in sync as child items change.
+Handles reparent (recomputes both old and new parent on Update). `book_crosssag`
+(2026-12-10, Two Options, default No) = `SwapRules.CrossesSag`; it only drives the approval
+stepper (2 or 3 steps) — the approval plugins recompute it live.
 
 | # | Message | Primary entity  | Stage           | Mode | Filtering attributes                                             | Notes |
 |---|---------|-----------------|-----------------|------|------------------------------------------------------------------|-------|
-| 1 | Create  | `book_swapitem` | Post-Operation  | Sync | *(none)*                                                         | Recalc parent totals + isbalanced. |
-| 2 | Update  | `book_swapitem` | Post-Operation  | Sync | `book_stateswap, book_newamount, book_debitstate, statecode`     | Recalc parent(s) on reparent / amount / activation change. **Requires PreImage** (`book_stateswap, book_newamount, book_debitstate, statecode`). |
+| 1 | Create  | `book_swapitem` | Post-Operation  | Sync | *(none)*                                                         | Recalc parent totals + isbalanced + crosssag. |
+| 2 | Update  | `book_swapitem` | Post-Operation  | Sync | `book_stateswap, book_newamount, book_debitstate, statecode, book_debitprioritizationfunding, book_creditprioritizationfunding` | Recalc parent(s) on reparent / amount / activation / landing-line change. **Requires PreImage** (`book_stateswap, book_newamount, book_debitstate, statecode`). The two PF lookups were added 2026-12-10 so picking a landing line refreshes `book_crosssag`. |
 | 3 | Delete  | `book_swapitem` | Post-Operation  | Sync | *(none)*                                                         | Recalc former parent. **Requires PreImage** (`book_stateswap`). |
 
 ### `Checkbook.Plugins.StateSwaps.SwapValidator`
@@ -1613,7 +1626,8 @@ wrong BU cannot approve the State A side), at-least-one-active-item
 (recomputed live from active items — the stored totals are not trusted;
 **one-sided swaps are allowed**, there is no both-sides-contribute check
 since Aug 2026), overdraw per debit Prio, and the "BE requires both state
-approvals" prereq. Denial transitions skip completeness / overdraw /
+approvals" prereq, and (2026-12-10) refuses BE approval on an FY27+ swap with no part
+crossing SAG — that swap is posted on the second state approval. Denial transitions skip completeness / overdraw /
 BE-prereq checks so an incomplete swap can still be denied.
 
 **FY27+:** completeness / at-least-one-item / overdraw are replaced by `Helpers/SwapRules`:
@@ -1711,7 +1725,17 @@ same-LOA net-zero items), recalcs touched LOA TDPs, applies net Prio
 `FundedAmount` and parent RF `TDP` deltas via `SwapExecutorLegacy`,
 recalcs LOA TDPs again as a catch-all, creates AFP/Allotment Distributions
 via `SwapDistributionCreator`, and deactivates the swap (statecode
-Inactive, statuscode 2 = BE Approved).
+Inactive, statuscode 2 = Approved — labelled "BE Approved" before 2026-12-10).
+
+**Approval chain by SAG (2026-12-10).** `SwapRules.CrossesSag` (recomputed live, never read
+from the stored flag) decides which approval posts the swap. A part *crosses SAG* when the
+receiving line's LOA SAG differs from the sending line's. When either line has no SAG the
+part is compared by **PG** instead (⚠ provisional — subject to change); with neither
+comparable it counts as crossing. **No part crosses SAG** (FY27+): State A → State B; the state approval that leaves
+both state flags true posts the swap (re-checked here: state approver role + that state's BU,
+or Checkbook Administrator), and `SwapValidator` refuses BE approval. **Any part crosses SAG,
+or FY26**: State A → State B → BE, BE approval posts as before. Either way the swap ends
+Inactive with statuscode 2.
 
 **FY27+** swaps resolve via `SwapLOAResolver.ResolveLegs` (each side's RF / LOA / Prio / Fund
 Center from its PF) and run `Helpers/SwapExecutor` instead of the ledger + delta steps: per leg
@@ -1770,7 +1794,7 @@ for the business rule).
 
 | # | Message | Primary entity   | Stage           | Mode | Filtering attributes | Notes |
 |---|---------|------------------|-----------------|------|----------------------|-------|
-| 1 | Update  | `book_stateswap` | Post-Operation  | Sync | `book_beapproved`    | Fires when `book_beapproved` = true is in the payload and the swap is active; idempotency-guarded. **Requires PreImage** (full image — must include `statecode`; reads `book_beapproved, book_stateaapproved, book_statebapproved, book_statea, book_stateb, book_newfiscalyear`). |
+| 1 | Update  | `book_stateswap` | Post-Operation  | Sync | `book_beapproved, book_stateaapproved, book_statebapproved` | Fires when an approval flag = true is in the payload and the swap is active; posts on BE approval (crosses SAG) or on the second state approval (no part crosses SAG); idempotency-guarded. **Requires PreImage** (full image — must include `statecode`; reads `book_beapproved, book_stateaapproved, book_statebapproved, book_statea, book_stateb, book_newfiscalyear`). **Two state flags added 2026-12-10.** |
 
 ### `Checkbook.Plugins.StateSwaps.SwapDenialPlugin`
 
@@ -1997,7 +2021,7 @@ Realignment updaters (funding moves), `book_GenerateDistributions` (reads).
 |---|---|---|---|---|
 | 1 | Pre-Op (rank 10) | Sync | `SwapDenialPlugin` | `book_denied, book_stateaapproved, book_statebapproved` — MUST precede SwapValidator. |
 | 2 | Pre-Op (rank 20) | Sync | `SwapValidator` | `book_stateaapproved, book_statebapproved, book_beapproved, book_denied` |
-| 3 | Post-Op | Sync | `SwapApprovalPlugin` | `book_beapproved` — writes ledgers. |
+| 3 | Post-Op | Sync | `SwapApprovalPlugin` | `book_beapproved, book_stateaapproved, book_statebapproved` — writes ledgers (on BE approval when the swap crosses SAG, else on the second state approval). |
 | 4 | Post-Op | Sync | `SwapAutoSharePlugin` | *(no filter)* — re-shares with state teams on state change; backfill-sweeps child items on any user save. |
 
 ---
