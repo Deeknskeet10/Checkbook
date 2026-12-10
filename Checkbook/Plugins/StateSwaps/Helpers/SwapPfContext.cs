@@ -11,7 +11,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
     /// <summary>
     /// Everything an FY27 swap needs to know about one Prioritization Funding leg end:
     /// the junction, its Prioritization (state, approval, mode, Fund Center) and its RF's
-    /// LOA (Fund / PG). Loaded in one FetchXml round-trip by <see cref="Load"/>.
+    /// LOA (Fund / PG, plus the Fund's name and fiscal year). Loaded in one FetchXml
+    /// round-trip by <see cref="Load"/>.
     /// See docs/StateSwap-FY27-Redesign.md §2–§3.
     /// </summary>
     public sealed class SwapPfContext
@@ -32,6 +33,12 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
         public EntityReference LOA;
         public EntityReference Fund;
         public EntityReference PG;
+        public string FundName;
+        public int? FundFiscalYear;
+
+        /// <summary>A Fund's appropriation: the first 4 characters of its name (2060D2700 → 2060).</summary>
+        public string Appropriation
+            => FundName != null && FundName.Trim().Length >= 4 ? FundName.Trim().Substring(0, 4) : null;
 
         public string Label => Name ?? PfId.ToString();
 
@@ -53,6 +60,23 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
             if (RequirementFunding == null || LOA == null)
                 return $"Prioritization Funding {Label} does not resolve to a Requirement Funding with an LOA";
             if (Fund == null || PG == null) return $"the LOA behind {Label} has no Fund or PG";
+            if (Appropriation == null) return $"the Fund behind {Label} has no 4-character appropriation in its name";
+            if (FundFiscalYear == null) return $"the Fund behind {Label} has no Fiscal Year";
+            return null;
+        }
+
+        /// <summary>
+        /// Why money can't move from <paramref name="debit"/> to <paramref name="credit"/>, or null
+        /// when it can. The two Funds must share an appropriation and a Fiscal Year; Fund, PG and
+        /// SAG may otherwise differ. Both ends must already pass <see cref="UnusableReason"/>.
+        /// </summary>
+        public static string FundMismatchReason(SwapPfContext debit, SwapPfContext credit)
+        {
+            if (!string.Equals(debit.Appropriation, credit.Appropriation, StringComparison.OrdinalIgnoreCase))
+                return $"Fund {debit.FundName} (appropriation {debit.Appropriation}) and Fund {credit.FundName} " +
+                       $"(appropriation {credit.Appropriation}) are different appropriations";
+            if (debit.FundFiscalYear != credit.FundFiscalYear)
+                return $"Fund {debit.FundName} and Fund {credit.FundName} are in different Fiscal Years";
             return null;
         }
 
@@ -90,6 +114,11 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                                          to='{RequirementFundingAttributes.LineOfAccounting}' link-type='outer' alias='loa'>
                                 <attribute name='{FundingLineAttributes.Fund}'/>
                                 <attribute name='{FundingLineAttributes.PG}'/>
+                                <link-entity name='{EntityNames.Fund}' from='{FundAttributes.Id}'
+                                             to='{FundingLineAttributes.Fund}' link-type='outer' alias='f'>
+                                    <attribute name='{FundAttributes.Name}'/>
+                                    <attribute name='{FundAttributes.FiscalYear}'/>
+                                </link-entity>
                             </link-entity>
                         </link-entity>
                     </entity>
@@ -97,7 +126,7 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
 
             // A leg spans two states: the other state's line is owned by its business unit, so the
             // calling user cannot read it. Read-only SYSTEM lookup; callers validate the result
-            // (states belong to the swap, same Fund/PG, funded, NPM Review).
+            // (states belong to the swap, same appropriation and Fund FY, funded, NPM Review).
             var reader = ElevatedService.OrElse(service);
             foreach (var row in reader.RetrieveMultiple(new FetchExpression(fetch)).Entities)
             {
@@ -118,6 +147,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                     LOA = AliasedValueHelper.GetReference(row, "rf." + RequirementFundingAttributes.LineOfAccounting),
                     Fund = AliasedValueHelper.GetReference(row, "loa." + FundingLineAttributes.Fund),
                     PG = AliasedValueHelper.GetReference(row, "loa." + FundingLineAttributes.PG),
+                    FundName = row.GetAttributeValue<AliasedValue>("f." + FundAttributes.Name)?.Value as string,
+                    FundFiscalYear = Option(row, "f." + FundAttributes.FiscalYear),
                 };
             }
             return result;

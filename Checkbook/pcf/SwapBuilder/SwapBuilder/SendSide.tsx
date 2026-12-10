@@ -17,7 +17,7 @@ import {
   FINAL_APPROVED,
   FUNDING_MODE_ITEMIZED,
   EPS,
-  Leg,
+  Part,
   Adjustment,
   FlowStatus,
   StateRef,
@@ -27,6 +27,10 @@ import {
   readPfLine,
   loadDetails,
   saveAdjustments,
+  loadParts,
+  packagesOf,
+  sumAmounts,
+  removePart,
   num,
   money,
   cleanId,
@@ -36,10 +40,8 @@ import {
 } from "./shared";
 import { AmountInput, DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, fundedLineChips } from "./details";
 import {
-  AddIcon,
   CB,
   Chip,
-  CloseIcon,
   CollapsiblePanel,
   ErrorBar,
   DeleteIcon,
@@ -52,10 +54,11 @@ import {
 
 /**
  * Sending side: the user's state adds one or more of its NPM Review Prioritizations and
- * enters what each funded Prioritization Funding line (one per Fund/SAG) sends. A line can
- * be split into several legs so the receiver can land them on different lines. Itemized
- * Prioritizations reduce their details by what they send. Only this state's legs and
- * reductions are written — the receiver's credit picks on these legs are left alone.
+ * enters what each funded Prioritization Funding line (one per Fund/SAG) sends, as one
+ * package; the receiver decides whether to split it into parts. Itemized Prioritizations
+ * reduce their details by what they send. Only this state's parts and reductions are
+ * written. An unchanged amount leaves the receiver's parts alone; a changed amount keeps an
+ * unsplit package's landing line, and resets a split one to a single unallocated part.
  */
 export interface SendSideProps {
   webAPI: WebApi;
@@ -63,23 +66,24 @@ export interface SendSideProps {
   fiscalYear: number;
   myState: StateRef;
   otherState: StateRef;
-  myLegs: Leg[];
+  myParts: Part[];
   myReductions: Adjustment[];
   /** Whether the receiver has allocated what this state sends (saved data). */
   status: FlowStatus;
   onSaved: () => void;
 }
 
-interface LegEntry {
-  key: string;
-  itemId?: string;
-  amount: string;
-  /** The receiver's landing line (RF name) and its Prioritization; "" until placed. */
-  allocatedTo: string;
-  allocatedPrio: string;
-}
 interface LineRow extends PfLine {
-  legs: LegEntry[];
+  amount: string;
+  /** Where the receiver has landed the saved package (one entry per part placed). */
+  allocations: Allocation[];
+}
+interface Allocation {
+  key: string;
+  line: string;
+  prio: string;
+  /** Set only when the package is split. */
+  amount?: number;
 }
 interface Block {
   prioId: string;
@@ -95,11 +99,8 @@ interface PrioOpt {
   funded: number;
 }
 
-let nextKey = 0;
-const newLeg = (): LegEntry => ({ key: `new-${nextKey++}`, amount: "", allocatedTo: "", allocatedPrio: "" });
-
-const lineSent = (l: LineRow): number => l.legs.reduce((s, x) => s + num(x.amount), 0);
-const lineOver = (l: LineRow): boolean => lineSent(l) > l.funded + EPS || l.legs.some((x) => num(x.amount) < 0);
+const lineSent = (l: LineRow): number => num(l.amount);
+const lineOver = (l: LineRow): boolean => lineSent(l) > l.funded + EPS || lineSent(l) < 0;
 const blockSent = (b: Block): number => b.lines.reduce((s, l) => s + lineSent(l), 0);
 const blockOk = (b: Block): boolean =>
   !b.loading &&
@@ -112,7 +113,7 @@ export const SendSide: React.FC<SendSideProps> = ({
   fiscalYear,
   myState,
   otherState,
-  myLegs,
+  myParts,
   myReductions,
   status,
   onSaved,
@@ -126,19 +127,24 @@ export const SendSide: React.FC<SendSideProps> = ({
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
-  // Saved legs / reductions pre-fill the grids, so re-saving updates rows in place.
+  // Saved parts / reductions pre-fill the grids, so re-saving updates rows in place.
   const prefill = React.useMemo(() => {
-    const legs = new Map<string, LegEntry[]>();
-    for (const l of myLegs) {
-      const allocatedTo = l.creditPfId ? l.creditLine || l.creditPrioName : "";
-      const allocatedPrio = l.creditPfId ? l.creditPrioName : "";
-      legs.set(l.debitPfId, [
-        ...(legs.get(l.debitPfId) ?? []),
-        { key: l.id, itemId: l.id, amount: String(l.amount), allocatedTo, allocatedPrio },
-      ]);
+    const sent = new Map<string, { amount: string; allocations: Allocation[] }>();
+    for (const [pfId, parts] of packagesOf(myParts)) {
+      sent.set(pfId, {
+        amount: String(sumAmounts(parts)),
+        allocations: parts
+          .filter((p) => p.creditPfId)
+          .map((p) => ({
+            key: p.id,
+            line: p.creditLine || p.creditPrioName,
+            prio: p.creditPrioName,
+            amount: parts.length > 1 ? p.amount : undefined,
+          })),
+      });
     }
-    return { legs, details: new Map(myReductions.map((r) => [r.detailId, r.amount])) };
-  }, [myLegs, myReductions]);
+    return { sent, details: new Map(myReductions.map((r) => [r.detailId, r.amount])) };
+  }, [myParts, myReductions]);
 
   // Prioritizations with a block open (or loading) — guards double-adds without waiting on state.
   const opened = React.useRef(new Set<string>());
@@ -163,8 +169,8 @@ export const SendSide: React.FC<SendSideProps> = ({
         const itemized = num(prio.book_fundingmode) === FUNDING_MODE_ITEMIZED;
         const lines: LineRow[] = pfRes.entities
           .map(readPfLine)
-          .filter((l) => l.funded > 0 || prefill.legs.has(l.id))
-          .map((l) => ({ ...l, legs: prefill.legs.get(l.id) ?? [newLeg()] }));
+          .filter((l) => l.funded > 0 || prefill.sent.has(l.id))
+          .map((l) => ({ ...l, ...(prefill.sent.get(l.id) ?? { amount: "", allocations: [] }) }));
         const details = itemized ? await loadDetails(webAPI, prioId, prefill.details) : [];
         setBlocks((bs) => bs.map((b) => (b.prioId === prioId ? { ...b, itemized, loading: false, lines, details } : b)));
       } catch (e) {
@@ -199,7 +205,7 @@ export const SendSide: React.FC<SendSideProps> = ({
       }
     })();
     const seen = new Set<string>();
-    for (const l of myLegs) {
+    for (const l of myParts) {
       if (!l.debitPrioId || seen.has(l.debitPrioId)) continue;
       seen.add(l.debitPrioId);
       void addPrio(l.debitPrioId, l.debitPrioName);
@@ -210,19 +216,12 @@ export const SendSide: React.FC<SendSideProps> = ({
     // Mount-only: the shell remounts this component after every save.
   }, []);
 
-  const patchLine = (prioId: string, lineId: string, f: (l: LineRow) => LineRow): void =>
+  const setAmount = (prioId: string, lineId: string, amount: string): void =>
     setBlocks((bs) =>
-      bs.map((b) => (b.prioId === prioId ? { ...b, lines: b.lines.map((l) => (l.id === lineId ? f(l) : l)) } : b))
+      bs.map((b) =>
+        b.prioId === prioId ? { ...b, lines: b.lines.map((l) => (l.id === lineId ? { ...l, amount } : l)) } : b
+      )
     );
-  const setLegAmount = (prioId: string, lineId: string, key: string, amount: string): void =>
-    patchLine(prioId, lineId, (l) => ({ ...l, legs: l.legs.map((x) => (x.key === key ? { ...x, amount } : x)) }));
-  const splitLine = (prioId: string, lineId: string): void =>
-    patchLine(prioId, lineId, (l) => ({ ...l, legs: [...l.legs, newLeg()] }));
-  const removeLeg = (prioId: string, lineId: string, key: string): void =>
-    patchLine(prioId, lineId, (l) => {
-      const legs = l.legs.filter((x) => x.key !== key);
-      return { ...l, legs: legs.length > 0 ? legs : [newLeg()] };
-    });
   const setDetail = (prioId: string, detailId: string, value: string): void =>
     setBlocks((bs) =>
       bs.map((b) =>
@@ -231,7 +230,7 @@ export const SendSide: React.FC<SendSideProps> = ({
     );
 
   const total = blocks.reduce((s, b) => s + blockSent(b), 0);
-  const hadSaved = myLegs.length > 0 || myReductions.length > 0;
+  const hadSaved = myParts.length > 0 || myReductions.length > 0;
   const canSave = !saving && blocks.every(blockOk) && (total > EPS || hadSaved);
 
   const save = async (): Promise<void> => {
@@ -239,32 +238,33 @@ export const SendSide: React.FC<SendSideProps> = ({
     setSaving(true);
     setError(null);
     try {
-      const savedAmount = new Map(myLegs.map((l) => [l.id, l.amount]));
-      const kept = new Set<string>();
-      for (const b of blocks) {
-        for (const l of b.lines) {
-          for (const x of l.legs.filter((y) => num(y.amount) > 0)) {
-            const amount = num(x.amount);
-            if (x.itemId) {
-              kept.add(x.itemId);
-              if (Math.abs((savedAmount.get(x.itemId) ?? 0) - amount) >= EPS)
-                await webAPI.updateRecord(SWAP_ITEM, x.itemId, { book_newamount: amount });
-            } else {
-              await webAPI.createRecord(SWAP_ITEM, {
-                book_newamount: amount,
-                "book_StateSwap@odata.bind": `/${SET.swap}(${swapId})`,
-                "book_DebitPrioritizationFunding@odata.bind": `/${SET.pf}(${l.id})`,
-              });
-            }
-          }
+      // Re-read: the receiver may have split a package since this panel loaded.
+      const saved = packagesOf((await loadParts(webAPI, swapId)).filter((p) => p.debitStateId === myState.id));
+      const wanted = new Map(
+        blocks.flatMap((b) => b.lines.filter((l) => lineSent(l) > 0).map((l) => [l.id, lineSent(l)] as const))
+      );
+      const obsolete: Part[] = [];
+      for (const [pfId, amount] of wanted) {
+        const parts = saved.get(pfId) ?? [];
+        if (parts.length > 0 && Math.abs(sumAmounts(parts) - amount) < EPS) continue;
+        if (parts.length === 1) {
+          await webAPI.updateRecord(SWAP_ITEM, parts[0].id, { book_newamount: amount });
+        } else {
+          await webAPI.createRecord(SWAP_ITEM, {
+            book_newamount: amount,
+            "book_StateSwap@odata.bind": `/${SET.swap}(${swapId})`,
+            "book_DebitPrioritizationFunding@odata.bind": `/${SET.pf}(${pfId})`,
+          });
+          obsolete.push(...parts);
         }
       }
+      for (const [pfId, parts] of saved) if (!wanted.has(pfId)) obsolete.push(...parts);
       const reductions = blocks
         .filter((b) => b.itemized)
         .flatMap((b) => b.details.filter((d) => num(d.value) > 0).map((d) => ({ detailId: d.id, amount: num(d.value) })));
       await saveAdjustments(webAPI, swapId, "reduction", myReductions, reductions);
-      // Removed legs last — the only step that needs the Delete privilege.
-      for (const l of myLegs) if (!kept.has(l.id)) await webAPI.deleteRecord(SWAP_ITEM, l.id);
+      // Removals last, so a failure earlier loses nothing.
+      for (const p of obsolete) await removePart(webAPI, p.id);
       onSaved();
     } catch (e) {
       setError(errorText(e, "Could not save what your state sends."));
@@ -289,45 +289,17 @@ export const SendSide: React.FC<SendSideProps> = ({
       }
     >
       <Text className={styles.fieldLabel}>Sending</Text>
-      <div className={styles.legList}>
-        {l.legs.map((x, i) => (
-          <div key={x.key} className={styles.legEntry}>
-            <div className={styles.legLine}>
-              <span className={styles.legLabel}>Leg {i + 1}:</span>
-              <AmountInput
-                aria-label={`Send from ${l.rfName}, leg ${i + 1}`}
-                value={x.amount}
-                onChange={(v) => setLegAmount(b.prioId, l.id, x.key, v)}
-              />
-              {l.legs.length > 1 && (
-                // Native title, not a Fluent Tooltip: that one portals outside the theme.
-                <Button
-                  appearance="subtle"
-                  size="small"
-                  className={mergeClasses(styles.iconButton, buttons.redTone, buttons.coloredHover)}
-                  icon={<CloseIcon size={16} />}
-                  aria-label={`Remove leg ${i + 1} of ${l.rfName}`}
-                  title="Remove leg"
-                  onClick={() => removeLeg(b.prioId, l.id, x.key)}
-                />
-              )}
-            </div>
-            {x.allocatedTo && (
-              <span className={styles.wrapChip} title={x.allocatedPrio ? `${x.allocatedPrio} — ${x.allocatedTo}` : undefined}>
-                <Chip type="allocated" label="Allocated to" value={x.allocatedTo} />
-              </span>
-            )}
-          </div>
+      <div className={styles.sendList}>
+        <AmountInput aria-label={`Send from ${l.rfName}`} value={l.amount} onChange={(v) => setAmount(b.prioId, l.id, v)} />
+        {l.allocations.map((a) => (
+          <span key={a.key} className={styles.wrapChip} title={a.prio ? `${a.prio} — ${a.line}` : undefined}>
+            <Chip
+              type="allocated"
+              label="Allocated to"
+              value={a.amount === undefined ? a.line : `${a.line} (${money(a.amount)})`}
+            />
+          </span>
         ))}
-        <Button
-          appearance="subtle"
-          size="small"
-          className={mergeClasses(buttons.add, buttons.coloredHover, buttons.minorAction)}
-          icon={<AddIcon size={16} />}
-          onClick={() => splitLine(b.prioId, l.id)}
-        >
-          Split
-        </Button>
       </div>
       {lineOver(l) && (
         <ErrorBar>This line sends more than its funding, or an amount is negative.</ErrorBar>
@@ -368,7 +340,11 @@ export const SendSide: React.FC<SendSideProps> = ({
   const options = available.filter((p) => matches(p.name, picker));
 
   return (
-    <CollapsiblePanel title={`Sending ${money(total)} to ${otherState.name}`} aside={<FlowLabel status={status} />}>
+    <CollapsiblePanel
+      title={`Sending ${money(total)} to ${otherState.name}`}
+      aside={<FlowLabel status={status} />}
+      tone="blue"
+    >
       <div className={styles.pickerField}>
         <Text className={styles.fieldLabel}>Add a Prioritization ({myState.name})</Text>
         <Combobox
@@ -397,8 +373,8 @@ export const SendSide: React.FC<SendSideProps> = ({
           )}
         </Combobox>
         <Text className={styles.muted}>
-          Enter what each Fund/SAG line sends. {otherState.name} picks the line each leg lands on (same Fund and PG).
-          Split a line to let them land it on more than one line. Requested is not reduced.
+          Enter what each Fund/SAG line sends. {otherState.name} can split it into parts and picks the line each part
+          lands on (same appropriation and Fiscal Year). Requested is not reduced.
         </Text>
       </div>
 

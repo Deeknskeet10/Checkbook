@@ -871,10 +871,12 @@ A section that can be folded away. Use it for a large block inside a component
 a leg's **Allocate to** when it carries Itemized Details), not for a single field.
 
 - **Frame:** `1px solid`, 8px radius, default color `var(--colorNeutralStroke2)`
-  (`tokens.colorNeutralStroke2`). A caller may override the color.
-- **Header:** grey `colorNeutralBackground2` bar, 52px min height, `8px 8px 8px 16px`
+  (`tokens.colorNeutralStroke2`). A colored panel (below) or the caller may override it.
+- **Header (top banner):** grey `colorNeutralBackground2` bar (or the panel's color). Its
+  **bottom-left and bottom-right radius is 0** while open; closed, all corners follow the
+  frame. 52px min height, `8px 8px 8px 16px`
   padding, 14px / **600** title on the left. An optional **aside** sits right of the
-  title (status labels such as **Pending** / **Accepted**, or a money card). The
+  title (status labels such as **Pending fund allocation** / **Accepted**, or a money card). The
   **chevron on the right** (`ChevronIcon`: down when open, right when closed) is a
   32px `<button>` with `aria-expanded` / `aria-controls` and a colored hover. A click
   anywhere else on the bar also toggles, except on a control inside it. The header
@@ -884,6 +886,19 @@ a leg's **Allocate to** when it carries Itemized Details), not for a single fiel
 - **Closed:** the body is hidden, **not unmounted**, so typed values and pickers
   keep their state.
 - **Open by default.** Component: `CollapsiblePanel` (SwapBuilder so far).
+
+#### Colored collapsible panels
+
+Colors the banner and the frame together; the body stays white. Use a color only when it
+tells panels apart or carries meaning. PCF: `<CollapsiblePanel tone="blue">` (`PANEL_TONES`).
+
+| Tone | Banner background | Border color | Used for |
+|---|---|---|---|
+| Blue | `#e8f2ff` | `#c9daee` | SwapBuilder **Sending** |
+| Aquamarine | `#e4fbf2` | `#c4e2d7` | SwapBuilder **Receiving** |
+| Yellow | `#fff8e1` | `#ecdcaa` | *Defined, not used yet* |
+| Green | `#edf9e9` | `#cbe3c3` | *Defined, not used yet* |
+| Red | `#fdf0f1` | `#ecccd0` | *Defined, not used yet* |
 
 ### Separator
 

@@ -13,6 +13,7 @@ export const PRIORITIZATION = "book_prioritization";
 export const PRIO_FUNDING = "book_prioritizationfunding";
 export const ITEMIZED_DETAILS = "book_itemizeddetails";
 export const STATE = "book_state";
+export const FUND = "book_fund";
 
 // Entity-SET (collection) names for @odata.bind paths — not uniformly logical + "s".
 export const SET = {
@@ -30,7 +31,7 @@ export const ITEMS_SAVED_EVENT = "book:swap-items-saved";
 export const STATECODE_ACTIVE = 0;
 export const FINAL_APPROVED = 4;
 export const FUNDING_MODE_ITEMIZED = 1;
-export const FIRST_PF_LEG_FY = 2027;
+export const FIRST_PF_PART_FY = 2027;
 export const EPS = 0.005;
 
 export function num(v: unknown): number {
@@ -72,9 +73,13 @@ export interface StateRef {
   abbr?: string;
 }
 
-// ---- legs (book_swapitem) ---------------------------------------------------
-/** One active swap item: a PF → PF leg. Credit fields are empty until the receiver picks. */
-export interface Leg {
+// ---- parts (book_swapitem) --------------------------------------------------
+/**
+ * One active swap item: a part, moving money PF → PF. The sender sends one package per line
+ * (all parts sharing a debit PF); the receiver may split it into several parts. Credit
+ * fields are empty until the receiver picks where the part lands.
+ */
+export interface Part {
   id: string;
   amount: number;
   debitStateId: string;
@@ -93,7 +98,7 @@ export interface Leg {
   sagName: string; // the debit line's LOA SAG ("" if the user can't read that line)
 }
 
-export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
+export async function loadParts(webAPI: WebApi, swapId: string): Promise<Part[]> {
   const res = await webAPI.retrieveMultipleRecords(
     SWAP_ITEM,
     "?$select=book_newamount,_book_debitstate_value,_book_debitprioritizationfunding_value," +
@@ -104,7 +109,7 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
       "book_CreditPrioritizationFunding($select=_book_requirementfunding_value)" +
       "&$orderby=createdon asc"
   );
-  const legs: Leg[] = res.entities.map((e) => ({
+  const parts: Part[] = res.entities.map((e) => ({
     id: cleanId(e.book_swapitemid),
     amount: num(e.book_newamount),
     debitStateId: cleanId(e._book_debitstate_value),
@@ -124,7 +129,7 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
   }));
   // SAG lives on the debit line's LOA. A separate read (not a deeper $expand) so a line
   // this user can't read just drops its SAG chip instead of failing the whole load.
-  const pfIds = [...new Set(legs.map((l) => l.debitPfId).filter((x) => x !== ""))];
+  const pfIds = [...new Set(parts.map((l) => l.debitPfId).filter((x) => x !== ""))];
   if (pfIds.length > 0) {
     try {
       const pfs = await webAPI.retrieveMultipleRecords(
@@ -132,27 +137,52 @@ export async function loadLegs(webAPI: WebApi, swapId: string): Promise<Leg[]> {
         PF_SELECT + "&$filter=" + pfIds.map((x) => `book_prioritizationfundingid eq ${x}`).join(" or ")
       );
       const sag = new Map(pfs.entities.map(readPfLine).map((l) => [l.id, l.sag]));
-      for (const l of legs) l.sagName = sag.get(l.debitPfId) ?? "";
+      for (const l of parts) l.sagName = sag.get(l.debitPfId) ?? "";
     } catch {
-      /* chips are context only — keep the legs without SAG */
+      /* chips are context only — keep the parts without SAG */
     }
   }
-  return legs;
+  return parts;
+}
+
+/** Parts grouped into the packages the sender sent: one per debit PF, oldest part first. */
+export function packagesOf(parts: Part[]): Map<string, Part[]> {
+  const m = new Map<string, Part[]>();
+  for (const p of parts) m.set(p.debitPfId, [...(m.get(p.debitPfId) ?? []), p]);
+  return m;
+}
+
+/** Sum of amounts, rounded to cents so it can go straight back into a money box. */
+export function sumAmounts(parts: { amount: number }[]): number {
+  return Math.round(parts.reduce((s, p) => s + p.amount, 0) * 100) / 100;
+}
+
+/**
+ * Removes a part. Either state may have to remove a part the other one created, and state
+ * roles can only Delete their own records, so fall back to deactivating it (every read and
+ * server rule counts active parts only).
+ */
+export async function removePart(webAPI: WebApi, id: string): Promise<void> {
+  try {
+    await webAPI.deleteRecord(SWAP_ITEM, id);
+  } catch {
+    await webAPI.updateRecord(SWAP_ITEM, id, { statecode: 1 });
+  }
 }
 
 /**
  * Where one direction of the swap (sender → receiver) stands, from SAVED data:
  * - null: nothing sent.
- * - "accepted": the receiver has saved its allocation — every leg has a landing line, and
+ * - "accepted": the receiver has saved its allocation — every part has a landing line, and
  *   each of its Prioritizations with detail increases saved has them total what lands there.
- * - "pending": money is sent but not fully allocated yet (a leg has no line, or the saved
- *   increases no longer match the legs, e.g. after the sender changed an amount).
+ * - "pending": money is sent but not fully allocated yet (a part has no line, or the saved
+ *   increases no longer match the parts, e.g. after the sender changed an amount).
  * Itemized landing Prioritizations always save their increases with the picks (the receive
  * side can't save unbalanced), so checking the Prioritizations that have increases is enough.
  */
 export type FlowStatus = "pending" | "accepted" | null;
-export function flowStatus(legs: Leg[], receiverIncreases: Adjustment[]): FlowStatus {
-  const sent = legs.filter((l) => l.amount > EPS);
+export function flowStatus(parts: Part[], receiverIncreases: Adjustment[]): FlowStatus {
+  const sent = parts.filter((l) => l.amount > EPS);
   if (sent.length === 0) return null;
   if (sent.some((l) => !l.creditPfId)) return "pending";
   const landed = new Map<string, number>();
@@ -287,6 +317,41 @@ export function eligiblePfFilter(stateId: string, fiscalYear: number): string {
     ` and book_Prioritization/book_approvalstatus eq ${FINAL_APPROVED}` +
     ` and book_Prioritization/statecode eq ${STATECODE_ACTIVE}`
   );
+}
+
+// ---- Funds -------------------------------------------------------------------
+/** What decides whether money can move between two Funds. */
+export interface FundInfo {
+  /** The first 4 characters of the Fund name (2060D2700 → 2060). */
+  appropriation: string;
+  fiscalYear: number | null;
+}
+
+export async function loadFunds(webAPI: WebApi, fundIds: string[]): Promise<Map<string, FundInfo>> {
+  const ids = [...new Set(fundIds.filter((x) => x !== ""))];
+  if (ids.length === 0) return new Map();
+  const res = await webAPI.retrieveMultipleRecords(
+    FUND,
+    "?$select=book_name,book_fiscalyear&$filter=" + ids.map((x) => `book_fundid eq ${x}`).join(" or ")
+  );
+  return new Map(
+    res.entities.map((e) => [
+      cleanId(e.book_fundid),
+      {
+        appropriation: ((e.book_name as string | null) ?? "").trim().slice(0, 4).toUpperCase(),
+        fiscalYear: e.book_fiscalyear == null ? null : num(e.book_fiscalyear),
+      },
+    ])
+  );
+}
+
+/**
+ * Money can move between two Funds only within one appropriation and Fiscal Year; Fund,
+ * PG and SAG may otherwise differ. Mirrors SwapPfContext.FundMismatchReason on the server.
+ */
+export function compatibleFunds(a: FundInfo | undefined, b: FundInfo | undefined): boolean {
+  if (!a || !b || a.appropriation.length < 4 || a.fiscalYear === null) return false;
+  return a.appropriation === b.appropriation && a.fiscalYear === b.fiscalYear;
 }
 
 // ---- Itemized Details --------------------------------------------------------
@@ -485,31 +550,31 @@ export const useStyles = makeStyles({
   stack: { display: "flex", flexDirection: "column", alignItems: "flex-end", rowGap: "2px" },
 
   amtInput: { width: "140px" },
-  /** Legs of one line: a money box each, Split underneath. */
-  legStack: { display: "flex", flexDirection: "column", alignItems: "flex-end", rowGap: "6px" },
-  legRow: { display: "flex", alignItems: "center", columnGap: "4px" },
   landsOn: { maxWidth: "220px", whiteSpace: "normal", textAlign: "right" },
   lineSelect: { width: "100%", minWidth: "200px" },
 
-  // ---- Line / leg sections (no table header): name + chips left, money card right.
+  // ---- Line / package sections (no table header): name + chips left, money card right.
   lineHead: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "12px", rowGap: "8px", width: "100%" },
   lineName: { flexGrow: 1, flexBasis: "200px", minWidth: 0, wordBreak: "break-word" },
-  /** One incoming leg; hairline between legs. */
-  legSection: {
+  /** One incoming package; hairline between packages. */
+  packageSection: {
     display: "flex",
     flexDirection: "column",
-    rowGap: "8px",
+    rowGap: "12px",
     minWidth: 0,
-    ...shorthands.padding("12px", "0"),
+    ...shorthands.padding("12px", "0", "20px"),
     ...shorthands.borderBottom("1px", "solid", CB.rowLine),
-    // The module's Separator follows the last leg; no second rule above it.
+    // The module's Separator follows the last package; no second rule above it.
     ":last-child": { borderBottomStyle: "none" },
   },
-  /** Sent legs of one line: "Leg 1: [amount] [✕]", the Allocated-to chip underneath. */
-  legList: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "8px" },
-  legEntry: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "4px", maxWidth: "100%" },
-  legLine: { display: "flex", alignItems: "center", columnGap: "8px" },
-  legLabel: { minWidth: "48px", fontSize: "12px", fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground2 },
+  /** The sent amount of one line, the Allocated-to chips underneath. */
+  sendList: { display: "flex", flexDirection: "column", alignItems: "flex-start", rowGap: "4px" },
+  /** The parts of one package, spaced well apart so each reads as its own block. */
+  partList: { display: "flex", flexDirection: "column", rowGap: "24px", minWidth: 0 },
+  /** One part of a received package: "Part 1: [amount] [✕]", the line picker underneath. */
+  partEntry: { display: "flex", flexDirection: "column", alignItems: "stretch", rowGap: "8px", minWidth: 0 },
+  partLine: { display: "flex", alignItems: "center", columnGap: "8px" },
+  partLabel: { minWidth: "48px", fontSize: "12px", fontWeight: tokens.fontWeightSemibold, color: tokens.colorNeutralForeground2 },
   /** A chip whose value is a long name: wraps instead of overflowing the panel. */
   wrapChip: {
     maxWidth: "100%",

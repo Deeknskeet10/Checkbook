@@ -665,7 +665,7 @@ export const CHIP_HUES: Record<string, string> = {
   fund: "#7c3aed",
   sag: "#d97706",
   pg: "#0d9488",
-  // SwapBuilder: "Allocated to" chip on a sent leg the receiver has placed.
+  // SwapBuilder: "Allocated to" chip on a sent amount the receiver has placed.
   allocated: "#16a34a",
   // SwapBuilder: FUNDED chip (abbreviated amount) first on a Requirement Funding line.
   funded: "#16a34a",
@@ -1288,7 +1288,8 @@ const useCollapsibleStyles = makeStyles({
     boxSizing: "border-box",
     minHeight: "52px",
     ...shorthands.padding("8px", "8px", "8px", "16px"),
-    ...shorthands.borderRadius("7px"),
+    // Square bottom corners where the body starts; headerClosed rounds them again.
+    ...shorthands.borderRadius("7px", "7px", "0", "0"),
     backgroundColor: tokens.colorNeutralBackground2,
     color: tokens.colorNeutralForeground1,
     fontSize: "14px",
@@ -1296,6 +1297,8 @@ const useCollapsibleStyles = makeStyles({
     fontVariantNumeric: "tabular-nums",
     cursor: "pointer",
   },
+  /** Closed, the header is the whole panel, so it follows the frame on all four corners. */
+  headerClosed: { ...shorthands.borderRadius("7px") },
   title: { flexGrow: 1, flexBasis: "200px", minWidth: 0, wordBreak: "break-word" },
   aside: {
     display: "flex",
@@ -1335,11 +1338,18 @@ const useCollapsibleStyles = makeStyles({
 
 let nextPanelId = 0;
 
+/** Colored collapsible panels (§8): banner fill and frame color. */
+export const PANEL_TONES = {
+  blue: { banner: "#e8f2ff", border: "#c9daee" },
+  aquamarine: { banner: "#e4fbf2", border: "#c4e2d7" },
+} as const;
+
 /**
  * Collapsible panel: 1px rounded border (default `var(--colorNeutralStroke2)`), a grey
  * header with the title, an optional `aside` (status labels, a money card) and a chevron
  * button (down when open). A click anywhere on the header toggles, except on a control
- * inside it. The body stays mounted while closed. `borderColor` overrides the stroke.
+ * inside it. The body stays mounted while closed. `tone` colors the banner and frame;
+ * `borderColor` overrides the stroke alone.
  */
 export const CollapsiblePanel: React.FC<{
   title: React.ReactNode;
@@ -1349,7 +1359,10 @@ export const CollapsiblePanel: React.FC<{
   children: React.ReactNode;
   defaultOpen?: boolean;
   borderColor?: string;
-}> = ({ title, label, aside, children, defaultOpen = true, borderColor }) => {
+  tone?: keyof typeof PANEL_TONES;
+}> = ({ title, label, aside, children, defaultOpen = true, borderColor, tone }) => {
+  const colors = tone ? PANEL_TONES[tone] : undefined;
+  const stroke = borderColor ?? colors?.border;
   const s = useCollapsibleStyles();
   const [open, setOpen] = React.useState(defaultOpen);
   const [bodyId] = React.useState(() => `cb-panel-${nextPanelId++}`);
@@ -1359,8 +1372,12 @@ export const CollapsiblePanel: React.FC<{
     setOpen((o) => !o);
   };
   return (
-    <div className={s.root} style={borderColor ? { borderColor } : undefined}>
-      <div className={s.header} onClick={onHeader}>
+    <div className={s.root} style={stroke ? { borderColor: stroke } : undefined}>
+      <div
+        className={mergeClasses(s.header, !open && s.headerClosed)}
+        style={colors ? { backgroundColor: colors.banner } : undefined}
+        onClick={onHeader}
+      >
         <div className={s.title}>{title}</div>
         {aside && <div className={s.aside}>{aside}</div>}
         <button

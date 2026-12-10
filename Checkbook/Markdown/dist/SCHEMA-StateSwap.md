@@ -321,7 +321,7 @@ Design: `docs/StateSwap-FY27-Redesign.md`. Sandbox scripts:
 | Logical name | Type | Relationship | Delete | Description |
 |---|---|---|---|---|
 | `book_debitprioritizationfunding` | Lookup → `book_prioritizationfunding` | `book_debitprioritizationfunding_book_swapitem` | RemoveLink | FY27 debit unit: the giving state's PF (Prio ↔ RF). Must be active, Funded > 0, on a FinalApproved Prio. |
-| `book_creditprioritizationfunding` | Lookup → `book_prioritizationfunding` | `book_creditprioritizationfunding_book_swapitem` | RemoveLink | FY27 credit unit: the receiving state's PF, same Fund + PG as the debit PF, same rules. |
+| `book_creditprioritizationfunding` | Lookup → `book_prioritizationfunding` | `book_creditprioritizationfunding_book_swapitem` | RemoveLink | FY27 credit unit: the receiving state's PF. Its Fund must share the debit Fund's appropriation (first 4 characters of the name) and Fiscal Year; Fund / PG / SAG may differ. Same rules otherwise. |
 
 On FY27 swaps `book_debitprioritization` / `book_creditprioritization` are derived from these
 by `SwapItemDerivedFieldsPlugin`; FY26 swaps keep setting the Prio lookups directly.

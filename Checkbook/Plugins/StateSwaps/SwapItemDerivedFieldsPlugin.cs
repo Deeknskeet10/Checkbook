@@ -174,8 +174,9 @@ namespace Checkbook.Plugins.StateSwaps
         /// <summary>
         /// FY27 leg: the giving state names a debit PF (+ amount); the receiving state later
         /// names a credit PF. Both must be usable (active, funded, Prio in NPM Review), the
-        /// states must be the parent's two states, one each, and the leg stays within one
-        /// Fund + PG. Derives the Prio lookups, Fund / PG and Debit State onto the Target.
+        /// states must be the parent's two states, one each, and the two Funds must share an
+        /// appropriation and Fiscal Year (Fund, PG and SAG may differ). Derives the Prio
+        /// lookups, the debit side's Fund / PG and Debit State onto the Target.
         /// Re-checked at approval by SwapRules (balances can change after a save).
         /// </summary>
         private static void ApplyPfLeg(
@@ -227,10 +228,10 @@ namespace Checkbook.Plugins.StateSwaps
                 if (credit.State.Id != stateA.Id && credit.State.Id != stateB.Id)
                     throw new InvalidPluginExecutionException(
                         "The credit Prioritization Funding must belong to State A or State B on the parent Swap.");
-                if (credit.Fund.Id != debit.Fund.Id || credit.PG.Id != debit.PG.Id)
+                var mismatch = SwapPfContext.FundMismatchReason(debit, credit);
+                if (mismatch != null)
                     throw new InvalidPluginExecutionException(
-                        "Each Swap Item stays within one Fund and PG: the credit Prioritization Funding must have the " +
-                        "same Fund and PG as the debit one. Trade a different Fund or PG as a separate item.");
+                        $"The receiving Fund must have the same appropriation and Fiscal Year as the sending Fund: {mismatch}.");
             }
 
             target[SwapItemAttributes.DebitPrioritization] = debit.Prioritization;

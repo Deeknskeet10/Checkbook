@@ -7,11 +7,13 @@ import {
   FV,
   ITEMS_SAVED_EVENT,
   STATECODE_ACTIVE,
-  FIRST_PF_LEG_FY,
-  Leg,
+  FIRST_PF_PART_FY,
+  Part,
   Adjustment,
   StateRef,
-  loadLegs,
+  loadParts,
+  packagesOf,
+  sumAmounts,
   loadAdjustments,
   num,
   money,
@@ -22,7 +24,7 @@ import {
   useStyles,
 } from "./shared";
 import { ChevronIcon, CollapsiblePanel, ErrorBar, NoticeBar, checkbookTheme, StatusLabel } from "./designSystem";
-import { FlowLabel, NameCell, detailChips, legChips, lineChips } from "./details";
+import { FlowLabel, NameCell, detailChips, lineChips, sourceChips } from "./details";
 import { SendSide } from "./SendSide";
 import { ReceiveSide } from "./ReceiveSide";
 
@@ -48,14 +50,14 @@ interface Loaded {
   stateBBu: string;
   userBu: string;
   isAdmin: boolean;
-  legs: Leg[];
+  parts: Part[];
   reductions: Adjustment[];
   increases: Adjustment[];
 }
 
 /**
  * FY27 State Swap entry (docs/StateSwap-FY27-Redesign.md §7). Each state has its own panel:
- * what it sends (+ detail reductions) and where legs sent to it land (+ detail increases).
+ * what it sends (+ detail reductions) and where the parts sent to it land (+ detail increases).
  * A user sees only the panel of the state whose business unit they belong to (the same test
  * SwapValidator uses for approvals); an administrator sees both, 50 / 50, and can fold either
  * one (never both) to a narrow rail showing the state abbreviation. Users outside both
@@ -100,7 +102,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
         const userQuery = uid
           ? webAPI.retrieveRecord("systemuser", uid, "?$select=_businessunitid_value")
           : Promise.resolve({} as ComponentFramework.WebApi.Entity);
-        const [rec, roles, user, legs, reductions, increases] = await Promise.all([
+        const [rec, roles, user, parts, reductions, increases] = await Promise.all([
           webAPI.retrieveRecord(
             SWAP,
             id,
@@ -109,7 +111,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           ),
           roleQuery,
           userQuery,
-          loadLegs(webAPI, id),
+          loadParts(webAPI, id),
           loadAdjustments(webAPI, id, "reduction"),
           loadAdjustments(webAPI, id, "increase"),
         ]);
@@ -140,7 +142,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           stateBBu,
           userBu: cleanId(user._businessunitid_value),
           isAdmin: roles.entities.some((r) => ADMIN_ROLES.includes(r.name as string)),
-          legs,
+          parts,
           reductions,
           increases,
         });
@@ -172,11 +174,11 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
   const banner = (intent: "info" | "warning" | "error", text: string): React.ReactElement =>
     intent === "error" ? <ErrorBar>{text}</ErrorBar> : <NoticeBar kind={intent}>{text}</NoticeBar>;
 
-  if (!id) return awaiting("Save the State Swap first (Name, Fiscal Year, State A and State B) to build its legs.");
+  if (!id) return awaiting("Save the State Swap first (Name, Fiscal Year, State A and State B) to build the swap.");
   if (loading && !data) return wrap(<Spinner size="tiny" label="Loading State Swap…" />);
   if (error || !data) return wrap(banner("error", error ?? "Could not load the State Swap."));
   if (data.fy == null) return awaiting("Set the Fiscal Year and save to build the swap.");
-  if (data.fy < FIRST_PF_LEG_FY) return awaiting("FY26 State Swaps use the Swap Items grid below.");
+  if (data.fy < FIRST_PF_PART_FY) return awaiting("FY26 State Swaps use the Swap Items grid below.");
   if (!data.stateA || !data.stateB) return awaiting("Set State A and State B and save to build the swap.");
 
   const fy = data.fy;
@@ -198,7 +200,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
       {locked &&
         banner(
           "warning",
-          "A state has approved this swap (or it has been processed), so its legs are locked. A denial re-opens editing."
+          "A state has approved this swap (or it has been processed), so it is locked. A denial re-opens editing."
         )}
       {sides.length === 0 &&
         banner("info", `Only ${stateA.name} and ${stateB.name} users can view this swap.`)}
@@ -225,8 +227,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
               <ChevronIcon open={false} size={20} />
             );
           const other = side === "A" ? stateB : stateA;
-          const sent = data.legs.filter((l) => l.debitStateId === mine.id);
-          const incoming = data.legs.filter((l) => l.debitStateId === other.id);
+          const sent = data.parts.filter((l) => l.debitStateId === mine.id);
+          const incoming = data.parts.filter((l) => l.debitStateId === other.id);
           const myReductions = data.reductions.filter((a) => a.stateId === mine.id);
           const myIncreases = data.increases.filter((a) => a.stateId === mine.id);
           // Pending / Accepted: has the receiver allocated each direction? (saved data)
@@ -283,7 +285,7 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                     fiscalYear={fy}
                     myState={mine}
                     otherState={other}
-                    myLegs={sent}
+                    myParts={sent}
                     myReductions={myReductions}
                     status={sendStatus}
                     onSaved={done}
@@ -326,8 +328,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
 const StateSummary: React.FC<{
   me: StateRef;
   other: StateRef;
-  sent: Leg[];
-  incoming: Leg[];
+  sent: Part[];
+  incoming: Part[];
   reductions: Adjustment[];
   increases: Adjustment[];
   sendStatus: FlowStatus;
@@ -335,15 +337,25 @@ const StateSummary: React.FC<{
 }> = ({ me, other, sent, incoming, reductions, increases, sendStatus, receiveStatus }) => {
   const styles = useStyles();
 
-  const landsOn = (l: Leg): React.ReactElement =>
-    l.creditPfId ? (
-      <>
-        <div>{l.creditPrioName}</div>
-        <div className={styles.muted}>{l.creditLine}</div>
-      </>
-    ) : (
-      <span className={styles.muted}>Not chosen yet</span>
-    );
+  // One row per package; a split one lists where each part lands.
+  const landsOn = (parts: Part[]): React.ReactElement[] =>
+    parts.map((p, i) => (
+      <div key={p.id}>
+        {parts.length > 1 && (
+          <div className={styles.partLabel}>
+            Part {i + 1}: {money(p.amount)}
+          </div>
+        )}
+        {p.creditPfId ? (
+          <>
+            <div>{p.creditPrioName}</div>
+            <div className={styles.muted}>{p.creditLine}</div>
+          </>
+        ) : (
+          <span className={styles.muted}>Not chosen yet</span>
+        )}
+      </div>
+    ));
 
   const adjustments = (rows: Adjustment[], header: string, sign: string): React.ReactElement | null =>
     rows.length === 0 ? null : (
@@ -372,21 +384,25 @@ const StateSummary: React.FC<{
       </div>
     );
 
-  // Sent legs grouped by Prioritization, as the editor shows them.
-  const groups = new Map<string, Leg[]>();
-  for (const l of sent) groups.set(l.debitPrioName, [...(groups.get(l.debitPrioName) ?? []), l]);
+  // Sent packages grouped by Prioritization, as the editor shows them.
+  const groups = new Map<string, Part[][]>();
+  for (const parts of packagesOf(sent).values()) {
+    const name = parts[0].debitPrioName;
+    groups.set(name, [...(groups.get(name) ?? []), parts]);
+  }
 
   return (
     <>
       <CollapsiblePanel
         title={`Sending ${money(sent.reduce((s, l) => s + l.amount, 0))} to ${other.name}`}
         aside={<FlowLabel status={sendStatus} />}
+        tone="blue"
       >
         {sent.length === 0 ? (
           <Text className={styles.muted}>Nothing sent to {other.name} yet.</Text>
         ) : (
           <>
-            {[...groups].map(([prioName, legs]) => (
+            {[...groups].map(([prioName, packages]) => (
               <div key={prioName} className={styles.section}>
                 <Text className={styles.blockTitle}>{prioName}</Text>
                 <div className={styles.tableWrap}>
@@ -399,13 +415,16 @@ const StateSummary: React.FC<{
                       </tr>
                     </thead>
                     <tbody>
-                      {legs.map((l) => (
-                        <tr key={l.id} className={styles.row}>
+                      {packages.map((parts) => (
+                        <tr key={parts[0].debitPfId} className={styles.row}>
                           <td className={mergeClasses(styles.td, styles.identity)}>
-                            <NameCell name={l.debitLine || prioName} chips={lineChips(l.fundName, l.sagName)} />
+                            <NameCell
+                              name={parts[0].debitLine || prioName}
+                              chips={lineChips(parts[0].fundName, parts[0].sagName)}
+                            />
                           </td>
-                          <td className={mergeClasses(styles.td, styles.num)}>{money(l.amount)}</td>
-                          <td className={styles.td}>{landsOn(l)}</td>
+                          <td className={mergeClasses(styles.td, styles.num)}>{money(sumAmounts(parts))}</td>
+                          <td className={styles.td}>{landsOn(parts)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -420,6 +439,7 @@ const StateSummary: React.FC<{
       <CollapsiblePanel
         title={`Receiving ${money(incoming.reduce((s, l) => s + l.amount, 0))} from ${other.name}`}
         aside={<FlowLabel status={receiveStatus} />}
+        tone="aquamarine"
       >
         {incoming.length === 0 ? (
           <Text className={styles.muted}>
@@ -437,13 +457,16 @@ const StateSummary: React.FC<{
                   </tr>
                 </thead>
                 <tbody>
-                  {incoming.map((l) => (
-                    <tr key={l.id} className={styles.row}>
+                  {[...packagesOf(incoming).values()].map((parts) => (
+                    <tr key={parts[0].debitPfId} className={styles.row}>
                       <td className={mergeClasses(styles.td, styles.identity)}>
-                        <NameCell name={l.debitLine || l.debitPrioName} chips={legChips(l.fundName, l.sagName, l.pgName)} />
+                        <NameCell
+                          name={parts[0].debitLine || parts[0].debitPrioName}
+                          chips={sourceChips(parts[0].fundName, parts[0].sagName, parts[0].pgName)}
+                        />
                       </td>
-                      <td className={mergeClasses(styles.td, styles.num)}>{money(l.amount)}</td>
-                      <td className={styles.td}>{landsOn(l)}</td>
+                      <td className={mergeClasses(styles.td, styles.num)}>{money(sumAmounts(parts))}</td>
+                      <td className={styles.td}>{landsOn(parts)}</td>
                     </tr>
                   ))}
                 </tbody>

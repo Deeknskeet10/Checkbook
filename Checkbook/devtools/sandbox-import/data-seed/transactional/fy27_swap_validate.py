@@ -13,7 +13,7 @@ One swap, four legs (many-to-many, both directions, one PF on both sides):
   L3  TX-I G4 -> OK-D G4   4k   (itemized debit: detail reduction 4k)
   L4  OK-D G3 -> TX-D G3   2k   (return leg: TX-D G3 is debited by L1 and credited by L4)
 
-  Blocks: Fund/PG mismatch at save; unfunded credit PF at save; approval
+  Blocks: appropriation mismatch at save; unfunded credit PF at save; approval
   without the detail increase / reduction; over-draw of a PF; edits after State A approval.
   Then State A -> State B -> BE: PFs, Prio totals (OK-D Requested lifted 20k -> 27k, TX-D
   Requested unchanged), Σ details ≡ total ≡ Σ PF on both itemized Prios, RF TDP / Funded,
@@ -290,7 +290,7 @@ check("L1 derived debit Prio = TX-D", 1 if val("book_swapitems", L1, "_book_debi
 check("L1 credit Prio empty until paired", 1 if val("book_swapitems", L1, "_book_creditprioritization_value") is None else 0, 1)
 check("swap not ready while unpaired", 1 if not val("book_stateswaps", swap, "book_isbalanced") else 0, 1)
 
-expect_block("Fund/PG mismatch (G3 -> G4)", lambda: set_credit(L1, pfOKD4), "same Fund and PG")
+expect_block("appropriation mismatch (G3 2065 -> G4 2020)", lambda: set_credit(L1, pfOKD4), "different appropriations")
 expect_block("credit PF with no funding", lambda: set_credit(L3, pfOKX4), "has no funding")
 set_credit(L1, pfOKD3)
 set_credit(L2, pfOKI4)

@@ -30,14 +30,16 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
         public EntityReference CreditPF;
         // Prio-level Fund Centers (may sit below state level — walk up with
         // FundCenterWalkHelper before using as a Distribution FC) and the
-        // item's denormalized Fund / PG (SwapItemDerivedFieldsPlugin keeps
-        // these in sync with the debit Prio; per-row Fund/PG match across
-        // both sides is validated at item save). Consumed by
-        // SwapDistributionCreator.
+        // Fund / PG on each side. Fund / PG is the debit side (also stored on
+        // the item). FY26 items must match on both sides; FY27+ legs may land
+        // on a different Fund / PG of the same appropriation and FY.
+        // Consumed by SwapDistributionCreator.
         public EntityReference DebitFundCenter;
         public EntityReference CreditFundCenter;
         public EntityReference Fund;
         public EntityReference PG;
+        public EntityReference CreditFund;
+        public EntityReference CreditPG;
     }
 
     /// <summary>
@@ -108,6 +110,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                     Fund       = row.GetAttributeValue<EntityReference>(SwapItemAttributes.Fund),
                     PG         = row.GetAttributeValue<EntityReference>(SwapItemAttributes.PG),
                 };
+                item.CreditFund = item.Fund;
+                item.CreditPG = item.PG;
 
                 if (item.DebitLOA == null || item.CreditLOA == null)
                 {
@@ -125,9 +129,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
 
         /// <summary>
         /// FY27+ (PF → PF legs): each side's RF, LOA, Prio and Fund Center come from its
-        /// Prioritization Funding; Fund / PG from the debit PF's LOA (SwapRules has already
-        /// required both sides to match). SwapValidator ran SwapRules pre-op; the null
-        /// checks here are a defensive guard.
+        /// Prioritization Funding, including its Fund / PG. SwapValidator ran SwapRules
+        /// pre-op; the null checks here are a defensive guard.
         /// </summary>
         public static List<ResolvedSwapItem> ResolveLegs(
             IOrganizationService service,
@@ -167,6 +170,8 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                     CreditFundCenter = credit.FundCenter,
                     Fund             = debit.Fund,
                     PG               = debit.PG,
+                    CreditFund       = credit.Fund,
+                    CreditPG         = credit.PG,
                 });
             }
 

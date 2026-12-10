@@ -1580,7 +1580,8 @@ belong to distinct states matching the parent's StateA + StateB; amount > 0).
 **FY27+:** the item names PFs instead of Prios. The plugin requires the debit PF, derives
 `book_debitprioritization` / `book_creditprioritization` + Fund / PG / Debit State from the PFs
 (PF → RF → LOA), and requires each PF to be active, funded and on an NPM Review Prio, the credit
-PF to share the debit PF's Fund + PG, and the two states to be the parent's, one each.
+PF's Fund to share the debit Fund's appropriation (first 4 characters of the name) and Fiscal Year
+(Fund / PG / SAG may differ), and the two states to be the parent's, one each.
 
 | # | Message | Primary entity   | Stage         | Mode | Filtering attributes                                                                                          | Notes |
 |---|---------|------------------|---------------|------|---------------------------------------------------------------------------------------------------------------|-------|
@@ -1616,8 +1617,8 @@ approvals" prereq. Denial transitions skip completeness / overdraw /
 BE-prereq checks so an incomplete swap can still be denied.
 
 **FY27+:** completeness / at-least-one-item / overdraw are replaced by `Helpers/SwapRules`:
-both PFs set on every item; both PFs active, funded and on an NPM Review Prio; per-item Fund + PG
-match; per debit PF Σ legs ≤ Funded; per itemized Prio Σ detail reductions == Σ legs out of it
+both PFs set on every item; both PFs active, funded and on an NPM Review Prio; per-item Fund
+appropriation + Fiscal Year match; per debit PF Σ legs ≤ Funded; per itemized Prio Σ detail reductions == Σ legs out of it
 and Σ detail increases == Σ legs into it (rows on any other Prio rejected).
 
 After validation passes, the validator **stamps the audit fields** for each

@@ -22,17 +22,21 @@ and money lives on the Prioritization total. Every step reads it that way:
 | `SwapPrioritizationUpdater.ApplyFundingDeltas` | Writes `Prio.FundedAmountTDP` ± amount and RF.TDP ± amount | **Leaves PF junctions untouched** → Prio total ≠ Σ PF; the RF re-summed from its junctions keeps its Funded while TDP drops → negative Withholding / blocked approval. On an **Itemized** Prio the total is owned by `PrioritizationItemizedRollup`, so the direct write is reverted or leaves Σ details ≠ total. This is exactly the drift Turn-In and Realignment were fixed for. |
 | Credit side | Prio total +amount | No credit PF is created/raised; Itemized credit Prios get no detail increase. |
 
-Distributions (`SwapDistributionCreator`) are **fine as-is**: they key on the item's Fund/PG and
-the Prios' Fund Centers, both of which still exist on FY27.
+Distributions (`SwapDistributionCreator`) key on Fund/PG and the Prios' Fund Centers, both of
+which still exist on FY27. Since a leg may now change Fund/PG (decision 1), the Turn-In pair posts
+under the debit side's Fund/PG and the Distribution pair under the credit side's.
 
 ## 2. Target model (mirrors Realignment's State path + Turn-In's multi-Prio lines)
+
+> **Terminology (2026-12-09):** a "leg" is now called a **part**. The sending state sends one amount
+> per PF; only the receiving state splits it into parts. "Leg" below means part.
 
 One swap item = one **PF → PF leg**: *debit PF* (giving state's Prio ↔ RF) + amount → *credit
 PF* (receiving state's Prio ↔ RF). Both PFs must already exist, hold funding (Funded > 0) and sit
 on a Prio in NPM Review (FinalApproved); the RFs are whatever those PFs sit on — nobody picks an RF.
-Each leg stays within one **Fund + PG** (debit PF's LOA Fund/PG == credit PF's). A swap can still
-trade different Fund + PGs overall — e.g. A sends 100k of X to B, B sends 80k of Y back — as
-separate legs (already true on FY26).
+A leg may move money to a different **Fund, PG or SAG**, but the two Funds must share an
+**appropriation** (first 4 characters of the Fund name) and a **Fiscal Year**
+(`book_fund.book_fiscalyear`). The item's `book_fund` / `book_pg` record the debit side.
 
 **Many PFs, many Prios per swap, on both sides.** A swap holds any number of legs; each state may
 send from several PFs across several of its Prios and receive into several. One debit PF may feed
@@ -40,8 +44,10 @@ several legs (Σ ≤ its Funded), one credit PF may receive several, and a Prio 
 leg and credited in another. All rules and execution steps group by PF or by Prio, never by "the
 swap's Prio".
 
-Debit-first, two-party drafting is kept: the giving state enters debit PF + amount (+ detail
-reductions); the receiving state later picks the credit PF (+ detail increases).
+Debit-first, two-party drafting is kept: the giving state enters one amount per debit PF (+ detail
+reductions); the receiving state later splits it into parts if it wants and picks each part's credit
+PF (+ detail increases). Parts are simply several items sharing a debit PF, so the data model and
+server rules are unchanged.
 
 **Itemized Details are Prio-level and PF-agnostic.** Detail reductions / increases are just
 amounts on the Prio's details; the only rule is that they balance to Σ legs out of / into that
@@ -56,8 +62,8 @@ as Turn-In). FY26 swaps keep today's code path unchanged.
 
 ## 3. Decisions (Eric, 2026-10-21)
 
-1. **Per-leg match = Fund + PG** (not SAG). Different Fund + PGs are traded as separate legs; a
-   single leg never changes Fund + PG.
+1. **Per-leg match = appropriation + Fund Fiscal Year** (changed 2026-12-09; was Fund + PG).
+   State B is not bound by State A's Fund, PG or SAG. FY26 swaps still require the same Fund + PG.
 2. **Requested is not lowered** on the debit side (a swap is a trade). The credit side still lifts
    Requested when the new Funded would exceed it — forced by the *Requested vs Funded* business rule.
 3. **PF → PF.** The receiving state picks an existing credit PF; no RF picker, no PF creation.
@@ -119,7 +125,7 @@ Update (a latent case for Realignment too).
 
 | Plugin / helper | Change |
 |---|---|
-| `SwapItemDerivedFieldsPlugin` | FY27 branch: require `book_debitprioritizationfunding`; derive `book_debitprioritization` + Fund/PG + `book_debitstate` from **PF → Prio / RF → LOA**; when the credit PF is set, derive `book_creditprioritization` from it and require: credit PF LOA Fund/PG == debit PF LOA Fund/PG, states differ and match StateA/StateB. Both PFs: active, Funded > 0, Prio FinalApproved + active (decision 7) — checked here for early feedback and again at approval. Add both PF lookups to the Update step filter / pre-image. |
+| `SwapItemDerivedFieldsPlugin` | FY27 branch: require `book_debitprioritizationfunding`; derive `book_debitprioritization` + Fund/PG + `book_debitstate` from **PF → Prio / RF → LOA**; when the credit PF is set, derive `book_creditprioritization` from it and require: both Funds share an appropriation and Fiscal Year (`SwapPfContext.FundMismatchReason`), states differ and match StateA/StateB. Both PFs: active, Funded > 0, Prio FinalApproved + active (decision 7) — checked here for early feedback and again at approval. Add both PF lookups to the Update step filter / pre-image. |
 | `SwapRollupPlugin` | "Unpaired" on FY27 = missing credit PF. Otherwise unchanged. |
 | `SwapValidator` | Keep idempotency, role/BU gate, stamps, BE prereq. FY27 rules move to a new `Helpers/SwapRules` (mirror `TurnInRules`): completeness (credit PF on every item); per **debit PF** Σ legs ≤ PF funded; both PFs funded + Prio FinalApproved (decision 7); per debit Itemized Prio Σ reductions == Σ legs out of it, each ≤ detail funded; per credit Itemized Prio Σ increases == Σ legs into it; reductions / increases only on details of a Prio the swap debits / credits; Direct Prios must have no reduction / increase rows. FY26 keeps `ValidateAggregatedOverdraw`. |
 | `SwapLOAResolver` | FY27 path: debit RF + LOA from the debit PF, credit RF + LOA from the credit PF; populate `DebitPF` / `CreditPF` / `DebitRF` / `CreditRF`. Fund Centers still from the Prios (feeds distributions unchanged). |
@@ -164,7 +170,7 @@ remaining-to-balance) and `TurnInBuilder` (multi-Prio lines, save-in-place).
   that state; per funded PF line enter an amount; Itemized Prios show a detail-reduction grid that
   must balance to Σ amounts out of that Prio.
 - **My side receives**: lists legs sent *to* this state that lack a credit PF; per leg pick a
-  credit PF from this state's NPM Review FY Prios, filtered to funded PFs with the leg's Fund/PG.
+  credit PF from this state's NPM Review FY Prios, filtered to funded PFs whose Fund has the leg's appropriation and Fiscal Year.
   Itemized credit Prios show a detail-increase grid that must balance to Σ legs into that Prio.
 - Read-only summary of the counterpart's legs; Save updates in place, fires
   `book:swap-items-saved` so `StateSwapApprovalProcess` re-reads readiness (bump its manifest
@@ -178,8 +184,14 @@ Administrators get an *Act for State A / B* toggle; anyone else gets the read-on
 saves, each touching only its own rows: **Save what we send** upserts this state's legs (amount +
 debit PF; never the credit PF) and its detail reductions; **Save where it lands** sets the credit PF
 on incoming legs and upserts this state's detail increases. Rows are updated in place and only
-removed rows are deleted. A debit line can be **split** into several legs, so the receiver can land
-it on different lines (scenario 5a). A saved credit pick can be changed but not cleared. Locked
+removed rows are deleted.
+
+**Parts (2026-12-09, v0.2.19).** The sender enters one amount per debit line. The receiver can
+**split** it into parts (extra items on the same debit PF; they must add up to the amount) and lands
+each on a line (scenario 5a). If the sender changes the amount, an unsplit item is updated in place;
+a split one is replaced by a single unallocated item. Because state roles have only Basic (own
+record) Delete, removing an item the other state created deactivates it instead. A saved credit pick
+can be changed but not cleared. Locked
 (any approval, or inactive) → read-only summary of both directions plus all detail adjustments.
 
 Remember the manifest rules: version bump every change, no apostrophes in
@@ -227,11 +239,13 @@ idempotency, and scenario 7 (only Texas is seeded for FY26). The planned scenari
    total ≡ Σ PF on both Prios (credit PF not doubled by auto-allocate); unbalanced grids block
    approval.
 4. **Itemized multi-RF credit Prio**: leg lands on one of its two PFs; Σ details ≡ total ≡ Σ PF.
-5. **Mixed Fund/PG trade**: A sends X to B, B sends Y back — two legs, each same Fund/PG.
+5. **Mixed Fund/PG trade**: A sends X to B, B sends Y back. Also one leg from Fund/PG X onto a
+   Fund/PG Y of the same appropriation and FY: ledger pair, and distributions under X on the
+   sending side and Y on the receiving side. *(Cross-Fund/PG leg not yet covered by a script.)*
 5a. **Many-to-many**: A sends from 3 PFs across 2 Prios (one Itemized) into 2 of B's Prios; one
    debit PF split across two legs; one credit PF receiving two legs; one of A's PFs debited by one
    leg and credited by B's return leg (net target correct).
-6. Blocks: over-PF draw, Fund/PG mismatch within a leg, unfunded credit PF, credit PF on a
+6. Blocks: over-PF draw, appropriation or Fund FY mismatch within a leg, unfunded credit PF, credit PF on a
    non-NPM-Review Prio, edits after State A approval (lock), re-approval (idempotency).
 7. **FY26 regression**: an FY26 swap still runs the legacy path end-to-end.
 8. Direct credit Prio with Requested < new Funded: Requested lifted, no business-rule error;
@@ -240,7 +254,7 @@ idempotency, and scenario 7 (only Texas is seeded for FY26). The planned scenari
 ## 9. Open / out of scope
 
 - OPR / RF-level swaps (no Prio) — not a state feature; out of scope.
-- Crediting a Prio that has no funded PF for the leg's Fund/PG — not allowed (decision 7); the
+- Crediting a Prio that has no funded PF in the leg's appropriation and FY — not allowed (decision 7); the
   receiving state funds it through the normal process first.
 - Delete privilege on the new tables for drafting users (same open question as Turn-In §10).
 - The absolute-target credit PF write (§6 step 5) would also lift Realignment's multi-RF Itemized

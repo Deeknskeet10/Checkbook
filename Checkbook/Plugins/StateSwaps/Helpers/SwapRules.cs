@@ -83,10 +83,10 @@ namespace Checkbook.Plugins.StateSwaps.Helpers
                 if (debit.State.Id == credit.State.Id)
                     throw new InvalidPluginExecutionException(
                         "A Swap Item sends and receives within the same State.");
-                if (debit.Fund.Id != credit.Fund.Id || debit.PG.Id != credit.PG.Id)
+                var mismatch = SwapPfContext.FundMismatchReason(debit, credit);
+                if (mismatch != null)
                     throw new InvalidPluginExecutionException(
-                        $"A Swap Item moves money from {debit.Label} to {credit.Label}, which are on different Funds or PGs. " +
-                        "Each item must stay within one Fund and PG.");
+                        $"A Swap Item cannot move money from {debit.Label} to {credit.Label}: {mismatch}.");
             }
 
             ValidatePfAvailability(tracing, legs, pfs);

@@ -12,30 +12,41 @@ import {
   PRIO_FUNDING,
   SWAP_ITEM,
   SET,
-  Leg,
+  Part,
   Adjustment,
   FlowStatus,
   StateRef,
   PfLine,
+  FundInfo,
   DetailRow,
   PF_SELECT,
   readPfLine,
   eligiblePfFilter,
   loadDetails,
+  loadFunds,
+  compatibleFunds,
   saveAdjustments,
+  loadParts,
+  packagesOf,
+  sumAmounts,
+  removePart,
+  EPS,
   num,
   money,
   matches,
   errorText,
   useStyles,
 } from "./shared";
-import { DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, legChips } from "./details";
+import { AmountInput, DetailGrid, FlowLabel, LineHead, detailBalanced, detailInvalid, sourceChips } from "./details";
 import {
+  AddIcon,
   CB,
+  CloseIcon,
   CollapsiblePanel,
   ErrorBar,
   SaveIcon,
   Separator,
+  StatusLabel,
   TagLabel,
   borderedClass,
   moneyShort,
@@ -43,10 +54,12 @@ import {
 } from "./designSystem";
 
 /**
- * Receiving side: for each leg the other state sends, the user picks the line it lands on
- * — a funded Prioritization Funding line on one of this state's NPM Review Prioritizations,
- * with the leg's Fund and PG. Itemized Prioritizations increase their details by what they
- * receive. Only the credit lookup on those legs and this state's increases are written.
+ * Receiving side: the other state sends one package per line. The user can split a package
+ * into parts and, for each part, picks the line it lands on — a funded Prioritization
+ * Funding line on one of this state's NPM Review Prioritizations, whose Fund has the same
+ * appropriation and Fiscal Year as the package's (Fund, PG and SAG may differ). The parts
+ * must add up to the package. Itemized Prioritizations increase their details by what they
+ * receive. Only the parts of incoming packages and this state's increases are written.
  * A saved pick can be changed but not cleared.
  */
 export interface ReceiveSideProps {
@@ -55,7 +68,7 @@ export interface ReceiveSideProps {
   fiscalYear: number;
   myState: StateRef;
   otherState: StateRef;
-  incoming: Leg[];
+  incoming: Part[];
   myIncreases: Adjustment[];
   /** Whether this state has saved its allocation of what it receives (saved data). */
   status: FlowStatus;
@@ -66,6 +79,30 @@ interface DetailBlock {
   loading: boolean;
   rows: DetailRow[];
 }
+
+/** A part being edited; `saved` is the record behind it, absent for a new part. */
+interface Draft {
+  key: string;
+  saved?: Part;
+  amount: string;
+  pick: string;
+}
+
+/** What the sender sent from one line, and the parts it is being divided into. */
+interface Package {
+  pfId: string;
+  source: Part;
+  total: number;
+  parts: Draft[];
+}
+
+let nextKey = 0;
+
+/** An unsplit part is always the whole package, so it has no amount box of its own. */
+const amountOf = (pkg: Package, d: Draft): number => (pkg.parts.length === 1 ? pkg.total : num(d.amount));
+const allocated = (pkg: Package): number => pkg.parts.reduce((s, d) => s + amountOf(pkg, d), 0);
+const packageOk = (pkg: Package): boolean =>
+  Math.abs(allocated(pkg) - pkg.total) < EPS && pkg.parts.every((d) => amountOf(pkg, d) > EPS);
 
 export const ReceiveSide: React.FC<ReceiveSideProps> = ({
   webAPI,
@@ -79,13 +116,22 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
   onSaved,
 }) => {
   const styles = useStyles();
-  const bordered = borderedClass(useButtonStyles());
+  const buttons = useButtonStyles();
+  const bordered = borderedClass(buttons);
   const [candidates, setCandidates] = React.useState<PfLine[] | null>(null);
-  const [choice, setChoice] = React.useState<Record<string, string>>(() =>
-    Object.fromEntries(incoming.map((l) => [l.id, l.creditPfId]))
+  const [funds, setFunds] = React.useState<Map<string, FundInfo>>(new Map());
+  // A string, so the load below doesn't rerun just because the parent re-filtered the parts.
+  const sourceFundIds = incoming.map((l) => l.fundId).join(",");
+  const [packages, setPackages] = React.useState<Package[]>(() =>
+    [...packagesOf(incoming)].map(([pfId, parts]) => ({
+      pfId,
+      source: parts[0],
+      total: sumAmounts(parts),
+      parts: parts.map((p) => ({ key: p.id, saved: p, amount: String(p.amount), pick: p.creditPfId })),
+    }))
   );
   const [details, setDetails] = React.useState<Record<string, DetailBlock>>({});
-  // Text typed into a leg's "Allocate to" box; undefined shows the picked line.
+  // Text typed into a part's "Allocate to" box; undefined shows the picked line.
   const [typed, setTyped] = React.useState<Record<string, string | undefined>>({});
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
@@ -98,7 +144,12 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
           PRIO_FUNDING,
           PF_SELECT + "&$filter=" + eligiblePfFilter(myState.id, fiscalYear)
         );
-        if (!cancelled) setCandidates(res.entities.map(readPfLine).sort((a, b) => a.prioName.localeCompare(b.prioName)));
+        const lines = res.entities.map(readPfLine).sort((a, b) => a.prioName.localeCompare(b.prioName));
+        const info = await loadFunds(webAPI, [...sourceFundIds.split(","), ...lines.map((c) => c.fundId)]);
+        if (!cancelled) {
+          setFunds(info);
+          setCandidates(lines);
+        }
       } catch (e) {
         if (!cancelled) {
           setError(errorText(e, "Could not load your funded Prioritization lines."));
@@ -109,33 +160,37 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [webAPI, myState.id, fiscalYear]);
+  }, [webAPI, myState.id, fiscalYear, sourceFundIds]);
 
   const byId = React.useMemo(() => new Map((candidates ?? []).map((c) => [c.id, c])), [candidates]);
 
-  // Σ legs landing on each itemized Prioritization — what its detail increases must total.
-  const itemizedRequired = React.useMemo(() => {
-    const m = new Map<string, { name: string; amount: number }>();
-    for (const l of incoming) {
-      const c = byId.get(choice[l.id] ?? "");
-      if (!c?.itemized) continue;
-      const cur = m.get(c.prioId);
-      m.set(c.prioId, { name: c.prioName, amount: (cur?.amount ?? 0) + l.amount });
-    }
-    return m;
-  }, [incoming, choice, byId]);
+  const drafts = packages.flatMap((pkg) => pkg.parts.map((d) => ({ pick: d.pick, amount: amountOf(pkg, d) })));
 
-  // Load the details of each itemized Prioritization once it receives a leg.
+  // Σ parts landing on each itemized Prioritization — what its detail increases must total.
+  const itemizedRequired = new Map<string, { name: string; amount: number }>();
+  // How many parts land on each: with one, its Itemized Details sit inside that part's
+  // "Allocate to" section; with several, after all packages (they share them).
+  const partsPerPrio = new Map<string, number>();
+  for (const d of drafts) {
+    const c = byId.get(d.pick);
+    if (!c?.itemized) continue;
+    const cur = itemizedRequired.get(c.prioId);
+    itemizedRequired.set(c.prioId, { name: c.prioName, amount: (cur?.amount ?? 0) + d.amount });
+    partsPerPrio.set(c.prioId, (partsPerPrio.get(c.prioId) ?? 0) + 1);
+  }
+  const itemizedIds = [...itemizedRequired.keys()].join(",");
+
+  // Load the details of each itemized Prioritization once it receives a part.
   React.useEffect(() => {
     const prefill = new Map(myIncreases.map((a) => [a.detailId, a.amount]));
-    for (const prioId of itemizedRequired.keys()) {
+    for (const prioId of itemizedIds.split(",").filter(Boolean)) {
       if (details[prioId]) continue;
       setDetails((d) => ({ ...d, [prioId]: { loading: true, rows: [] } }));
       loadDetails(webAPI, prioId, prefill)
         .then((rows) => setDetails((d) => ({ ...d, [prioId]: { loading: false, rows } })))
         .catch((e) => setError(errorText(e, "Could not load the Itemized Details.")));
     }
-  }, [itemizedRequired, details, myIncreases, webAPI]);
+  }, [itemizedIds, details, myIncreases, webAPI]);
 
   const setDetail = (prioId: string, detailId: string, value: string): void =>
     setDetails((d) => ({
@@ -143,48 +198,89 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       [prioId]: { ...d[prioId], rows: d[prioId].rows.map((r) => (r.id === detailId ? { ...r, value } : r)) },
     }));
 
+  const setParts = (pfId: string, f: (pkg: Package) => Draft[]): void =>
+    setPackages((ps) => ps.map((pkg) => (pkg.pfId === pfId ? { ...pkg, parts: f(pkg) } : pkg)));
+  const setPart = (pfId: string, key: string, change: Partial<Draft>): void =>
+    setParts(pfId, (pkg) => pkg.parts.map((d) => (d.key === key ? { ...d, ...change } : d)));
+  const addPart = (pfId: string): void =>
+    setParts(pfId, (pkg) => {
+      // Splitting a whole package: the first part keeps it all until the user moves some over.
+      const parts = pkg.parts.length === 1 ? [{ ...pkg.parts[0], amount: String(pkg.total) }] : pkg.parts;
+      const left = Math.round((pkg.total - parts.reduce((s, d) => s + num(d.amount), 0)) * 100) / 100;
+      return [...parts, { key: `new-${nextKey++}`, amount: left > 0 ? String(left) : "", pick: "" }];
+    });
+  const removeDraft = (pfId: string, key: string): void => setParts(pfId, (pkg) => pkg.parts.filter((d) => d.key !== key));
+
   const blocksOk = [...itemizedRequired].every(([prioId, req]) => {
     const b = details[prioId];
     return b && !b.loading && !detailInvalid(b.rows, "increase") && detailBalanced(b.rows, req.amount);
   });
+  const packagesOk = packages.every(packageOk);
+  const keptIds = new Set(packages.flatMap((pkg) => pkg.parts.map((d) => d.saved?.id)));
   const changed =
-    incoming.some((l) => (choice[l.id] ?? "") !== l.creditPfId) || itemizedRequired.size > 0 || myIncreases.length > 0;
-  const canSave = !saving && candidates !== null && blocksOk && changed;
+    incoming.some((p) => !keptIds.has(p.id)) ||
+    packages.some((pkg) =>
+      pkg.parts.some(
+        (d) => !d.saved || d.pick !== d.saved.creditPfId || Math.abs(amountOf(pkg, d) - d.saved.amount) >= EPS
+      )
+    ) ||
+    itemizedRequired.size > 0 ||
+    myIncreases.length > 0;
+  const canSave = !saving && candidates !== null && packagesOk && blocksOk && changed;
 
   const save = async (): Promise<void> => {
     if (!canSave) return;
     setSaving(true);
     setError(null);
     try {
-      for (const l of incoming) {
-        const pick = choice[l.id] ?? "";
-        if (pick && pick !== l.creditPfId)
-          await webAPI.updateRecord(SWAP_ITEM, l.id, {
-            "book_CreditPrioritizationFunding@odata.bind": `/${SET.pf}(${pick})`,
+      // The sender may have changed an amount since this panel loaded.
+      const now = packagesOf((await loadParts(webAPI, swapId)).filter((p) => p.debitStateId === incoming[0]?.debitStateId));
+      const stale =
+        now.size !== packages.length ||
+        packages.some((pkg) => Math.abs(sumAmounts(now.get(pkg.pfId) ?? []) - pkg.total) >= EPS);
+      if (stale) throw new Error(`${otherState.name} changed what it sends. Refresh the page, then allocate again.`);
+
+      const bind = (pick: string): ComponentFramework.WebApi.Entity =>
+        pick ? { "book_CreditPrioritizationFunding@odata.bind": `/${SET.pf}(${pick})` } : {};
+      // New parts first, then changes, then removals: if creating one fails, nothing has changed.
+      for (const pkg of packages) {
+        for (const d of pkg.parts.filter((x) => !x.saved)) {
+          await webAPI.createRecord(SWAP_ITEM, {
+            book_newamount: amountOf(pkg, d),
+            "book_StateSwap@odata.bind": `/${SET.swap}(${swapId})`,
+            "book_DebitPrioritizationFunding@odata.bind": `/${SET.pf}(${pkg.pfId})`,
+            ...bind(d.pick),
           });
+        }
       }
+      for (const pkg of packages) {
+        for (const d of pkg.parts) {
+          if (!d.saved) continue;
+          const change: ComponentFramework.WebApi.Entity = d.pick !== d.saved.creditPfId ? bind(d.pick) : {};
+          if (Math.abs(amountOf(pkg, d) - d.saved.amount) >= EPS) change.book_newamount = amountOf(pkg, d);
+          if (Object.keys(change).length > 0) await webAPI.updateRecord(SWAP_ITEM, d.saved.id, change);
+        }
+      }
+      for (const p of incoming) if (!keptIds.has(p.id)) await removePart(webAPI, p.id);
+
       const increases = [...itemizedRequired.keys()].flatMap((prioId) =>
         (details[prioId]?.rows ?? []).filter((r) => num(r.value) > 0).map((r) => ({ detailId: r.id, amount: num(r.value) }))
       );
       await saveAdjustments(webAPI, swapId, "increase", myIncreases, increases);
       onSaved();
     } catch (e) {
-      setError(errorText(e, "Could not save where the incoming legs land."));
+      setError(errorText(e, "Could not save where the incoming parts land."));
       setSaving(false);
     }
   };
 
-  const optionText = (c: PfLine): string => `${c.prioName} — ${c.rfName} (Funded ${moneyShort(c.funded)})`;
-  const total = incoming.reduce((s, l) => s + l.amount, 0);
-  const unpicked = incoming.filter((l) => !(choice[l.id] ?? "")).length;
-
-  // How many legs land on each itemized Prioritization: with one, its Itemized Details sit
-  // inside that leg's "Allocate to" section; with several, after all legs (they share them).
-  const legsPerPrio = new Map<string, number>();
-  for (const l of incoming) {
-    const c = byId.get(choice[l.id] ?? "");
-    if (c?.itemized) legsPerPrio.set(c.prioId, (legsPerPrio.get(c.prioId) ?? 0) + 1);
-  }
+  // Fund and SAG are spelled out: a line can differ from the package on either.
+  const optionText = (c: PfLine): string => {
+    const where = [c.fund && `Fund ${c.fund}`, c.sag && `SAG ${c.sag}`, `Funded ${moneyShort(c.funded)}`];
+    return `${c.prioName} — ${c.rfName} (${where.filter(Boolean).join(", ")})`;
+  };
+  const total = packages.reduce((s, pkg) => s + pkg.total, 0);
+  const unpicked = drafts.filter((d) => !d.pick).length;
 
   const detailBlock = (prioId: string, required: number, name: string): React.ReactElement => {
     const b = details[prioId];
@@ -196,35 +292,36 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
     );
   };
 
-  const renderLeg = (l: Leg): React.ReactElement => {
-    const legName = l.debitLine || l.debitPrioName;
-    const fits = (candidates ?? []).filter((c) => c.fundId === l.fundId && c.pgId === l.pgId);
-    const pick = choice[l.id] ?? "";
-    const picked = byId.get(pick);
-    const label = picked ? optionText(picked) : pick ? `${l.creditPrioName} — ${l.creditLine}` : "";
-    const query = typed[l.id];
+  const renderPart = (pkg: Package, d: Draft, index: number): React.ReactElement => {
+    const sourceName = pkg.source.debitLine || pkg.source.debitPrioName;
+    const split = pkg.parts.length > 1;
+    const partName = split ? `part ${index + 1} of ${sourceName}` : sourceName;
+    const fits = (candidates ?? []).filter((c) => compatibleFunds(funds.get(pkg.source.fundId), funds.get(c.fundId)));
+    const picked = byId.get(d.pick);
+    const label = picked ? optionText(picked) : d.pick ? `${d.saved?.creditPrioName} — ${d.saved?.creditLine}` : "";
+    const query = typed[d.key];
     const shown = fits.filter((c) => matches(optionText(c), query));
-    const clearTyped = (): void => setTyped((t) => ({ ...t, [l.id]: undefined }));
+    const clearTyped = (): void => setTyped((t) => ({ ...t, [d.key]: undefined }));
 
     const picker =
-      fits.length === 0 && !pick ? (
-        <Text className={styles.muted}>No funded line of yours has this Fund and PG.</Text>
+      fits.length === 0 && !d.pick ? (
+        <Text className={styles.muted}>No funded line of yours has the same appropriation and Fiscal Year.</Text>
       ) : (
         <Combobox
           appearance="filled-lighter"
           className={mergeClasses(styles.editable, styles.lineSelect)}
           listbox={{ className: styles.listbox }}
-          aria-label={`Allocate ${money(l.amount)} from ${legName} to`}
+          aria-label={`Allocate ${money(amountOf(pkg, d))} from ${partName} to`}
           placeholder="Type to search your lines"
           value={query ?? label}
-          selectedOptions={pick ? [pick] : []}
-          onChange={(e) => setTyped((t) => ({ ...t, [l.id]: e.target.value }))}
-          onOptionSelect={(_, d) => {
-            if (d.optionValue) setChoice((c) => ({ ...c, [l.id]: d.optionValue ?? "" }));
+          selectedOptions={d.pick ? [d.pick] : []}
+          onChange={(e) => setTyped((t) => ({ ...t, [d.key]: e.target.value }))}
+          onOptionSelect={(_, o) => {
+            if (o.optionValue) setPart(pkg.pfId, d.key, { pick: o.optionValue });
             clearTyped();
           }}
-          onOpenChange={(_, d) => {
-            if (!d.open) clearTyped();
+          onOpenChange={(_, o) => {
+            if (!o.open) clearTyped();
           }}
         >
           {shown.map((c) => (
@@ -240,13 +337,32 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
         </Combobox>
       );
 
-    const inline = picked?.itemized && legsPerPrio.get(picked.prioId) === 1 ? picked : undefined;
+    const inline = picked?.itemized && partsPerPrio.get(picked.prioId) === 1 ? picked : undefined;
     return (
-      <div key={l.id} className={styles.legSection}>
-        <LineHead name={legName} chips={legChips(l.fundName, l.sagName, l.pgName)} cardTitle="Receiving" amount={l.amount} />
+      <div key={d.key} className={styles.partEntry}>
+        {split && (
+          <div className={styles.partLine}>
+            <span className={styles.partLabel}>Part {index + 1}:</span>
+            <AmountInput
+              aria-label={`Amount of ${partName}`}
+              value={d.amount}
+              onChange={(v) => setPart(pkg.pfId, d.key, { amount: v })}
+            />
+            {/* Native title, not a Fluent Tooltip: that one portals outside the theme. */}
+            <Button
+              appearance="subtle"
+              size="small"
+              className={mergeClasses(styles.iconButton, buttons.redTone, buttons.coloredHover)}
+              icon={<CloseIcon size={16} />}
+              aria-label={`Remove ${partName}`}
+              title="Remove part"
+              onClick={() => removeDraft(pkg.pfId, d.key)}
+            />
+          </div>
+        )}
         {inline ? (
           <CollapsiblePanel
-            label={`Allocate to, ${legName}`}
+            label={`Allocate to, ${partName}`}
             title={
               <>
                 Allocate to <span className={styles.pickedHint}>· {inline.prioName}</span>
@@ -254,7 +370,7 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
             }
           >
             {picker}
-            {detailBlock(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? l.amount, inline.prioName)}
+            {detailBlock(inline.prioId, itemizedRequired.get(inline.prioId)?.amount ?? 0, inline.prioName)}
           </CollapsiblePanel>
         ) : (
           <div className={styles.pickerField}>
@@ -262,6 +378,46 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
             {picker}
           </div>
         )}
+      </div>
+    );
+  };
+
+  const renderPackage = (pkg: Package): React.ReactElement => {
+    const name = pkg.source.debitLine || pkg.source.debitPrioName;
+    const left = pkg.total - allocated(pkg);
+    return (
+      <div key={pkg.pfId} className={styles.packageSection}>
+        <LineHead
+          name={name}
+          chips={sourceChips(pkg.source.fundName, pkg.source.sagName, pkg.source.pgName)}
+          cardTitle="Receiving"
+          amount={pkg.total}
+        />
+        {/* Rule between what was sent and how it is being allocated. */}
+        <Separator />
+        <div className={styles.partList}>{pkg.parts.map((d, i) => renderPart(pkg, d, i))}</div>
+        <div className={styles.balanceRow}>
+          <Button
+            appearance="subtle"
+            size="small"
+            className={mergeClasses(buttons.add, buttons.coloredHover, buttons.minorAction)}
+            icon={<AddIcon size={16} />}
+            aria-label={`Split ${name} into another part`}
+            onClick={() => addPart(pkg.pfId)}
+          >
+            Split
+          </Button>
+          {pkg.parts.length > 1 &&
+            (Math.abs(left) >= EPS ? (
+              <StatusLabel kind={left < 0 ? "danger" : "warning"}>
+                {left > 0 ? `${money(left)} left to allocate` : `${money(-left)} over`}
+              </StatusLabel>
+            ) : packageOk(pkg) ? (
+              <StatusLabel kind="success">Balanced</StatusLabel>
+            ) : (
+              <StatusLabel kind="danger">Every part needs an amount above zero</StatusLabel>
+            ))}
+        </div>
       </div>
     );
   };
@@ -274,13 +430,14 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
           {unpicked > 0 && (
             <span className={styles.muted}>
               {" "}
-              · {unpicked} leg{unpicked === 1 ? "" : "s"} not placed yet
+              · {unpicked} part{unpicked === 1 ? "" : "s"} not placed yet
             </span>
           )}
         </>
       }
       label={`Receiving from ${otherState.name}`}
       aside={<FlowLabel status={status} />}
+      tone="aquamarine"
     >
       {incoming.length === 0 ? (
         <Text className={styles.muted}>{otherState.name} has not sent anything to {myState.name} yet.</Text>
@@ -289,13 +446,14 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       ) : (
         <>
           <Text className={styles.muted}>
-            Allocate each leg to a funded line on one of your NPM Review Prioritizations with the same Fund and PG.
-            Requested is raised only when the new Funded would exceed it.
+            Allocate what you receive to a funded line on one of your NPM Review Prioritizations whose Fund has the
+            same appropriation and Fiscal Year. The Fund, PG and SAG can differ. Split an amount into parts to land it
+            on more than one line. Requested is raised only when the new Funded would exceed it.
           </Text>
-          <div>{incoming.map(renderLeg)}</div>
+          <div>{packages.map(renderPackage)}</div>
 
           {[...itemizedRequired]
-            .filter(([prioId]) => (legsPerPrio.get(prioId) ?? 0) > 1)
+            .filter(([prioId]) => (partsPerPrio.get(prioId) ?? 0) > 1)
             .map(([prioId, req]) => (
               <div key={prioId} className={styles.section}>
                 <div className={styles.balanceRow}>
@@ -310,6 +468,9 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
 
       {/* Confirm sits at the bottom of the module, below a separator. */}
       <Separator />
+      {candidates !== null && !packagesOk && !saving && (
+        <Text className={styles.muted}>The parts must add up to the amount received before saving.</Text>
+      )}
       {candidates !== null && !blocksOk && !saving && (
         <Text className={styles.muted}>
           Each itemized Prioritization must increase its details by what it receives before saving.

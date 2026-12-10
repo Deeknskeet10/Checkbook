@@ -335,6 +335,26 @@ Security role privilege definitions. Privilege depth bitmask: 0=none, 1=user,
 
 ---
 
+## Terminology — Fund appropriation
+
+The **first 4 characters of a Fund's name are its appropriation**. Funds `2060D2700` and
+`2060D2600` have the same appropriation (`2060`); Funds `2060D2700` and `2065D2700` have
+different appropriations.
+
+An FY27+ State Swap part may move money to a different Fund, PG or SAG, but the two Funds must
+have the same appropriation **and** the same Fiscal Year (`book_fund.book_fiscalyear`).
+
+---
+
+## Terminology — State Swap parts
+
+Say **Part**, never "Leg", for one piece of an FY27+ State Swap (one `book_swapitem`: sending
+Prioritization Funding → receiving Prioritization Funding). The **sending** state sends one amount
+per funded line and cannot split it. The **receiving** state may split that amount into parts and
+decides where each part lands. Some code identifiers and older docs still say "leg".
+
+---
+
 ## Terminology — Realignment types
 
 - **National** (formerly "OPR"; NPM initiates): RF-to-RF realignment with no Prioritizations. FY27+ approval:

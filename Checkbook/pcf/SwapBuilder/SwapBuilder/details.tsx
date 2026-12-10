@@ -42,8 +42,8 @@ export const fundedLineChips = (funded: number, fund: string, sag: string): Chip
     ["fund", "FUND", fund],
     ["sag", "SAG", sag],
   ]);
-/** FUND / SAG / PG chips under an incoming leg: a leg lands on a line with the same Fund and PG. */
-export const legChips = (fund: string, sag: string, pg: string): ChipData[] =>
+/** FUND / SAG / PG chips under an incoming amount: where the money comes from. */
+export const sourceChips = (fund: string, sag: string, pg: string): ChipData[] =>
   chips([
     ["fund", "FUND", fund],
     ["sag", "SAG", sag],
@@ -64,7 +64,7 @@ export const NameCell: React.FC<{ name: string; chips: ChipData[] }> = ({ name, 
   </>
 );
 
-/** Line / leg heading (no table header): name + chips left, compacted money card right. */
+/** Line / package heading (no table header): name + chips left, compacted money card right. */
 export const LineHead: React.FC<{ name: string; chips: ChipData[]; cardTitle: string; amount: number }> = ({
   name,
   chips: list,
@@ -82,12 +82,12 @@ export const LineHead: React.FC<{ name: string; chips: ChipData[]; cardTitle: st
   );
 };
 
-/** Pending / Accepted status labels for a Sending or Receiving panel header. */
+/** Pending fund allocation / Accepted status labels for a Sending or Receiving panel header. */
 export const FlowLabel: React.FC<{ status: FlowStatus }> = ({ status }) =>
   status === "accepted" ? (
     <StatusLabel kind="success">Accepted</StatusLabel>
   ) : status === "pending" ? (
-    <StatusLabel kind="warning">Pending</StatusLabel>
+    <StatusLabel kind="warning">Pending fund allocation</StatusLabel>
   ) : null;
 
 /**
@@ -117,7 +117,7 @@ export const FundedChange: React.FC<{ funded: number; change: number; mode: Deta
 /**
  * Itemized Detail grid for one Prioritization. Reductions (sending side) and increases
  * (receiving side) are Prio-level amounts: they must total exactly what the Prioritization
- * sends / receives across all its legs, but which detail pairs with which line doesn't
+ * sends / receives across all its parts, but which detail pairs with which line doesn't
  * matter (docs/StateSwap-FY27-Redesign.md §2). SwapRules enforces the same at approval.
  */
 export type DetailMode = "reduce" | "increase";
