@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="book_AwaitingBEApprovalRecipients">
+  <description default="Who receives the daily Awaiting BE Approval email. Addresses or a distribution list, separated by ; or ,. Blank = the flow builds the email but does not send it.">
+    <label description="Who receives the daily Awaiting BE Approval email. Addresses or a distribution list, separated by ; or ,. Blank = the flow builds the email but does not send it." languagecode="1033" />
+  </description>
+  <displayname default="Awaiting BE Approval Email - Recipients">
+    <label description="Awaiting BE Approval Email - Recipients" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

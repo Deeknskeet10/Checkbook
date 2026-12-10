@@ -1,0 +1,406 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "book_awaitingbeemaildataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "book_awaitingbeemailoutlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "ARNG Checkbook - Environment (book_ARNGCheckbookEnvironment)": {
+          "defaultValue": "https://arngcheckbookdev.crm.appsplatform.us/",
+          "type": "String",
+          "metadata": {
+            "schemaName": "book_ARNGCheckbookEnvironment",
+            "description": "Environment Org"
+          }
+        },
+        "Awaiting BE Approval Email - Recipients (book_AwaitingBEApprovalRecipients)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "book_AwaitingBEApprovalRecipients",
+            "description": "Who receives the daily Awaiting BE Approval email. Addresses separated by ; or ,"
+          }
+        }
+      },
+      "triggers": {
+        "Recurrence": {
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000012"
+          },
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Week",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "startTime": "2026-12-14T07:00:00",
+            "schedule": {
+              "weekDays": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday"
+              ],
+              "hours": [
+                "7"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Settings": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000001"
+          },
+          "type": "Compose",
+          "description": "baseUrl: Checkbook URL with a trailing slash, blank = no links. recipients: ';'-separated, blank = do not send.",
+          "inputs": {
+            "baseUrl": "@if(empty(trim(coalesce(parameters('ARNG Checkbook - Environment (book_ARNGCheckbookEnvironment)'), ''))), '', if(endsWith(trim(parameters('ARNG Checkbook - Environment (book_ARNGCheckbookEnvironment)')), '/'), trim(parameters('ARNG Checkbook - Environment (book_ARNGCheckbookEnvironment)')), concat(trim(parameters('ARNG Checkbook - Environment (book_ARNGCheckbookEnvironment)')), '/')))",
+            "recipients": "@replace(trim(coalesce(parameters('Awaiting BE Approval Email - Recipients (book_AwaitingBEApprovalRecipients)'), '')), ',', ';')",
+            "today": "@formatDateTime(convertFromUtc(utcNow(), 'Eastern Standard Time'), 'dd MMM yyyy')"
+          }
+        },
+        "List_TurnIns": {
+          "runAfter": {
+            "Settings": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000002"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "book_turnins",
+              "$select": "book_turninid,book_name,book_newamount,book_approvalstatusupdatedon,modifiedon",
+              "$filter": "statecode eq 0 and book_approvalstatus eq 'Awaiting BE Approval'",
+              "$orderby": "book_approvalstatusupdatedon asc,createdon asc"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Rows_TurnIns": {
+          "runAfter": {
+            "List_TurnIns": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000003"
+          },
+          "type": "Select",
+          "description": "First 5 rows as HTML <tr> strings.",
+          "inputs": {
+            "from": "@take(outputs('List_TurnIns')?['body/value'], 5)",
+            "select": "@concat('<tr><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', if(empty(outputs('Settings')?['baseUrl']), replace(replace(replace(coalesce(item()?['book_name'], '(no name)'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), concat('<a href=\"', outputs('Settings')?['baseUrl'], 'main.aspx?etn=book_turnin&id=', item()?['book_turninid'], '&pagetype=entityrecord\">', replace(replace(replace(coalesce(item()?['book_name'], '(no name)'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</a>')), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;text-align:right;\">', if(equals(item()?['book_newamount'], null), '', formatNumber(coalesce(item()?['book_newamount'], 0), 'C2', 'en-US')), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', formatDateTime(convertFromUtc(coalesce(item()?['book_approvalstatusupdatedon'], item()?['modifiedon']), 'Eastern Standard Time'), 'dd MMM yyyy'), '</td></tr>')"
+          }
+        },
+        "Section_TurnIns": {
+          "runAfter": {
+            "Rows_TurnIns": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000004"
+          },
+          "type": "Compose",
+          "inputs": "@concat('<h3 style=\"font-family:Segoe UI,Arial,sans-serif;font-size:12pt;margin:16px 0 4px 0;\">Turn-Ins</h3>', if(equals(length(outputs('List_TurnIns')?['body/value']), 0), '<p style=\"font-family:Segoe UI,Arial,sans-serif;font-size:10pt;margin:4px 0 16px 0;color:#57606a;\"><em>None awaiting approval.</em></p>', concat('<table style=\"border-collapse:collapse;font-family:Segoe UI,Arial,sans-serif;font-size:10pt;margin:4px 0 16px 0;\"><tr><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Name</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Amount</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Waiting since</th></tr>', join(body('Rows_TurnIns'), ''), if(greater(length(outputs('List_TurnIns')?['body/value']), 5), concat('<tr><td colspan=\"3\" style=\"padding:4px 10px;border:1px solid #d0d7de;\"><em>and ', string(sub(length(outputs('List_TurnIns')?['body/value']), 5)), ' more...</em></td></tr>'), ''), '</table>')))"
+        },
+        "List_Realignments": {
+          "runAfter": {
+            "Settings": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000005"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "book_realignmentses",
+              "$select": "book_realignmentsid,book_name,book_totalamount,book_newamount,book_approvalstatusupdatedon,modifiedon",
+              "$filter": "statecode eq 0 and book_approvalstatus eq 'Awaiting BE Approval'",
+              "$orderby": "book_approvalstatusupdatedon asc,createdon asc"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Rows_Realignments": {
+          "runAfter": {
+            "List_Realignments": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000006"
+          },
+          "type": "Select",
+          "description": "First 5 rows as HTML <tr> strings.",
+          "inputs": {
+            "from": "@take(outputs('List_Realignments')?['body/value'], 5)",
+            "select": "@concat('<tr><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', if(empty(outputs('Settings')?['baseUrl']), replace(replace(replace(coalesce(item()?['book_name'], '(no name)'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), concat('<a href=\"', outputs('Settings')?['baseUrl'], 'main.aspx?etn=book_realignments&id=', item()?['book_realignmentsid'], '&pagetype=entityrecord\">', replace(replace(replace(coalesce(item()?['book_name'], '(no name)'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</a>')), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;text-align:right;\">', if(equals(if(greater(coalesce(item()?['book_totalamount'], 0), 0), item()?['book_totalamount'], item()?['book_newamount']), null), '', formatNumber(coalesce(if(greater(coalesce(item()?['book_totalamount'], 0), 0), item()?['book_totalamount'], item()?['book_newamount']), 0), 'C2', 'en-US')), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', formatDateTime(convertFromUtc(coalesce(item()?['book_approvalstatusupdatedon'], item()?['modifiedon']), 'Eastern Standard Time'), 'dd MMM yyyy'), '</td></tr>')"
+          }
+        },
+        "Section_Realignments": {
+          "runAfter": {
+            "Rows_Realignments": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000007"
+          },
+          "type": "Compose",
+          "inputs": "@concat('<h3 style=\"font-family:Segoe UI,Arial,sans-serif;font-size:12pt;margin:16px 0 4px 0;\">Realignments</h3>', if(equals(length(outputs('List_Realignments')?['body/value']), 0), '<p style=\"font-family:Segoe UI,Arial,sans-serif;font-size:10pt;margin:4px 0 16px 0;color:#57606a;\"><em>None awaiting approval.</em></p>', concat('<table style=\"border-collapse:collapse;font-family:Segoe UI,Arial,sans-serif;font-size:10pt;margin:4px 0 16px 0;\"><tr><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Name</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Amount</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Waiting since</th></tr>', join(body('Rows_Realignments'), ''), if(greater(length(outputs('List_Realignments')?['body/value']), 5), concat('<tr><td colspan=\"3\" style=\"padding:4px 10px;border:1px solid #d0d7de;\"><em>and ', string(sub(length(outputs('List_Realignments')?['body/value']), 5)), ' more...</em></td></tr>'), ''), '</table>')))"
+        },
+        "List_StateSwaps": {
+          "runAfter": {
+            "Settings": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000008"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "book_stateswaps",
+              "$select": "book_stateswapid,book_name,_book_statea_value,_book_stateb_value,book_approvalstatusupdatedon,modifiedon",
+              "$filter": "statecode eq 0 and book_approvalstatus eq 'Awaiting BE Approval'",
+              "$orderby": "book_approvalstatusupdatedon asc,createdon asc"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "Rows_StateSwaps": {
+          "runAfter": {
+            "List_StateSwaps": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-000000000009"
+          },
+          "type": "Select",
+          "description": "First 5 rows as HTML <tr> strings.",
+          "inputs": {
+            "from": "@take(outputs('List_StateSwaps')?['body/value'], 5)",
+            "select": "@concat('<tr><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', if(empty(outputs('Settings')?['baseUrl']), replace(replace(replace(coalesce(item()?['book_name'], '(no name)'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), concat('<a href=\"', outputs('Settings')?['baseUrl'], 'main.aspx?etn=book_stateswap&id=', item()?['book_stateswapid'], '&pagetype=entityrecord\">', replace(replace(replace(coalesce(item()?['book_name'], '(no name)'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</a>')), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', replace(replace(replace(coalesce(item()?['_book_statea_value@OData.Community.Display.V1.FormattedValue'], ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', replace(replace(replace(coalesce(item()?['_book_stateb_value@OData.Community.Display.V1.FormattedValue'], ''), '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '</td><td style=\"padding:4px 10px;border:1px solid #d0d7de;\">', formatDateTime(convertFromUtc(coalesce(item()?['book_approvalstatusupdatedon'], item()?['modifiedon']), 'Eastern Standard Time'), 'dd MMM yyyy'), '</td></tr>')"
+          }
+        },
+        "Section_StateSwaps": {
+          "runAfter": {
+            "Rows_StateSwaps": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-00000000000a"
+          },
+          "type": "Compose",
+          "inputs": "@concat('<h3 style=\"font-family:Segoe UI,Arial,sans-serif;font-size:12pt;margin:16px 0 4px 0;\">State Swaps</h3>', if(equals(length(outputs('List_StateSwaps')?['body/value']), 0), '<p style=\"font-family:Segoe UI,Arial,sans-serif;font-size:10pt;margin:4px 0 16px 0;color:#57606a;\"><em>None awaiting approval.</em></p>', concat('<table style=\"border-collapse:collapse;font-family:Segoe UI,Arial,sans-serif;font-size:10pt;margin:4px 0 16px 0;\"><tr><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Name</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">State A</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">State B</th><th style=\"padding:4px 10px;border:1px solid #d0d7de;background:#f3f4f6;text-align:left;font-weight:600;\">Waiting since</th></tr>', join(body('Rows_StateSwaps'), ''), if(greater(length(outputs('List_StateSwaps')?['body/value']), 5), concat('<tr><td colspan=\"4\" style=\"padding:4px 10px;border:1px solid #d0d7de;\"><em>and ', string(sub(length(outputs('List_StateSwaps')?['body/value']), 5)), ' more...</em></td></tr>'), ''), '</table>')))"
+        },
+        "Totals": {
+          "runAfter": {
+            "Section_TurnIns": [
+              "Succeeded"
+            ],
+            "Section_Realignments": [
+              "Succeeded"
+            ],
+            "Section_StateSwaps": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-00000000000b"
+          },
+          "type": "Compose",
+          "inputs": {
+            "turnIns": "@length(outputs('List_TurnIns')?['body/value'])",
+            "realignments": "@length(outputs('List_Realignments')?['body/value'])",
+            "stateSwaps": "@length(outputs('List_StateSwaps')?['body/value'])",
+            "total": "@add(add(length(outputs('List_TurnIns')?['body/value']), length(outputs('List_Realignments')?['body/value'])), length(outputs('List_StateSwaps')?['body/value']))"
+          }
+        },
+        "Stop_if_nothing_waiting": {
+          "runAfter": {
+            "Totals": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-00000000000c"
+          },
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@outputs('Totals')?['total']",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Nothing_waiting": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "7a2e0000-0000-4000-8000-00000000000d"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Succeeded"
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Email_body": {
+          "runAfter": {
+            "Stop_if_nothing_waiting": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-00000000000e"
+          },
+          "type": "Compose",
+          "inputs": "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:11pt;color:#1f2328;\"><p>Good Morning,</p><p>There are Turn-Ins, Realignments and State Swaps awaiting approval.</p>@{outputs('Section_TurnIns')}@{outputs('Section_Realignments')}@{outputs('Section_StateSwaps')}<p>Thank you very much</p></div>"
+        },
+        "Send_if_recipients_set": {
+          "runAfter": {
+            "Email_body": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "7a2e0000-0000-4000-8000-00000000000f"
+          },
+          "type": "If",
+          "description": "Recipients are still being decided. While the variable is blank the run ends Cancelled without sending.",
+          "expression": {
+            "and": [
+              {
+                "not": {
+                  "equals": [
+                    "@empty(outputs('Settings')?['recipients'])",
+                    true
+                  ]
+                }
+              }
+            ]
+          },
+          "actions": {
+            "Send_email": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "7a2e0000-0000-4000-8000-000000000010"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                  "operationId": "SendEmailV2"
+                },
+                "parameters": {
+                  "emailMessage/To": "@outputs('Settings')?['recipients']",
+                  "emailMessage/Subject": "Checkbook - Awaiting BE Approval - @{outputs('Settings')?['today']}",
+                  "emailMessage/Body": "@{outputs('Email_body')}",
+                  "emailMessage/Importance": "Normal"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          },
+          "else": {
+            "actions": {
+              "No_recipients_set": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "7a2e0000-0000-4000-8000-000000000011"
+                },
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Cancelled"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

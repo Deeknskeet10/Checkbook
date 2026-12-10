@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{8313d7a6-b359-45d1-b638-4e0cadda865f}" Name="Checkbook - Daily Awaiting BE Approval Email" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <JsonFileName>/Workflows/Checkbook-DailyAwaitingBEApprovalEmail-8313D7A6-B359-45D1-B638-4E0CADDA865F.json</JsonFileName>
+  <Type>1</Type>
+  <Subprocess>0</Subprocess>
+  <Category>5</Category>
+  <Mode>0</Mode>
+  <Scope>4</Scope>
+  <OnDemand>0</OnDemand>
+  <TriggerOnCreate>0</TriggerOnCreate>
+  <TriggerOnDelete>0</TriggerOnDelete>
+  <AsyncAutodelete>0</AsyncAutodelete>
+  <SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure>
+  <StateCode>0</StateCode>
+  <StatusCode>1</StatusCode>
+  <RunAs>1</RunAs>
+  <IsTransacted>1</IsTransacted>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <BusinessProcessType>0</BusinessProcessType>
+  <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
+  <ModernFlowType>0</ModernFlowType>
+  <PrimaryEntity>none</PrimaryEntity>
+  <LocalizedNames>
+    <LocalizedName languagecode="1033" description="Checkbook - Daily Awaiting BE Approval Email" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description languagecode="1033" description="Weekdays 07:00 Eastern: emails Budget Execution the active Turn-Ins, Realignments and State Swaps whose Approval Status is Awaiting BE Approval, oldest first, 5 per table. No email when nothing is waiting. Recipients: book_AwaitingBEApprovalRecipients (blank = run ends Cancelled without sending)." />
+  </Descriptions>
+</Workflow>
