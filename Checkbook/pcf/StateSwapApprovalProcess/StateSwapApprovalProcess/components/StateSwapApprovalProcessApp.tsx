@@ -136,6 +136,10 @@ interface SwapRecord {
 }
 
 const FORMATTED = "@OData.Community.Display.V1.FormattedValue";
+// Text + date columns stamped on every approve / deny / return-to-editing click, in the
+// same save as the decision, so flows and views can filter on the step.
+const APPROVAL_STATUS = "book_approvalstatus";
+const APPROVAL_STATUS_UPDATED_ON = "book_approvalstatusupdatedon";
 
 const useStyles = makeStyles({
   // Design Documentation §6 editable field (#f7f7f7 rest; white + #b2c3f4 border on hover).
@@ -243,6 +247,21 @@ function stageOf(rec: SwapRecord): Stage {
   if (!rec.stateBApproved) return "stateB";
   if (rec.needsBE && !rec.beApproved) return "be";
   return "done";
+}
+
+/** Text written to book_approvalstatus for a record in this state (state names as on the stepper). */
+function approvalStatusOf(rec: SwapRecord): string {
+  if (rec.denied) return "Denied";
+  switch (stageOf(rec)) {
+    case "stateA":
+      return `Awaiting ${rec.stateAName ?? "State A"} Approval`;
+    case "stateB":
+      return `Awaiting ${rec.stateBName ?? "State B"} Approval`;
+    case "be":
+      return "Awaiting BE Approval";
+    default:
+      return "Approved";
+  }
 }
 
 export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps> = ({
@@ -386,13 +405,21 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
     [userRoles]
   );
 
-  /** Returns true when the save went through. */
-  const updateFields = async (patch: Record<string, unknown>): Promise<boolean> => {
+  /**
+   * Saves the decision together with the Approval Status it leads to and the time of
+   * the click — one write, so a plugin rejection rolls back the status too.
+   * Returns true when the save went through.
+   */
+  const updateFields = async (patch: Record<string, unknown>, approvalStatus: string): Promise<boolean> => {
     if (!cleanId) return false;
     setBusy(true);
     setError(null);
     try {
-      await webAPI.updateRecord(entityName || SWAP_ENTITY, cleanId, patch);
+      await webAPI.updateRecord(entityName || SWAP_ENTITY, cleanId, {
+        ...patch,
+        [APPROVAL_STATUS]: approvalStatus,
+        [APPROVAL_STATUS_UPDATED_ON]: new Date().toISOString(),
+      });
       await reload();
       return true;
     } catch (e: any) {
@@ -405,10 +432,13 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
   };
 
   const doDeny = async () => {
-    const saved = await updateFields({
-      [DENIED]: true,
-      [DENIAL_REASON]: denyReason.trim() || null,
-    });
+    const saved = await updateFields(
+      {
+        [DENIED]: true,
+        [DENIAL_REASON]: denyReason.trim() || null,
+      },
+      "Denied"
+    );
     // On failure the error banner shows; keep the typed reason for the next try.
     if (saved) setDenyReason("");
     setDenyOpen(false);
@@ -417,8 +447,16 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
   const doAcknowledgeDenial = async () => {
     // Explicit "return to editing" action — clears the flag without waiting
     // for another field change. SwapDenialPlugin Case B would also clear this
-    // on any next save.
-    await updateFields({ [DENIED]: false });
+    // on any next save. The denial already reset the approval flags (Case A),
+    // so the loaded record is back at the first state approval.
+    if (!record) return;
+    await updateFields({ [DENIED]: false }, approvalStatusOf({ ...record, denied: false }));
+  };
+
+  /** Approves: saves the decision with the Approval Status the change leads to. */
+  const approve = (patch: Record<string, unknown>, next: Partial<SwapRecord>): void => {
+    if (!record) return;
+    void updateFields(patch, approvalStatusOf({ ...record, ...next }));
   };
 
   if (loading) {
@@ -535,7 +573,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveStateA || notReady}
-                onClick={() => void updateFields({ [STATE_A_APPROVED]: true })}
+                onClick={() => approve({ [STATE_A_APPROVED]: true }, { stateAApproved: true })}
               >
                 {nameA} Approve
               </Button>
@@ -546,7 +584,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveStateB || notReady}
-                onClick={() => void updateFields({ [STATE_B_APPROVED]: true })}
+                onClick={() => approve({ [STATE_B_APPROVED]: true }, { stateBApproved: true })}
               >
                 {nameB} Approve
               </Button>
@@ -557,7 +595,7 @@ export const StateSwapApprovalProcessApp: React.FC<StateSwapApprovalProcessProps
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveBE || notReady}
-                onClick={() => void updateFields({ [BE_APPROVED]: true })}
+                onClick={() => approve({ [BE_APPROVED]: true }, { beApproved: true })}
               >
                 BE Approve
               </Button>

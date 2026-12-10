@@ -77,6 +77,9 @@ export interface ReceiveSideProps {
   /** Whether this state has saved its allocation of what it receives (saved data). */
   status: FlowStatus;
   onSaved: () => void;
+  /** Whether the panel starts open; the shell keeps it across the remount after a save. */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 interface DetailBlock {
@@ -120,6 +123,8 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
   myIncreases,
   status,
   onSaved,
+  defaultOpen,
+  onOpenChange,
 }) => {
   const styles = useStyles();
   const buttons = useButtonStyles();
@@ -553,6 +558,8 @@ export const ReceiveSide: React.FC<ReceiveSideProps> = ({
       label={`Receiving from ${otherState.name}`}
       aside={<FlowLabel status={status} />}
       tone="aquamarine"
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
     >
       {incoming.length === 0 ? (
         <Text className={styles.muted}>

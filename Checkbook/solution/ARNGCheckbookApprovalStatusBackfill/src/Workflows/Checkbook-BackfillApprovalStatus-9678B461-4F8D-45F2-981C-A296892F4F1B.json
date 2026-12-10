@@ -1,0 +1,1102 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "book_approvalstatusbackfilldataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-00000000002b"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "boolean": {
+                  "title": "Dry run",
+                  "type": "boolean",
+                  "x-ms-dynamically-added": true,
+                  "description": "Yes = count what would change and change nothing. Run this first.",
+                  "x-ms-content-hint": "BOOLEAN"
+                },
+                "boolean_1": {
+                  "title": "Include completed records",
+                  "type": "boolean",
+                  "x-ms-dynamically-added": true,
+                  "description": "Yes = also fill Approved / Denied on inactive records.",
+                  "x-ms-content-hint": "BOOLEAN"
+                }
+              },
+              "required": [
+                "boolean",
+                "boolean_1"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Initialize_Report": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000001"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Report",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Initialize_Failures": {
+          "runAfter": {
+            "Initialize_Report": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000002"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Failures",
+                "type": "array",
+                "value": []
+              }
+            ]
+          }
+        },
+        "Initialize_RuleFailures": {
+          "runAfter": {
+            "Initialize_Failures": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000003"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RuleFailures",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "TurnIn_rules": {
+          "runAfter": {
+            "Initialize_RuleFailures": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000004"
+          },
+          "type": "Compose",
+          "description": "Turn-In rules: each filter is paired with the Approval Status it sets. No record matches two rules. 'completed' rules run only when Include completed records = Yes.",
+          "inputs": [
+            {
+              "rule": "Denied (still active)",
+              "completed": false,
+              "status": "Denied",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and book_turninstatus eq 3"
+            },
+            {
+              "rule": "National: Awaiting BE",
+              "completed": false,
+              "status": "Awaiting BE Approval",
+              "stamp": "book_csordecisionon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and book_fiscalyear ge 2027 and (book_origin eq null or book_origin ne 1) and book_turninitems_Turnin_book_turnin/any(i: i/statecode eq 0 and i/_book_requirementfunding_value ne null) and book_turninitems_Turnin_book_turnin/all(i: i/statecode ne 0 or i/_book_prioritization_value eq null) and book_stateapproved eq true and book_ridecision eq 0 and book_csordecision eq 0 and (book_beapproved eq false or book_beapproved eq null)"
+            },
+            {
+              "rule": "National: Awaiting CSOR",
+              "completed": false,
+              "status": "Awaiting CSOR Approval",
+              "stamp": "book_ridecisionon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and book_fiscalyear ge 2027 and (book_origin eq null or book_origin ne 1) and book_turninitems_Turnin_book_turnin/any(i: i/statecode eq 0 and i/_book_requirementfunding_value ne null) and book_turninitems_Turnin_book_turnin/all(i: i/statecode ne 0 or i/_book_prioritization_value eq null) and book_stateapproved eq true and book_ridecision eq 0 and (book_csordecision eq null or book_csordecision ne 0)"
+            },
+            {
+              "rule": "National: Awaiting RI",
+              "completed": false,
+              "status": "Awaiting RI Approval",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and book_fiscalyear ge 2027 and (book_origin eq null or book_origin ne 1) and book_turninitems_Turnin_book_turnin/any(i: i/statecode eq 0 and i/_book_requirementfunding_value ne null) and book_turninitems_Turnin_book_turnin/all(i: i/statecode ne 0 or i/_book_prioritization_value eq null) and book_stateapproved eq true and (book_ridecision eq null or book_ridecision ne 0)"
+            },
+            {
+              "rule": "National: Awaiting NPM Submission",
+              "completed": false,
+              "status": "Awaiting NPM Submission",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and book_fiscalyear ge 2027 and (book_origin eq null or book_origin ne 1) and book_turninitems_Turnin_book_turnin/any(i: i/statecode eq 0 and i/_book_requirementfunding_value ne null) and book_turninitems_Turnin_book_turnin/all(i: i/statecode ne 0 or i/_book_prioritization_value eq null) and (book_stateapproved eq false or book_stateapproved eq null)"
+            },
+            {
+              "rule": "State: Awaiting BE",
+              "completed": false,
+              "status": "Awaiting BE Approval",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and book_fiscalyear ge 2027 and (book_origin eq 1 or book_turninitems_Turnin_book_turnin/any(i: i/statecode eq 0 and i/_book_prioritization_value ne null) or book_turninitems_Turnin_book_turnin/all(i: i/statecode ne 0 or i/_book_requirementfunding_value eq null)) and book_stateapproved eq true and (book_beapproved eq false or book_beapproved eq null)"
+            },
+            {
+              "rule": "State: Awaiting State Submission",
+              "completed": false,
+              "status": "Awaiting State Submission",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and book_fiscalyear ge 2027 and (book_origin eq 1 or book_turninitems_Turnin_book_turnin/any(i: i/statecode eq 0 and i/_book_prioritization_value ne null) or book_turninitems_Turnin_book_turnin/all(i: i/statecode ne 0 or i/_book_requirementfunding_value eq null)) and (book_stateapproved eq false or book_stateapproved eq null)"
+            },
+            {
+              "rule": "FY26: Awaiting BE",
+              "completed": false,
+              "status": "Awaiting BE Approval",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and (book_fiscalyear eq null or book_fiscalyear lt 2027) and book_stateapproved eq true and book_requiresbeapproval eq true and (book_beapproved eq false or book_beapproved eq null)"
+            },
+            {
+              "rule": "FY26: Awaiting State Approval",
+              "completed": false,
+              "status": "Awaiting State Approval",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_turninstatus eq null or book_turninstatus ne 3) and (book_fiscalyear eq null or book_fiscalyear lt 2027) and (book_stateapproved eq false or book_stateapproved eq null)"
+            },
+            {
+              "rule": "Completed: Approved",
+              "completed": true,
+              "status": "Approved",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 1 and (book_turninstatus eq 2 or ((book_turninstatus eq null or book_turninstatus eq 0) and book_stateapproved eq true))"
+            },
+            {
+              "rule": "Completed: Denied",
+              "completed": true,
+              "status": "Denied",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 1 and (book_turninstatus eq 3 or ((book_turninstatus eq null or book_turninstatus eq 0) and (book_stateapproved eq false or book_stateapproved eq null)))"
+            }
+          ]
+        },
+        "Pick_TurnIn_rules": {
+          "runAfter": {
+            "TurnIn_rules": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000005"
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@outputs('TurnIn_rules')",
+            "where": "@or(equals(item()?['completed'], false), equals(triggerBody()?['boolean_1'], true))"
+          }
+        },
+        "For_each_TurnIn_rule": {
+          "foreach": "@body('Pick_TurnIn_rules')",
+          "runAfter": {
+            "Pick_TurnIn_rules": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000006"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "actions": {
+            "Reset_TurnIn_rule_failures": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000007"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "RuleFailures",
+                "value": 0
+              }
+            },
+            "List_TurnIn_rows": {
+              "runAfter": {
+                "Reset_TurnIn_rule_failures": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000008"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "book_turnins",
+                  "$select": "book_turninid,book_name,createdon,modifiedon,book_ridecisionon,book_csordecisionon",
+                  "$filter": "@{concat('(', items('For_each_TurnIn_rule')?['filter'], ') and book_approvalstatus eq null')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 100000
+                }
+              }
+            },
+            "Log_TurnIn_rule_error": {
+              "runAfter": {
+                "List_TurnIn_rows": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000009"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Failures",
+                "value": {
+                  "table": "Turn-In",
+                  "rule": "@items('For_each_TurnIn_rule')?['rule']",
+                  "record": "(whole rule)",
+                  "error": "@{body('List_TurnIn_rows')?['error']?['message']}"
+                }
+              }
+            },
+            "Update_TurnIn_unless_dry_run": {
+              "runAfter": {
+                "List_TurnIn_rows": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-00000000000a"
+              },
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@triggerBody()?['boolean']",
+                        true
+                      ]
+                    }
+                  }
+                ]
+              },
+              "actions": {
+                "For_each_TurnIn": {
+                  "foreach": "@body('List_TurnIn_rows')?['value']",
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "6b1f0000-0000-4000-8000-00000000000b"
+                  },
+                  "type": "Foreach",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 1
+                    }
+                  },
+                  "actions": {
+                    "Update_TurnIn": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-00000000000c"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord"
+                        },
+                        "parameters": {
+                          "entityName": "book_turnins",
+                          "recordId": "@items('For_each_TurnIn')?['book_turninid']",
+                          "item/book_approvalstatus": "@items('For_each_TurnIn_rule')?['status']",
+                          "item/book_approvalstatusupdatedon": "@coalesce(items('For_each_TurnIn')?[items('For_each_TurnIn_rule')?['stamp']], items('For_each_TurnIn')?['modifiedon'])"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Log_TurnIn_failure": {
+                      "runAfter": {
+                        "Update_TurnIn": [
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-00000000000d"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Failures",
+                        "value": {
+                          "table": "Turn-In",
+                          "rule": "@items('For_each_TurnIn_rule')?['rule']",
+                          "record": "@{items('For_each_TurnIn')?['book_name']} (@{items('For_each_TurnIn')?['book_turninid']})",
+                          "error": "@{body('Update_TurnIn')?['error']?['message']}"
+                        }
+                      }
+                    },
+                    "Count_TurnIn_failure": {
+                      "runAfter": {
+                        "Log_TurnIn_failure": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-00000000000e"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "RuleFailures",
+                        "value": 1
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Report_TurnIn_rule": {
+              "runAfter": {
+                "Update_TurnIn_unless_dry_run": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ],
+                "Log_TurnIn_rule_error": [
+                  "Succeeded",
+                  "Skipped"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-00000000000f"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Report",
+                "value": {
+                  "table": "Turn-In",
+                  "rule": "@items('For_each_TurnIn_rule')?['rule']",
+                  "status": "@items('For_each_TurnIn_rule')?['status']",
+                  "matched": "@length(coalesce(body('List_TurnIn_rows')?['value'], json('[]')))",
+                  "updated": "@if(equals(triggerBody()?['boolean'], true), 0, sub(length(coalesce(body('List_TurnIn_rows')?['value'], json('[]'))), variables('RuleFailures')))",
+                  "failed": "@variables('RuleFailures')"
+                }
+              }
+            }
+          }
+        },
+        "Realignment_rules": {
+          "runAfter": {
+            "For_each_TurnIn_rule": [
+              "Succeeded",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000010"
+          },
+          "type": "Compose",
+          "description": "Realignment rules: each filter is paired with the Approval Status it sets. No record matches two rules. 'completed' rules run only when Include completed records = Yes.",
+          "inputs": [
+            {
+              "rule": "Denied (still active)",
+              "completed": false,
+              "status": "Denied",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq 1 or book_bedecision eq 1 or book_ridecision eq 1 or book_csordecision eq 1)"
+            },
+            {
+              "rule": "National: Awaiting BE",
+              "completed": false,
+              "status": "Awaiting BE Approval",
+              "stamp": "book_csordecisionon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0) and ((book_realignmententrymode ne null and book_realignmententrymode ne 0) or (book_realignmententrymode eq null and (_book_debitedprioritization_value eq null or _book_creditedprioritization_value eq null))) and book_newfiscalyear gt 2026 and ((book_realignmententrymode ne null and (book_allsamefundsag eq false or book_allsamefundsag eq null)) or (book_realignmententrymode eq null and (book_samefundandsag eq false or book_samefundandsag eq null))) and book_ridecision eq 0 and book_csordecision eq 0 and book_bedecision eq null"
+            },
+            {
+              "rule": "National: Awaiting CSOR",
+              "completed": false,
+              "status": "Awaiting CSOR Approval",
+              "stamp": "book_ridecisionon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0) and ((book_realignmententrymode ne null and book_realignmententrymode ne 0) or (book_realignmententrymode eq null and (_book_debitedprioritization_value eq null or _book_creditedprioritization_value eq null))) and book_newfiscalyear gt 2026 and book_ridecision eq 0 and book_csordecision eq null"
+            },
+            {
+              "rule": "National: Awaiting RI",
+              "completed": false,
+              "status": "Awaiting RI Approval",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0) and ((book_realignmententrymode ne null and book_realignmententrymode ne 0) or (book_realignmententrymode eq null and (_book_debitedprioritization_value eq null or _book_creditedprioritization_value eq null))) and book_newfiscalyear gt 2026 and (book_realignmententrymode ne null or _book_debitedprioritization_value ne null or _book_creditedprioritization_value ne null or _book_newdebitedloa_value ne null or _book_newcreditedloa_value ne null) and book_ridecision eq null"
+            },
+            {
+              "rule": "FY26 National: Awaiting NPM Concurrence",
+              "completed": false,
+              "status": "Awaiting NPM Concurrence",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0) and ((book_realignmententrymode ne null and book_realignmententrymode ne 0) or (book_realignmententrymode eq null and (_book_debitedprioritization_value eq null or _book_creditedprioritization_value eq null))) and (book_newfiscalyear eq null or book_newfiscalyear le 2026) and (book_realignmententrymode ne null or _book_debitedprioritization_value ne null or _book_creditedprioritization_value ne null or _book_newdebitedloa_value ne null or _book_newcreditedloa_value ne null) and book_bedecision eq null"
+            },
+            {
+              "rule": "State: Awaiting BE",
+              "completed": false,
+              "status": "Awaiting BE Approval",
+              "stamp": "book_newstateapprovedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0) and (book_realignmententrymode eq 0 or (book_realignmententrymode eq null and _book_debitedprioritization_value ne null and _book_creditedprioritization_value ne null)) and ((book_realignmententrymode ne null and (book_allsamefundsag eq false or book_allsamefundsag eq null)) or (book_realignmententrymode eq null and (book_samefundandsag eq false or book_samefundandsag eq null))) and book_newstateapproved eq 0 and book_bedecision eq null"
+            },
+            {
+              "rule": "State: Awaiting State Approval",
+              "completed": false,
+              "status": "Awaiting State Approval",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0) and (book_realignmententrymode eq 0 or (book_realignmententrymode eq null and _book_debitedprioritization_value ne null and _book_creditedprioritization_value ne null)) and book_newstateapproved eq null"
+            },
+            {
+              "rule": "Completed: Denied",
+              "completed": true,
+              "status": "Denied",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 1 and (book_newstateapproved eq 1 or book_bedecision eq 1 or book_ridecision eq 1 or book_csordecision eq 1)"
+            },
+            {
+              "rule": "Completed: Approved",
+              "completed": true,
+              "status": "Approved",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 1 and (book_newstateapproved eq null or book_newstateapproved eq 0) and (book_bedecision eq null or book_bedecision eq 0) and (book_ridecision eq null or book_ridecision eq 0) and (book_csordecision eq null or book_csordecision eq 0)"
+            }
+          ]
+        },
+        "Pick_Realignment_rules": {
+          "runAfter": {
+            "Realignment_rules": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000011"
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@outputs('Realignment_rules')",
+            "where": "@or(equals(item()?['completed'], false), equals(triggerBody()?['boolean_1'], true))"
+          }
+        },
+        "For_each_Realignment_rule": {
+          "foreach": "@body('Pick_Realignment_rules')",
+          "runAfter": {
+            "Pick_Realignment_rules": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000012"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "actions": {
+            "Reset_Realignment_rule_failures": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000013"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "RuleFailures",
+                "value": 0
+              }
+            },
+            "List_Realignment_rows": {
+              "runAfter": {
+                "Reset_Realignment_rule_failures": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000014"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "book_realignmentses",
+                  "$select": "book_realignmentsid,book_name,createdon,modifiedon,book_newstateapprovedon,book_ridecisionon,book_csordecisionon",
+                  "$filter": "@{concat('(', items('For_each_Realignment_rule')?['filter'], ') and book_approvalstatus eq null')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 100000
+                }
+              }
+            },
+            "Log_Realignment_rule_error": {
+              "runAfter": {
+                "List_Realignment_rows": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000015"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Failures",
+                "value": {
+                  "table": "Realignment",
+                  "rule": "@items('For_each_Realignment_rule')?['rule']",
+                  "record": "(whole rule)",
+                  "error": "@{body('List_Realignment_rows')?['error']?['message']}"
+                }
+              }
+            },
+            "Update_Realignment_unless_dry_run": {
+              "runAfter": {
+                "List_Realignment_rows": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000016"
+              },
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@triggerBody()?['boolean']",
+                        true
+                      ]
+                    }
+                  }
+                ]
+              },
+              "actions": {
+                "For_each_Realignment": {
+                  "foreach": "@body('List_Realignment_rows')?['value']",
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "6b1f0000-0000-4000-8000-000000000017"
+                  },
+                  "type": "Foreach",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 1
+                    }
+                  },
+                  "actions": {
+                    "Update_Realignment": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-000000000018"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord"
+                        },
+                        "parameters": {
+                          "entityName": "book_realignmentses",
+                          "recordId": "@items('For_each_Realignment')?['book_realignmentsid']",
+                          "item/book_approvalstatus": "@items('For_each_Realignment_rule')?['status']",
+                          "item/book_approvalstatusupdatedon": "@coalesce(items('For_each_Realignment')?[items('For_each_Realignment_rule')?['stamp']], items('For_each_Realignment')?['modifiedon'])"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Log_Realignment_failure": {
+                      "runAfter": {
+                        "Update_Realignment": [
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-000000000019"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Failures",
+                        "value": {
+                          "table": "Realignment",
+                          "rule": "@items('For_each_Realignment_rule')?['rule']",
+                          "record": "@{items('For_each_Realignment')?['book_name']} (@{items('For_each_Realignment')?['book_realignmentsid']})",
+                          "error": "@{body('Update_Realignment')?['error']?['message']}"
+                        }
+                      }
+                    },
+                    "Count_Realignment_failure": {
+                      "runAfter": {
+                        "Log_Realignment_failure": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-00000000001a"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "RuleFailures",
+                        "value": 1
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Report_Realignment_rule": {
+              "runAfter": {
+                "Update_Realignment_unless_dry_run": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ],
+                "Log_Realignment_rule_error": [
+                  "Succeeded",
+                  "Skipped"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-00000000001b"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Report",
+                "value": {
+                  "table": "Realignment",
+                  "rule": "@items('For_each_Realignment_rule')?['rule']",
+                  "status": "@items('For_each_Realignment_rule')?['status']",
+                  "matched": "@length(coalesce(body('List_Realignment_rows')?['value'], json('[]')))",
+                  "updated": "@if(equals(triggerBody()?['boolean'], true), 0, sub(length(coalesce(body('List_Realignment_rows')?['value'], json('[]'))), variables('RuleFailures')))",
+                  "failed": "@variables('RuleFailures')"
+                }
+              }
+            }
+          }
+        },
+        "StateSwap_rules": {
+          "runAfter": {
+            "For_each_Realignment_rule": [
+              "Succeeded",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-00000000001c"
+          },
+          "type": "Compose",
+          "description": "State Swap rules: each filter is paired with the Approval Status it sets. No record matches two rules. 'completed' rules run only when Include completed records = Yes.",
+          "inputs": [
+            {
+              "rule": "Denied",
+              "completed": false,
+              "status": "Denied",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and book_denied eq true"
+            },
+            {
+              "rule": "Awaiting BE",
+              "completed": false,
+              "status": "Awaiting BE Approval",
+              "stamp": "book_stateaapprovedon",
+              "stamp2": "book_statebapprovedon",
+              "filter": "statecode eq 0 and (book_denied eq false or book_denied eq null) and book_stateaapproved eq true and book_statebapproved eq true and (book_crosssag eq true or book_newfiscalyear eq null or book_newfiscalyear le 2026) and (book_beapproved eq false or book_beapproved eq null)"
+            },
+            {
+              "rule": "Awaiting State B (A approved)",
+              "completed": false,
+              "status": "Awaiting {B} Approval",
+              "stamp": "book_stateaapprovedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_denied eq false or book_denied eq null) and book_stateaapproved eq true and (book_statebapproved eq false or book_statebapproved eq null)"
+            },
+            {
+              "rule": "Awaiting State A (B approved)",
+              "completed": false,
+              "status": "Awaiting {A} Approval",
+              "stamp": "book_statebapprovedon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_denied eq false or book_denied eq null) and (book_stateaapproved eq false or book_stateaapproved eq null) and book_statebapproved eq true"
+            },
+            {
+              "rule": "Awaiting State A (none approved)",
+              "completed": false,
+              "status": "Awaiting {A} Approval",
+              "stamp": "createdon",
+              "stamp2": "",
+              "filter": "statecode eq 0 and (book_denied eq false or book_denied eq null) and (book_stateaapproved eq false or book_stateaapproved eq null) and (book_statebapproved eq false or book_statebapproved eq null)"
+            },
+            {
+              "rule": "Completed: Approved",
+              "completed": true,
+              "status": "Approved",
+              "stamp": "modifiedon",
+              "stamp2": "",
+              "filter": "statecode eq 1"
+            }
+          ]
+        },
+        "Pick_StateSwap_rules": {
+          "runAfter": {
+            "StateSwap_rules": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-00000000001d"
+          },
+          "type": "Query",
+          "inputs": {
+            "from": "@outputs('StateSwap_rules')",
+            "where": "@or(equals(item()?['completed'], false), equals(triggerBody()?['boolean_1'], true))"
+          }
+        },
+        "For_each_StateSwap_rule": {
+          "foreach": "@body('Pick_StateSwap_rules')",
+          "runAfter": {
+            "Pick_StateSwap_rules": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-00000000001e"
+          },
+          "type": "Foreach",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "actions": {
+            "Reset_StateSwap_rule_failures": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-00000000001f"
+              },
+              "type": "SetVariable",
+              "inputs": {
+                "name": "RuleFailures",
+                "value": 0
+              }
+            },
+            "List_StateSwap_rows": {
+              "runAfter": {
+                "Reset_StateSwap_rule_failures": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000020"
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "book_stateswaps",
+                  "$select": "book_stateswapid,book_name,createdon,modifiedon,book_stateaapprovedon,book_statebapprovedon,_book_statea_value,_book_stateb_value",
+                  "$filter": "@{concat('(', items('For_each_StateSwap_rule')?['filter'], ') and book_approvalstatus eq null')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "paginationPolicy": {
+                  "minimumItemCount": 100000
+                }
+              }
+            },
+            "Log_StateSwap_rule_error": {
+              "runAfter": {
+                "List_StateSwap_rows": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000021"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Failures",
+                "value": {
+                  "table": "State Swap",
+                  "rule": "@items('For_each_StateSwap_rule')?['rule']",
+                  "record": "(whole rule)",
+                  "error": "@{body('List_StateSwap_rows')?['error']?['message']}"
+                }
+              }
+            },
+            "Update_StateSwap_unless_dry_run": {
+              "runAfter": {
+                "List_StateSwap_rows": [
+                  "Succeeded"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000022"
+              },
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@triggerBody()?['boolean']",
+                        true
+                      ]
+                    }
+                  }
+                ]
+              },
+              "actions": {
+                "For_each_StateSwap": {
+                  "foreach": "@body('List_StateSwap_rows')?['value']",
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "6b1f0000-0000-4000-8000-000000000023"
+                  },
+                  "type": "Foreach",
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 1
+                    }
+                  },
+                  "actions": {
+                    "Update_StateSwap": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-000000000024"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord"
+                        },
+                        "parameters": {
+                          "entityName": "book_stateswaps",
+                          "recordId": "@items('For_each_StateSwap')?['book_stateswapid']",
+                          "item/book_approvalstatus": "@replace(replace(items('For_each_StateSwap_rule')?['status'], '{A}', coalesce(items('For_each_StateSwap')?['_book_statea_value@OData.Community.Display.V1.FormattedValue'], 'State A')), '{B}', coalesce(items('For_each_StateSwap')?['_book_stateb_value@OData.Community.Display.V1.FormattedValue'], 'State B'))",
+                          "item/book_approvalstatusupdatedon": "@if(empty(items('For_each_StateSwap_rule')?['stamp2']), coalesce(items('For_each_StateSwap')?[items('For_each_StateSwap_rule')?['stamp']], items('For_each_StateSwap')?['modifiedon']), if(greater(ticks(coalesce(items('For_each_StateSwap')?[items('For_each_StateSwap_rule')?['stamp2']], '1900-01-01T00:00:00Z')), ticks(coalesce(items('For_each_StateSwap')?[items('For_each_StateSwap_rule')?['stamp']], '1900-01-01T00:00:00Z'))), items('For_each_StateSwap')?[items('For_each_StateSwap_rule')?['stamp2']], coalesce(items('For_each_StateSwap')?[items('For_each_StateSwap_rule')?['stamp']], items('For_each_StateSwap')?['modifiedon'])))"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    },
+                    "Log_StateSwap_failure": {
+                      "runAfter": {
+                        "Update_StateSwap": [
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-000000000025"
+                      },
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Failures",
+                        "value": {
+                          "table": "State Swap",
+                          "rule": "@items('For_each_StateSwap_rule')?['rule']",
+                          "record": "@{items('For_each_StateSwap')?['book_name']} (@{items('For_each_StateSwap')?['book_stateswapid']})",
+                          "error": "@{body('Update_StateSwap')?['error']?['message']}"
+                        }
+                      }
+                    },
+                    "Count_StateSwap_failure": {
+                      "runAfter": {
+                        "Log_StateSwap_failure": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "6b1f0000-0000-4000-8000-000000000026"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "RuleFailures",
+                        "value": 1
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "Report_StateSwap_rule": {
+              "runAfter": {
+                "Update_StateSwap_unless_dry_run": [
+                  "Succeeded",
+                  "Failed",
+                  "Skipped"
+                ],
+                "Log_StateSwap_rule_error": [
+                  "Succeeded",
+                  "Skipped"
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-000000000027"
+              },
+              "type": "AppendToArrayVariable",
+              "inputs": {
+                "name": "Report",
+                "value": {
+                  "table": "State Swap",
+                  "rule": "@items('For_each_StateSwap_rule')?['rule']",
+                  "status": "@items('For_each_StateSwap_rule')?['status']",
+                  "matched": "@length(coalesce(body('List_StateSwap_rows')?['value'], json('[]')))",
+                  "updated": "@if(equals(triggerBody()?['boolean'], true), 0, sub(length(coalesce(body('List_StateSwap_rows')?['value'], json('[]'))), variables('RuleFailures')))",
+                  "failed": "@variables('RuleFailures')"
+                }
+              }
+            }
+          }
+        },
+        "Summary": {
+          "runAfter": {
+            "For_each_StateSwap_rule": [
+              "Succeeded",
+              "Failed"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000028"
+          },
+          "type": "Compose",
+          "inputs": {
+            "dryRun": "@triggerBody()?['boolean']",
+            "includeCompletedRecords": "@triggerBody()?['boolean_1']",
+            "rules": "@variables('Report')",
+            "failures": "@variables('Failures')"
+          }
+        },
+        "Stop_if_anything_failed": {
+          "runAfter": {
+            "Summary": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "6b1f0000-0000-4000-8000-000000000029"
+          },
+          "type": "If",
+          "expression": {
+            "and": [
+              {
+                "greater": [
+                  "@length(variables('Failures'))",
+                  0
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Some_records_were_not_updated": {
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6b1f0000-0000-4000-8000-00000000002a"
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "BackfillFailures",
+                  "message": "@{length(variables('Failures'))} item(s) could not be updated. Open the Summary step for the list."
+                }
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

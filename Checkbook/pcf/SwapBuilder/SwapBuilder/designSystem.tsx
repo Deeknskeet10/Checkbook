@@ -1374,18 +1374,24 @@ export const CollapsiblePanel: React.FC<{
   aside?: React.ReactNode;
   children: React.ReactNode;
   defaultOpen?: boolean;
+  /** Told after each toggle, so a parent can restore the state when the panel remounts. */
+  onOpenChange?: (open: boolean) => void;
   borderColor?: string;
   tone?: keyof typeof PANEL_TONES;
-}> = ({ title, label, aside, children, defaultOpen = true, borderColor, tone }) => {
+}> = ({ title, label, aside, children, defaultOpen = true, onOpenChange, borderColor, tone }) => {
   const colors = tone ? PANEL_TONES[tone] : undefined;
   const stroke = borderColor ?? colors?.border;
   const s = useCollapsibleStyles();
   const [open, setOpen] = React.useState(defaultOpen);
   const [bodyId] = React.useState(() => `cb-panel-${nextPanelId++}`);
   const name = label ?? (typeof title === "string" ? title : "section");
+  const toggle = (): void => {
+    setOpen(!open);
+    onOpenChange?.(!open);
+  };
   const onHeader = (e: React.MouseEvent<HTMLDivElement>): void => {
     if ((e.target as HTMLElement).closest("button, a, input, [role='button'], [role='combobox']")) return;
-    setOpen((o) => !o);
+    toggle();
   };
   return (
     <div className={s.root} style={stroke ? { borderColor: stroke } : undefined}>
@@ -1402,7 +1408,7 @@ export const CollapsiblePanel: React.FC<{
           aria-expanded={open}
           aria-controls={bodyId}
           aria-label={`${open ? "Collapse" : "Expand"} ${name}`}
-          onClick={() => setOpen((o) => !o)}
+          onClick={toggle}
         >
           <ChevronIcon open={open} size={20} />
         </button>

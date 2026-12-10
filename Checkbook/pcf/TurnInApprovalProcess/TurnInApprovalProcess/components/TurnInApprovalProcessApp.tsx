@@ -115,6 +115,10 @@ const ORIGIN = "book_origin";
 const ORIGIN_SWEEP = 1;
 const TURNIN_ITEM_ENTITY = "book_turninitems";
 const STATECODE_ACTIVE = 0;
+// Text + date columns stamped on every approve / deny click, in the same save as the
+// decision, so flows and views can filter on the step without re-deriving the chain.
+const APPROVAL_STATUS = "book_approvalstatus";
+const APPROVAL_STATUS_UPDATED_ON = "book_approvalstatusupdatedon";
 
 type Stage = "state" | "npm" | "ri" | "csor" | "be" | "done";
 
@@ -265,6 +269,25 @@ function currentOf(rec: TurnInRecord): Stage {
   return "done";
 }
 
+/** Text written to book_approvalstatus for a record in this state. */
+function approvalStatusOf(rec: TurnInRecord): string {
+  if (rec.denied) return "Denied";
+  switch (currentOf(rec)) {
+    case "state":
+      return rec.chain === "legacy" ? "Awaiting State Approval" : "Awaiting State Submission";
+    case "npm":
+      return "Awaiting NPM Submission";
+    case "ri":
+      return "Awaiting RI Approval";
+    case "csor":
+      return "Awaiting CSOR Approval";
+    case "be":
+      return "Awaiting BE Approval";
+    default:
+      return "Approved";
+  }
+}
+
 export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
   webAPI,
   userSettings,
@@ -377,13 +400,21 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     [userRoles]
   );
 
-  /** Returns true when the save went through. */
-  const updateFields = async (patch: Record<string, unknown>): Promise<boolean> => {
+  /**
+   * Saves the decision together with the Approval Status it leads to and the time of
+   * the click — one write, so a plugin rejection rolls back the status too.
+   * Returns true when the save went through.
+   */
+  const updateFields = async (patch: Record<string, unknown>, approvalStatus: string): Promise<boolean> => {
     if (!cleanId) return false;
     setBusy(true);
     setError(null);
     try {
-      await webAPI.updateRecord(entityName || TURNIN_ENTITY, cleanId, patch);
+      await webAPI.updateRecord(entityName || TURNIN_ENTITY, cleanId, {
+        ...patch,
+        [APPROVAL_STATUS]: approvalStatus,
+        [APPROVAL_STATUS_UPDATED_ON]: new Date().toISOString(),
+      });
       await reload();
       return true;
     } catch (e: any) {
@@ -442,35 +473,44 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
     return <IconFuture />;
   };
 
-  // One approve button per stage: label, field to write and who may press it.
-  const action: Record<Exclude<Stage, "done">, { label: string; patch: Record<string, unknown>; roles: string[]; who: string }> = {
+  // One approve button per stage: label, field to write, the same change on the
+  // loaded record (to work out the Approval Status it leads to) and who may press it.
+  const action: Record<
+    Exclude<Stage, "done">,
+    { label: string; patch: Record<string, unknown>; next: Partial<TurnInRecord>; roles: string[]; who: string }
+  > = {
     state: {
       label: isFy27 ? "State Submit" : "State Approve",
       patch: { [STATE_APPROVED]: true },
+      next: { stateApproved: true },
       roles: STATE_ROLES,
       who: `Only State Approvers, State Administrators, or Checkbook Administrators can ${isFy27 ? "submit" : "approve"} for the State.`,
     },
     npm: {
       label: "NPM Submit",
       patch: { [STATE_APPROVED]: true },
+      next: { stateApproved: true },
       roles: NPM_ROLES,
       who: "Only NPMs or Checkbook Administrators can submit a National Turn-In.",
     },
     ri: {
       label: "RI Approve",
       patch: { [RI_DECISION]: APPROVED_VALUE },
+      next: { riApproved: true },
       roles: RI_ROLES,
       who: "Only Resource Integrators or Checkbook Administrators can approve RI.",
     },
     csor: {
       label: "CSOR Approve",
       patch: { [CSOR_DECISION]: APPROVED_VALUE },
+      next: { csorApproved: true },
       roles: CSOR_ROLES,
       who: "Only CSOR users or Checkbook Administrators can approve CSOR.",
     },
     be: {
       label: "BE Approve",
       patch: { [BE_APPROVED]: true },
+      next: { beApproved: true },
       roles: BE_ROLES,
       who: "Only Budget Executors or Checkbook Administrators can approve BE.",
     },
@@ -490,14 +530,18 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
   // Clearing book_stateapproved is the denial signal TurnInDeactivator keys on (it deactivates
   // the record and stamps Denied). FY27+ also stamps Denied here, and on the RI / CSOR stage
   // records that stage's decision (TurnInValidator stamps the By / On columns).
+  // Every FY ends as Denied: TurnInDeactivator deactivates the record and stamps Denied.
   const doDeny = async () => {
-    const saved = await updateFields({
-      [STATE_APPROVED]: false,
-      ...(isFy27 ? { [TURNIN_STATUS]: TURNIN_STATUS_DENIED } : {}),
-      ...(current === "ri" ? { [RI_DECISION]: DENIED_VALUE } : {}),
-      ...(current === "csor" ? { [CSOR_DECISION]: DENIED_VALUE } : {}),
-      [DENIAL_REASON]: denyReason.trim() || null,
-    });
+    const saved = await updateFields(
+      {
+        [STATE_APPROVED]: false,
+        ...(isFy27 ? { [TURNIN_STATUS]: TURNIN_STATUS_DENIED } : {}),
+        ...(current === "ri" ? { [RI_DECISION]: DENIED_VALUE } : {}),
+        ...(current === "csor" ? { [CSOR_DECISION]: DENIED_VALUE } : {}),
+        [DENIAL_REASON]: denyReason.trim() || null,
+      },
+      "Denied"
+    );
     // On failure the error banner shows; keep the typed reason for the next try.
     if (saved) setDenyReason("");
     setDenyOpen(false);
@@ -536,7 +580,7 @@ export const TurnInApprovalProcessApp: React.FC<TurnInApprovalProcessProps> = ({
               className={mergeClasses(buttons.approveGreen, tint)}
               icon={<BadgeCheckIcon />}
               disabled={busy || isDisabled || notBuilt || !canApprove}
-              onClick={() => void updateFields(active.patch)}
+              onClick={() => void updateFields(active.patch, approvalStatusOf({ ...record, ...active.next }))}
             >
               {active.label}
             </Button>

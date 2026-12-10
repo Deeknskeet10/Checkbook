@@ -72,6 +72,9 @@ export interface SendSideProps {
   /** Whether the receiver has allocated what this state sends (saved data). */
   status: FlowStatus;
   onSaved: () => void;
+  /** Whether the panel starts open; the shell keeps it across the remount after a save. */
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 interface LineRow extends PfLine {
@@ -118,6 +121,8 @@ export const SendSide: React.FC<SendSideProps> = ({
   myReductions,
   status,
   onSaved,
+  defaultOpen,
+  onOpenChange,
 }) => {
   const styles = useStyles();
   const buttons = useButtonStyles();
@@ -362,6 +367,8 @@ export const SendSide: React.FC<SendSideProps> = ({
       title={`Sending ${money(total)} to ${otherState.name}`}
       aside={<FlowLabel status={status} />}
       tone="blue"
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
     >
       <div className={styles.pickerField}>
         <Text className={styles.fieldLabel}>Add a Prioritization ({myState.name})</Text>

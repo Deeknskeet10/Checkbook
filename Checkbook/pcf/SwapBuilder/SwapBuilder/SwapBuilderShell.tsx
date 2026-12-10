@@ -82,6 +82,10 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
   // Admin (two-panel) view only: the side folded to its abbreviation rail. One at most —
   // collapsing the open side while the other is collapsed swaps them.
   const [collapsed, setCollapsed] = React.useState<Side | null>(null);
+  // Each state panel shows its own flow first: State A Sending → Receiving, State B
+  // Receiving → Sending. The second one starts collapsed. Kept here, not in the panel, so
+  // a panel the user opened stays open when the sides remount after a save.
+  const [secondOpen, setSecondOpen] = React.useState<Record<Side, boolean>>({ A: false, B: false });
 
   React.useEffect(() => {
     const onSaved = (): void => setReloadKey((k) => k + 1);
@@ -261,6 +265,41 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
           // Pending / Accepted: has the receiver allocated each direction? (saved data)
           const sendStatus = flowStatus(sent, data.increases.filter((a) => a.stateId === other.id));
           const receiveStatus = flowStatus(incoming, myIncreases);
+          const receiveFirst = side === "B";
+          const second = {
+            defaultOpen: secondOpen[side],
+            onOpenChange: (open: boolean) => setSecondOpen((s) => ({ ...s, [side]: open })),
+          };
+          const sendSide = (
+            <SendSide
+              key={`send-${side}-${data.version}`}
+              webAPI={webAPI}
+              swapId={id}
+              fiscalYear={fy}
+              myState={mine}
+              otherState={other}
+              myParts={sent}
+              myReductions={myReductions}
+              status={sendStatus}
+              onSaved={done}
+              {...(receiveFirst ? second : {})}
+            />
+          );
+          const receiveSide = (
+            <ReceiveSide
+              key={`receive-${side}-${data.version}`}
+              webAPI={webAPI}
+              swapId={id}
+              fiscalYear={fy}
+              myState={mine}
+              otherState={other}
+              incoming={incoming}
+              myIncreases={myIncreases}
+              status={receiveStatus}
+              onSaved={done}
+              {...(receiveFirst ? {} : second)}
+            />
+          );
           return (
             <section
               key={side}
@@ -304,32 +343,17 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                 )}
               </div>
               {canEdit(side) ? (
-                <>
-                  <SendSide
-                    key={`send-${side}-${data.version}`}
-                    webAPI={webAPI}
-                    swapId={id}
-                    fiscalYear={fy}
-                    myState={mine}
-                    otherState={other}
-                    myParts={sent}
-                    myReductions={myReductions}
-                    status={sendStatus}
-                    onSaved={done}
-                  />
-                  <ReceiveSide
-                    key={`receive-${side}-${data.version}`}
-                    webAPI={webAPI}
-                    swapId={id}
-                    fiscalYear={fy}
-                    myState={mine}
-                    otherState={other}
-                    incoming={incoming}
-                    myIncreases={myIncreases}
-                    status={receiveStatus}
-                    onSaved={done}
-                  />
-                </>
+                receiveFirst ? (
+                  <>
+                    {receiveSide}
+                    {sendSide}
+                  </>
+                ) : (
+                  <>
+                    {sendSide}
+                    {receiveSide}
+                  </>
+                )
               ) : (
                 <StateSummary
                   me={mine}
@@ -340,6 +364,8 @@ export const SwapBuilderApp: React.FC<SwapBuilderProps> = ({ webAPI, recordId, u
                   increases={myIncreases}
                   sendStatus={sendStatus}
                   receiveStatus={receiveStatus}
+                  receiveFirst={receiveFirst}
+                  second={second}
                 />
               )}
               </div>
@@ -380,7 +406,11 @@ const StateSummary: React.FC<{
   increases: Adjustment[];
   sendStatus: FlowStatus;
   receiveStatus: FlowStatus;
-}> = ({ me, other, sent, incoming, reductions, increases, sendStatus, receiveStatus }) => {
+  /** State B: Receiving above Sending. */
+  receiveFirst: boolean;
+  /** Open state of the second (lower) panel, kept by the shell. */
+  second: { defaultOpen: boolean; onOpenChange: (open: boolean) => void };
+}> = ({ me, other, sent, incoming, reductions, increases, sendStatus, receiveStatus, receiveFirst, second }) => {
   const styles = useStyles();
 
   // One row per package; a split one lists where each part lands.
@@ -437,91 +467,105 @@ const StateSummary: React.FC<{
     groups.set(name, [...(groups.get(name) ?? []), parts]);
   }
 
-  return (
-    <>
-      <CollapsiblePanel
-        title={`Sending ${money(sent.reduce((s, l) => s + l.amount, 0))} to ${other.name}`}
-        aside={<FlowLabel status={sendStatus} />}
-        tone="blue"
-      >
-        {sent.length === 0 ? (
-          <Text className={styles.muted}>Nothing sent to {other.name} yet.</Text>
-        ) : (
-          <>
-            {[...groups].map(([prioName, packages]) => (
-              <div key={prioName} className={styles.section}>
-                <Text className={styles.blockTitle}>{prioName}</Text>
-                <div className={styles.tableWrap}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th className={styles.th}>Requirement Fundings</th>
-                        <th className={mergeClasses(styles.th, styles.num)}>Sending</th>
-                        <th className={styles.th}>Lands On</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {packages.map((parts) => (
-                        <tr key={parts[0].debitPfId} className={styles.row}>
-                          <td className={mergeClasses(styles.td, styles.identity)}>
-                            <NameCell
-                              name={parts[0].debitLine || prioName}
-                              chips={lineChips(parts[0].fundName, parts[0].sagName)}
-                            />
-                          </td>
-                          <td className={mergeClasses(styles.td, styles.num)}>{money(sumAmounts(parts))}</td>
-                          <td className={styles.td}>{landsOn(parts)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            ))}
-            {adjustments(reductions, "Reduced By", "−")}
-          </>
-        )}
-      </CollapsiblePanel>
-      <CollapsiblePanel
-        title={`Receiving ${money(incoming.reduce((s, l) => s + l.amount, 0))} from ${other.name}`}
-        aside={<FlowLabel status={receiveStatus} />}
-        tone="aquamarine"
-      >
-        {incoming.length === 0 ? (
-          <Text className={styles.muted}>
-            {other.name} has not sent anything to {me.name} yet.
-          </Text>
-        ) : (
-          <>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th className={styles.th}>From {other.name}</th>
-                    <th className={mergeClasses(styles.th, styles.num)}>Amount</th>
-                    <th className={styles.th}>Lands On</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...packagesOf(incoming).values()].map((parts) => (
-                    <tr key={parts[0].debitPfId} className={styles.row}>
-                      <td className={mergeClasses(styles.td, styles.identity)}>
-                        <NameCell
-                          name={parts[0].debitLine || parts[0].debitPrioName}
-                          chips={sourceChips(parts[0].fundName, parts[0].sagName, parts[0].pgName)}
-                        />
-                      </td>
-                      <td className={mergeClasses(styles.td, styles.num)}>{money(sumAmounts(parts))}</td>
-                      <td className={styles.td}>{landsOn(parts)}</td>
+  const sendingPanel = (
+    <CollapsiblePanel
+      title={`Sending ${money(sent.reduce((s, l) => s + l.amount, 0))} to ${other.name}`}
+      aside={<FlowLabel status={sendStatus} />}
+      tone="blue"
+      {...(receiveFirst ? second : {})}
+    >
+      {sent.length === 0 ? (
+        <Text className={styles.muted}>Nothing sent to {other.name} yet.</Text>
+      ) : (
+        <>
+          {[...groups].map(([prioName, packages]) => (
+            <div key={prioName} className={styles.section}>
+              <Text className={styles.blockTitle}>{prioName}</Text>
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th className={styles.th}>Requirement Fundings</th>
+                      <th className={mergeClasses(styles.th, styles.num)}>Sending</th>
+                      <th className={styles.th}>Lands On</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {packages.map((parts) => (
+                      <tr key={parts[0].debitPfId} className={styles.row}>
+                        <td className={mergeClasses(styles.td, styles.identity)}>
+                          <NameCell
+                            name={parts[0].debitLine || prioName}
+                            chips={lineChips(parts[0].fundName, parts[0].sagName)}
+                          />
+                        </td>
+                        <td className={mergeClasses(styles.td, styles.num)}>{money(sumAmounts(parts))}</td>
+                        <td className={styles.td}>{landsOn(parts)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            {adjustments(increases, "Increased By", "+")}
-          </>
-        )}
-      </CollapsiblePanel>
+          ))}
+          {adjustments(reductions, "Reduced By", "−")}
+        </>
+      )}
+    </CollapsiblePanel>
+  );
+  const receivingPanel = (
+    <CollapsiblePanel
+      title={`Receiving ${money(incoming.reduce((s, l) => s + l.amount, 0))} from ${other.name}`}
+      aside={<FlowLabel status={receiveStatus} />}
+      tone="aquamarine"
+      {...(receiveFirst ? {} : second)}
+    >
+      {incoming.length === 0 ? (
+        <Text className={styles.muted}>
+          {other.name} has not sent anything to {me.name} yet.
+        </Text>
+      ) : (
+        <>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th className={styles.th}>From {other.name}</th>
+                  <th className={mergeClasses(styles.th, styles.num)}>Amount</th>
+                  <th className={styles.th}>Lands On</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...packagesOf(incoming).values()].map((parts) => (
+                  <tr key={parts[0].debitPfId} className={styles.row}>
+                    <td className={mergeClasses(styles.td, styles.identity)}>
+                      <NameCell
+                        name={parts[0].debitLine || parts[0].debitPrioName}
+                        chips={sourceChips(parts[0].fundName, parts[0].sagName, parts[0].pgName)}
+                      />
+                    </td>
+                    <td className={mergeClasses(styles.td, styles.num)}>{money(sumAmounts(parts))}</td>
+                    <td className={styles.td}>{landsOn(parts)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {adjustments(increases, "Increased By", "+")}
+        </>
+      )}
+    </CollapsiblePanel>
+  );
+
+  return receiveFirst ? (
+    <>
+      {receivingPanel}
+      {sendingPanel}
+    </>
+  ) : (
+    <>
+      {sendingPanel}
+      {receivingPanel}
     </>
   );
 };

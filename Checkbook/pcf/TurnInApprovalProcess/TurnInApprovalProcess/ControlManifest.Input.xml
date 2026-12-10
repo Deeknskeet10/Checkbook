@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="ARNGCheckbook" constructor="TurnInApprovalProcess" version="0.1.21"
+  <control namespace="ARNGCheckbook" constructor="TurnInApprovalProcess" version="0.1.22"
            display-name-key="TurnInApprovalProcess"
            description-key="Header approval-process bar for book_turnin. Renders the chevron stepper for the Turn-In type: State (Prioritization) = State Submission, BE Approval, Completed; National (TARC Requirement, FY27+ RF-level) = NPM Submission, RI Approval, CSOR Approval, BE Approval, Completed; FY26 keeps State Approval, optional BE Approval, Approved. Role-gated buttons per stage (State Submit / NPM Submit / RI Approve / CSOR Approve / BE Approve) write book_stateapproved, book_ridecision, book_csordecision or book_beapproved; Deny on the RI / CSOR / BE stage closes the Turn-In. All role checks and the stage order are mirrored in TurnInValidator as the authoritative security boundary."
            control-type="virtual" >

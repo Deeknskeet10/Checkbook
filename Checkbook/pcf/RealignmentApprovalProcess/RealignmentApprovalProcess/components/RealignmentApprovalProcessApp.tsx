@@ -110,6 +110,10 @@ const CREDIT_PRIO_VALUE = "_book_creditedprioritization_value";
 const PAYER_CONCURRENCE = "book_payerconcurrence";
 const PAYEE_CONCURRENCE = "book_payeeconcurrence";
 const FORMATTED = "@OData.Community.Display.V1.FormattedValue";
+// Text + date columns stamped on every approve / deny click, in the same save as the
+// decision, so flows and views can filter on the step without re-deriving the chain.
+const APPROVAL_STATUS = "book_approvalstatus";
+const APPROVAL_STATUS_UPDATED_ON = "book_approvalstatusupdatedon";
 
 const PRIO_ENTITY = "book_prioritization";
 const PRIO_STATE_VALUE = "_book_state_value";
@@ -334,6 +338,71 @@ function shapeOf(rec: RealignmentRecord): Shape {
   };
 }
 
+interface Progress {
+  shape: Shape;
+  anyDenied: boolean;
+  awaitingState: boolean;
+  awaitingRI: boolean;
+  awaitingCSOR: boolean;
+  awaitingBE: boolean;
+  done: boolean;
+  current: Stage;
+}
+
+/** Where the realignment stands on its chain. */
+function progressOf(rec: RealignmentRecord): Progress {
+  const shape = shapeOf(rec);
+  const anyDenied = shape.isOpr
+    ? rec.riDenied || rec.csorDenied || rec.beDenied
+    : rec.stateDenied || rec.beDenied;
+
+  // Ownership: at any active moment exactly one side may act.
+  //   State chain: the State (until it has approved) else the Budget Executor.
+  //     This is what enforces "State cannot push past NPM; BE can."
+  //   National chain:   RI, then CSOR, then (cross Fund/SAG only) the Budget Executor.
+  const awaitingState = shape.hasStateStage && !rec.stateApproved && !anyDenied;
+  const awaitingRI = shape.isOpr && !rec.riApproved && !anyDenied;
+  const awaitingCSOR = shape.isOpr && rec.riApproved && !rec.csorApproved && !anyDenied;
+  const awaitingBE = shape.isOpr
+    ? shape.hasBEStage && rec.riApproved && rec.csorApproved && !rec.beApproved && !anyDenied
+    : shape.hasBEStage && !awaitingState && !rec.beApproved && !anyDenied;
+  const done = !awaitingState && !awaitingRI && !awaitingCSOR && !awaitingBE && !anyDenied;
+
+  const current: Stage = awaitingState
+    ? "state"
+    : awaitingRI
+    ? "ri"
+    : awaitingCSOR
+    ? "csor"
+    : awaitingBE
+    ? shape.isOpr || shape.hasStateStage
+      ? "be"
+      : "npm"
+    : "done";
+
+  return { shape, anyDenied, awaitingState, awaitingRI, awaitingCSOR, awaitingBE, done, current };
+}
+
+/** Text written to book_approvalstatus for a record in this state. */
+function approvalStatusOf(rec: RealignmentRecord): string {
+  const p = progressOf(rec);
+  if (p.anyDenied) return "Denied";
+  switch (p.current) {
+    case "state":
+      return "Awaiting State Approval";
+    case "npm":
+      return "Awaiting NPM Concurrence";
+    case "ri":
+      return "Awaiting RI Approval";
+    case "csor":
+      return "Awaiting CSOR Approval";
+    case "be":
+      return "Awaiting BE Approval";
+    default:
+      return "Approved";
+  }
+}
+
 export const RealignmentApprovalProcessApp: React.FC<
   RealignmentApprovalProcessProps
 > = ({ webAPI, userSettings, entityId, resolveEntityId, entityName, isDisabled }) => {
@@ -502,13 +571,21 @@ export const RealignmentApprovalProcessApp: React.FC<
     [isCheckbookAdmin, userBUId]
   );
 
-  /** Returns true when the save went through. */
-  const updateFields = async (patch: Record<string, unknown>): Promise<boolean> => {
+  /**
+   * Saves the decision together with the Approval Status it leads to and the time of
+   * the click — one write, so a plugin rejection rolls back the status too.
+   * Returns true when the save went through.
+   */
+  const updateFields = async (patch: Record<string, unknown>, approvalStatus: string): Promise<boolean> => {
     if (!cleanId) return false;
     setBusy(true);
     setError(null);
     try {
-      await webAPI.updateRecord(entityName || REALIGNMENT_ENTITY, cleanId, patch);
+      await webAPI.updateRecord(entityName || REALIGNMENT_ENTITY, cleanId, {
+        ...patch,
+        [APPROVAL_STATUS]: approvalStatus,
+        [APPROVAL_STATUS_UPDATED_ON]: new Date().toISOString(),
+      });
       await reload();
       return true;
     } catch (e: any) {
@@ -550,34 +627,11 @@ export const RealignmentApprovalProcessApp: React.FC<
     );
   }
 
-  const shape = shapeOf(record);
-  const anyDenied = shape.isOpr
-    ? record.riDenied || record.csorDenied || record.beDenied
-    : record.stateDenied || record.beDenied;
-
-  // Ownership: at any active moment exactly one side may act.
-  //   State chain: the State (until it has approved) else the Budget Executor.
-  //     This is what enforces "State cannot push past NPM; BE can."
-  //   National chain:   RI, then CSOR, then (cross Fund/SAG only) the Budget Executor.
-  const awaitingState = shape.hasStateStage && !record.stateApproved && !anyDenied;
-  const awaitingRI = shape.isOpr && !record.riApproved && !anyDenied;
-  const awaitingCSOR = shape.isOpr && record.riApproved && !record.csorApproved && !anyDenied;
-  const awaitingBE = shape.isOpr
-    ? shape.hasBEStage && record.riApproved && record.csorApproved && !record.beApproved && !anyDenied
-    : shape.hasBEStage && !awaitingState && !record.beApproved && !anyDenied;
-  const done = !awaitingState && !awaitingRI && !awaitingCSOR && !awaitingBE && !anyDenied;
-
-  const current: Stage = awaitingState
-    ? "state"
-    : awaitingRI
-    ? "ri"
-    : awaitingCSOR
-    ? "csor"
-    : awaitingBE
-    ? shape.isOpr || shape.hasStateStage
-      ? "be"
-      : "npm"
-    : "done";
+  const { shape, anyDenied, awaitingState, awaitingRI, awaitingCSOR, awaitingBE, done, current } =
+    progressOf(record);
+  /** Approves: saves the decision with the Approval Status the change leads to. */
+  const approve = (patch: Record<string, unknown>, next: Partial<RealignmentRecord>): void =>
+    void updateFields(patch, approvalStatusOf({ ...record, ...next }));
 
   // "Complete" per chevron. On the State chain NPM completes only when BE approves
   // (BE moves the record forward past it), so npm/be light up together.
@@ -630,10 +684,13 @@ export const RealignmentApprovalProcessApp: React.FC<
       : awaitingCSOR
       ? CSOR_DECISION
       : BE_DECISION;
-    const saved = await updateFields({
-      [field]: DENIED_VALUE,
-      [DENIAL_REASON]: denyReason.trim() || null,
-    });
+    const saved = await updateFields(
+      {
+        [field]: DENIED_VALUE,
+        [DENIAL_REASON]: denyReason.trim() || null,
+      },
+      "Denied"
+    );
     // On failure the error banner shows; keep the typed reason for the next try.
     if (saved) setDenyReason("");
     setDenyOpen(false);
@@ -682,7 +739,7 @@ export const RealignmentApprovalProcessApp: React.FC<
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !canApproveState}
-                onClick={() => void updateFields({ [STATE_APPROVED]: APPROVED_VALUE })}
+                onClick={() => approve({ [STATE_APPROVED]: APPROVED_VALUE }, { stateApproved: true })}
               >
                 State Approve
               </Button>
@@ -693,7 +750,7 @@ export const RealignmentApprovalProcessApp: React.FC<
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !hasRIRole}
-                onClick={() => void updateFields({ [RI_DECISION]: APPROVED_VALUE })}
+                onClick={() => approve({ [RI_DECISION]: APPROVED_VALUE }, { riApproved: true })}
               >
                 RI Approve
               </Button>
@@ -704,7 +761,7 @@ export const RealignmentApprovalProcessApp: React.FC<
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !hasCSORRole}
-                onClick={() => void updateFields({ [CSOR_DECISION]: APPROVED_VALUE })}
+                onClick={() => approve({ [CSOR_DECISION]: APPROVED_VALUE }, { csorApproved: true })}
               >
                 CSOR Approve
               </Button>
@@ -715,7 +772,7 @@ export const RealignmentApprovalProcessApp: React.FC<
                 className={mergeClasses(buttons.approveGreen, tint)}
                 icon={<BadgeCheckIcon />}
                 disabled={busy || isDisabled || !hasBERole}
-                onClick={() => void updateFields({ [BE_DECISION]: APPROVED_VALUE })}
+                onClick={() => approve({ [BE_DECISION]: APPROVED_VALUE }, { beApproved: true })}
               >
                 BE Approve
               </Button>
