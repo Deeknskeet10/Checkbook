@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Constants;
 
@@ -39,6 +41,8 @@ namespace Checkbook.Plugins.LOAs.Helpers
     /// </summary>
     public static class LOAResolver
     {
+        private const string CategoryOptionSetName = "book_category";
+
         /// <summary>
         /// Resolves a grain from a Funding Track entity. <paramref name="ftEntity"/>
         /// must already carry the grain fields (OPR/Fund/BOC/DT/PG/SAG/MDEP/Category/APE) —
@@ -127,7 +131,7 @@ namespace Checkbook.Plugins.LOAs.Helpers
                         SAGName           = NameOf(sag),
                         MDEPName          = NameOf(mdep),
                         FundedProgramName = NameOf(fundedProgram),
-                        CategoryName      = category != null ? CategoryValues.NameOf(category.Value) : null,
+                        CategoryName      = category != null ? ResolveCategoryName(service, category.Value) : null,
                         Appropriation     = appnOs.Value,
                     },
                 };
@@ -140,6 +144,25 @@ namespace Checkbook.Plugins.LOAs.Helpers
             }
 
             return grain;
+        }
+
+        /// <summary>
+        /// Reads the label of a <c>book_category</c> value from the global choice,
+        /// so options added in Dataverse need no plugin change. Takes the English
+        /// (1033) label, not the caller's language, so every user builds the same
+        /// name. Returns <c>null</c> for an unknown value so the name builder
+        /// rejects the row.
+        /// </summary>
+        private static string ResolveCategoryName(IOrganizationService service, int value)
+        {
+            var response = (RetrieveOptionSetResponse)service.Execute(
+                new RetrieveOptionSetRequest { Name = CategoryOptionSetName });
+
+            var option = ((OptionSetMetadata)response.OptionSetMetadata).Options
+                .FirstOrDefault(o => o.Value == value);
+
+            return option?.Label.LocalizedLabels
+                .FirstOrDefault(l => l.LanguageCode == 1033)?.Label;
         }
 
         /// <summary>

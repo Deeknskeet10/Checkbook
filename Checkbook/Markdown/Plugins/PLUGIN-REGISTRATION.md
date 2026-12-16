@@ -2176,7 +2176,7 @@ to sort the right pane by **Message** then by **Primary Entity**.
 - [ ] FY27 fund model (all nullable — FY26 rows never carry them):
   - [ ] Table `book_fundedprogram` exists (primary name `book_name`)
   - [ ] `book_fund` has lookup `book_newfundedprogram` → `book_fundedprogram` (the plain `book_fundedprogram` logical name is taken by a legacy picklist on `book_fund`)
-  - [ ] Global choice `book_category` exists with **explicit values** RISK=0, TSP=1, RPA=2, CON=3 (must match `Constants/CategoryValues.cs`)
+  - [ ] Global choice `book_category` exists and is published (its English option labels go into FY27+ LOA names)
   - [ ] `book_fundingtrack` has choice column `book_category`
   - [ ] `book_fundingline` has choice column `book_category`
 - [ ] Env var `book_DistributionHoldingFundCenter` is defined and set to the A18 record's GUID

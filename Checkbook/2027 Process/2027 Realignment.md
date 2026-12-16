@@ -123,6 +123,18 @@ create a ledger pair but need no BE approval.
 Known existing quirk: sameness compares Fund, PG and SAG, but distributions use only Fund and PG.
 A SAG-only difference produces a distribution round trip that nets to zero.
 
+### Spend plans (revisit later)
+
+As of 2026-12-15, spend plans are paperwork that states submit. Nothing downstream uses them, so a
+realignment does not check them.
+
+A realignment can lower a debit PF's Funded below what is already planned against it. Approval does
+not warn about this. `SpendPlanValidator` compares Planned with Funded only when a spend plan row
+is saved, so the next edit to that plan's Planned amounts may be rejected until they are lowered.
+
+If spend plans start driving execution, decide whether approval should warn or block when Planned
+would exceed the remaining Funded. Turn-Ins and State Swaps do not check spend plans either.
+
 ---
 
 ## 3. Reversion plan

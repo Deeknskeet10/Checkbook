@@ -23,8 +23,9 @@ Replaces (deactivate, don't delete):
 1a. **FY27 fund-model columns** (see the "Schema + env vars" checklist in
    [`../PLUGIN-REGISTRATION.md`](../PLUGIN-REGISTRATION.md)): table
    `book_fundedprogram`, lookup `book_newfundedprogram` on `book_fund`, and
-   the `book_category` choice (explicit values matching
-   `Constants/CategoryValues.cs`) on `book_fundingtrack` + `book_fundingline`.
+   the global `book_category` choice on `book_fundingtrack` + `book_fundingline`.
+   The plugin reads each option's English label from the choice itself, so new
+   options only need to be published, with no code change.
    FY27+ LOA names are `{OPR}-{Fund}-{PG or SAG}-{FundedProgram}-{Category}`;
    the name builder refuses FY27+ grains missing either part, so FY27 FTs
    without a Category (or Funds without a Funded Program) are skipped and
