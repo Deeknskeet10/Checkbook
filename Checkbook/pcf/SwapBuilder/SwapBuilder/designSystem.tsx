@@ -34,9 +34,9 @@ import {
 // ─── Tokens (Design Documentation.md §2) ────────────────────────────────────
 
 export const CB = {
-  brand: "#2086ff",
-  brandHover: "#1a74e0",
-  brandPressed: "#1560bd",
+  brand: "#046ce4",
+  brandHover: "#035fc9",
+  brandPressed: "#0350a9",
   /** Brand alternative (aquamarine): Receiving-side titles. */
   brandAlt: "#06ae66",
 
@@ -49,7 +49,7 @@ export const CB = {
   inputFill: "#f7f7f7",
   inputHover: "#b2c3f4",
   adornment: "#5c5875",
-  focusRing: "rgba(32, 134, 255, .18)",
+  focusRing: "rgba(4, 108, 228, .18)",
   error: "#d13438",
   errorRing: "rgba(209, 52, 56, .15)",
   /** Error bar (ErrorBar): pale red fill; text 5.9:1 on it. */
@@ -328,7 +328,7 @@ export const buttonSize = {
   fontSize: "14px",
   ...shorthands.padding("8px", "10px"),
   columnGap: "8px",
-  "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+  "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "16px", height: "16px", fontSize: "16px" },
   "& .fui-Button__icon svg": { width: "16px", height: "16px" },
 };
 
@@ -428,7 +428,7 @@ export const useButtonStyles = makeStyles({
   minorAction: {
     fontSize: "12px",
     ...shorthands.padding("6px", "10px"),
-    "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+    "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "16px", height: "16px", fontSize: "16px" },
     "& .fui-Button__icon svg": { width: "16px", height: "16px" },
   },
   /**
@@ -438,7 +438,7 @@ export const useButtonStyles = makeStyles({
   larger: {
     ...shorthands.padding("10px", "14px"),
     columnGap: "6px",
-    "& .fui-Button__icon": { width: "20px", height: "20px", fontSize: "20px" },
+    "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "20px", height: "20px", fontSize: "20px" },
     "& .fui-Button__icon svg": { width: "20px", height: "20px" },
   },
   /** Load more: full width, 40px, link blue. */

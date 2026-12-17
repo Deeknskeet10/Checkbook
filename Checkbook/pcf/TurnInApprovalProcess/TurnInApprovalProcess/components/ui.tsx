@@ -19,9 +19,9 @@ import {
   webLightTheme,
 } from "@fluentui/react-components";
 
-export const BRAND = "#2086ff";
-const BRAND_HOVER = "#1a74e0";
-const BRAND_PRESSED = "#1560bd";
+export const BRAND = "#046ce4";
+const BRAND_HOVER = "#035fc9";
+const BRAND_PRESSED = "#0350a9";
 export const BRAND_LIGHT = "#78b6ff";
 export const BRAND_DARK = "#104079";
 const DANGER = "#9f151e";
@@ -89,7 +89,7 @@ const tinted = (rest: string, hover: string, pressed: string) => ({
   ...shorthands.padding("8px", "10px"),
   columnGap: "8px",
   "& .fui-Button__icon svg": { width: "16px", height: "16px" },
-  "& .fui-Button__icon": { color: "inherit", width: "16px", height: "16px", fontSize: "16px" },
+  "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", color: "inherit", width: "16px", height: "16px", fontSize: "16px" },
   ":hover": { color: hover, "& .fui-Button__icon": { color: "inherit" } },
   ":hover:active": { color: pressed, "& .fui-Button__icon": { color: "inherit" } },
   ":disabled": { ...disabledButton, color: rest },
@@ -131,7 +131,7 @@ export const useButtonStyles = makeStyles({
   larger: {
     ...shorthands.padding("10px", "14px"),
     columnGap: "6px",
-    "& .fui-Button__icon": { width: "20px", height: "20px", fontSize: "20px" },
+    "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "20px", height: "20px", fontSize: "20px" },
     "& .fui-Button__icon svg": { width: "20px", height: "20px" },
   },
   /** Dialog Cancel. */

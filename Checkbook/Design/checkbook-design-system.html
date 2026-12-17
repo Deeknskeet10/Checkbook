@@ -36,12 +36,12 @@
     --cb-border:          #e0e0e0;  /* colorNeutralStroke2 — table/row dividers */
     --cb-border-strong:   #d1d1d1;  /* colorNeutralStroke1 — outline inputs */
     --cb-input-hover:     #b2c3f4;  /* editable field hover border (2px) */
-    --cb-focus:           #2086ff;  /* keyboard focus ring */
+    --cb-focus:           #046ce4;  /* keyboard focus ring */
 
     /* Brand & semantic */
-    --cb-brand:           #2086ff;  /* checkbookTheme colorBrandBackground — primary button, checked controls, hover text */
-    --cb-brand-hover:     #1a74e0;
-    --cb-brand-pressed:   #1560bd;
+    --cb-brand:           #046ce4;  /* checkbookTheme colorBrandBackground — primary button, checked controls, hover text */
+    --cb-brand-hover:     #035fc9;
+    --cb-brand-pressed:   #0350a9;
     --cb-brand-tint:      #e8f2ff;  /* colorBrandBackground2 — Qty Type chip */
     --cb-brand-tint-line: #b3d4ff;  /* colorBrandBackground2Pressed */
     --cb-brand-light:     #78b6ff;  /* completed approval step fill */
@@ -97,7 +97,7 @@
 
     /* Numeric boxes (money / quantity) */
     --cb-adornment:       #5c5875;  /* $ / # prefix, bold (6.3:1 on the grey fill) */
-    --cb-focus-ring:      rgba(32, 134, 255, .18);  /* 3px halo on focused boxes */
+    --cb-focus-ring:      rgba(4, 108, 228, .18);  /* 3px halo on focused boxes */
     --cb-error-ring:      rgba(209, 52, 56, .15);
 
     /* Table */
@@ -171,7 +171,7 @@
   .cb-btn-solid.cb-btn-danger:active { background: color-mix(in srgb, var(--cb-danger) 62%, #000); }
   .cb-btn-primary   { border: none; background: var(--cb-brand); color: #fff; font-weight: 600; padding: 6px 16px; }
   .cb-btn-primary:hover  { background: var(--cb-brand-hover); }
-  .cb-btn-primary:active { background: #1560bd; }
+  .cb-btn-primary:active { background: #0350a9; }
   /* Destructive dialog confirm (e.g. Confirm denial): solid red, white label + icon */
   .cb-btn-primary.cb-btn-confirm-danger        { background: var(--cb-danger); color: #fff; }
   .cb-btn-primary.cb-btn-confirm-danger:hover  { background: #861219; }
@@ -653,7 +653,7 @@
 
 <h1>Checkbook Design System</h1>
 <p class="doc-sub">How every HTML Web Resource and PCF component in ARNG Checkbook should look and behave.</p>
-<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#2086ff</code>) · v1.5 · November 2026</p>
+<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.5 · November 2026</p>
 
 <nav class="toc">
   <a href="#principles">1 · Design principles</a>
@@ -700,7 +700,7 @@
   <div class="sw"><i style="background:#e0e0e0"></i><div><b>Pressed / border</b><code>--cb-pressed · #e0e0e0</code></div></div>
   <div class="sw"><i style="background:#d1d1d1"></i><div><b>Border strong</b><code>--cb-border-strong · #d1d1d1</code></div></div>
   <div class="sw"><i style="background:#b2c3f4"></i><div><b>Input hover border</b><code>--cb-input-hover · #b2c3f4</code></div></div>
-  <div class="sw"><i style="background:#2086ff"></i><div><b>Brand / focus</b><code>--cb-brand · #2086ff</code></div></div>
+  <div class="sw"><i style="background:#046ce4"></i><div><b>Brand / focus</b><code>--cb-brand · #046ce4</code></div></div>
   <div class="sw"><i style="background:#78b6ff"></i><div><b>Brand light</b><code>--cb-brand-light · #78b6ff</code></div></div>
   <div class="sw"><i style="background:#104079"></i><div><b>Brand dark</b><code>--cb-brand-dark · #104079</code></div></div>
   <div class="sw"><i style="background:#f0f0f0"></i><div><b>Inactive step</b><code>--cb-step-idle · #f0f0f0</code></div></div>
@@ -724,8 +724,8 @@
 
 <h3>Choice controls</h3>
 <div class="swatches">
-  <div class="sw"><i style="background:#2086ff"></i><div><b>Checked / switch on</b><code>--cb-brand · #2086ff</code></div></div>
-  <div class="sw"><i style="background:#1a74e0"></i><div><b>Brand hover</b><code>--cb-brand-hover · #1a74e0</code></div></div>
+  <div class="sw"><i style="background:#046ce4"></i><div><b>Checked / switch on</b><code>--cb-brand · #046ce4</code></div></div>
+  <div class="sw"><i style="background:#035fc9"></i><div><b>Brand hover</b><code>--cb-brand-hover · #035fc9</code></div></div>
   <div class="sw"><i style="background:#d9d9d9"></i><div><b>Unchecked border</b><code>--cb-control-line · #d9d9d9</code></div></div>
   <div class="sw"><i style="background:#f1f6ff"></i><div><b>Control row hover</b><code>--cb-control-hover-bg · #f1f6ff</code></div></div>
   <div class="sw"><i style="background:#c8c8c8"></i><div><b>Switch off</b><code>--cb-switch-off · #c8c8c8</code></div></div>
@@ -912,7 +912,7 @@
 </div>
 <table class="spec">
   <tr><th>Rule</th><th>Money <code>$</code></th><th>Quantity <code>#</code></th></tr>
-  <tr><td>Box</td><td colspan="2">32px tall, <code>#f7f7f7</code> fill, <b>no visible border at rest</b> (1px transparent, so nothing shifts), 6px radius, <code>0 10px</code> padding, 8px gap. Prefix 14px <b>700</b> <code>#5c5875</code> on the left. Value 14px, right-aligned, <code>tabular-nums</code>. Hover: white + border <code>#b2c3f4</code>. Focus: white + border <code>#2086ff</code> + 3px <code>#2086ff</code> halo at 18%.</td></tr>
+  <tr><td>Box</td><td colspan="2">32px tall, <code>#f7f7f7</code> fill, <b>no visible border at rest</b> (1px transparent, so nothing shifts), 6px radius, <code>0 10px</code> padding, 8px gap. Prefix 14px <b>700</b> <code>#5c5875</code> on the left. Value 14px, right-aligned, <code>tabular-nums</code>. Hover: white + border <code>#b2c3f4</code>. Focus: white + border <code>#046ce4</code> + 3px <code>#046ce4</code> halo at 18%.</td></tr>
   <tr><td>Unfocused</td><td><code>1,250.50</code>: always 2 decimals, comma separators, negatives <code>-4,800.00</code></td><td><code>1,200</code>: comma separators, no forced decimals</td></tr>
   <tr><td>Focused</td><td colspan="2">Separators are stripped and the raw number shows (<code>1250.50</code> / <code>1200</code>), with <b>all the text selected</b> for fast overwrite. Clicking the prefix or padding also focuses the input.</td></tr>
   <tr><td>Empty</td><td>Muted <code>0.00</code> placeholder</td><td>Muted <code>0</code> placeholder</td></tr>
@@ -926,7 +926,7 @@
 </table>
 
 <h3>Checkbox, radio &amp; switch</h3>
-<p>Light grey outline at rest and solid blue <code>#2086ff</code> when on. On hover, the row gets a soft <code>#f1f6ff</code> background, the <b>label text turns blue</b>, and an unchecked outline turns blue too. The label wraps the input, so the whole row is the hit area.</p>
+<p>Light grey outline at rest and solid blue <code>#046ce4</code> when on. On hover, the row gets a soft <code>#f1f6ff</code> background, the <b>label text turns blue</b>, and an unchecked outline turns blue too. The label wraps the input, so the whole row is the hit area.</p>
 <div class="stage">
   <div class="choice-grid">
     <span></span><span class="hd">Off</span><span class="hd">On</span><span class="hd">Hover</span><span class="hd">Disabled</span>
@@ -979,11 +979,11 @@
 </div>
 <table class="spec">
   <tr><th>Control</th><th>Spec</th></tr>
-  <tr><td>Checkbox</td><td>18px, radius <code>4px</code>, 1.5px <code>#d9d9d9</code> border on white. Checked: <code>#2086ff</code> fill with a white check. Mixed: blue fill with a white dash.</td></tr>
-  <tr><td>Radio</td><td>18px circle, 1.5px <code>#d9d9d9</code> border. Checked: 2px <code>#2086ff</code> ring + 11px blue dot. Groups stack vertically with 10px gaps.</td></tr>
-  <tr><td>Switch (standard)</td><td>40×24 pill, 18px white knob inset 3px, with a soft shadow. True = <code>#2086ff</code>, false = <code>#c8c8c8</code>. No extra class.</td></tr>
+  <tr><td>Checkbox</td><td>18px, radius <code>4px</code>, 1.5px <code>#d9d9d9</code> border on white. Checked: <code>#046ce4</code> fill with a white check. Mixed: blue fill with a white dash.</td></tr>
+  <tr><td>Radio</td><td>18px circle, 1.5px <code>#d9d9d9</code> border. Checked: 2px <code>#046ce4</code> ring + 11px blue dot. Groups stack vertically with 10px gaps.</td></tr>
+  <tr><td>Switch (standard)</td><td>40×24 pill, 18px white knob inset 3px, with a soft shadow. True = <code>#046ce4</code>, false = <code>#c8c8c8</code>. No extra class.</td></tr>
   <tr><td>Switch <code>.goodbad</code></td><td>Same shape. True = <code>#22b35e</code> green, false = <code>#e5484d</code> red. Use only when <i>both</i> states carry meaning (Valid / Invalid, Funded / Unfunded). Most on/off settings use standard.</td></tr>
-  <tr><td>Hover</td><td>Whole row gets a <code>#f1f6ff</code> background, and the label text turns <code>#2086ff</code>. Unchecked checkbox/radio border → <code>#2086ff</code>. No hover effect while disabled.</td></tr>
+  <tr><td>Hover</td><td>Whole row gets a <code>#f1f6ff</code> background, and the label text turns <code>#046ce4</code>. Unchecked checkbox/radio border → <code>#046ce4</code>. No hover effect while disabled.</td></tr>
   <tr><td>Label</td><td>14px <code>#242424</code>, 10px gap after the control. The row has <code>5px</code> padding and a <code>5px</code> radius, so the hover background frames it. Always give a visible label, or an <code>aria-label</code> in grid cells.</td></tr>
   <tr><td>Disabled</td><td>Same as buttons: <code>opacity: .7; filter: saturate(0)</code>, <code>cursor: not-allowed</code>.</td></tr>
   <tr><td>Switch vs checkbox</td><td>A switch takes effect immediately (it saves on toggle). A checkbox is a selection or a form value that is saved later.</td></tr>
@@ -1162,7 +1162,7 @@
 <table class="spec">
   <tr><th>State</th><th>Background</th><th>Text / icon</th></tr>
   <tr><td>Inactive</td><td><code>#f0f0f0</code> (<code>colorNeutralBackground4</code>)</td><td><code>#616161</code> (5.4:1); dot <code>r=4</code></td></tr>
-  <tr><td>Current</td><td>Brand blue <code>#2086ff</code></td><td>White; solid dot <code>r=6</code> (was ring + <code>r=4</code>)</td></tr>
+  <tr><td>Current</td><td>Brand blue <code>#046ce4</code></td><td>White; solid dot <code>r=6</code> (was ring + <code>r=4</code>)</td></tr>
   <tr><td>Completed</td><td><code>#78b6ff</code> (brand light)</td><td><code>#104079</code> (brand dark, 4.9:1); check circle</td></tr>
   <tr><td>Approved / Denied</td><td colspan="2">All steps inactive under a 50% tint overlay: ringed icon and 18px / 600 label. Approved <code>#107c10</code> on <code>#f1faf1</code>; denied <code>#d13438</code> on <code>#fdf3f4</code>, with a Denial Reason button (no icon). Nothing below</td></tr>
 </table>
@@ -1318,7 +1318,7 @@
     </div><div><div class="icon-name">Search</div><div class="icon-use">Search field <code>contentBefore</code> · <code>--cb-icon-subtle</code></div><div class="icon-src">Font Awesome Free 7 · magnifying-glass</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#2086ff" d="M320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320C64 461.4 178.6 576 320 576zM288 224C288 206.3 302.3 192 320 192C337.7 192 352 206.3 352 224C352 241.7 337.7 256 320 256C302.3 256 288 241.7 288 224zM280 288L328 288C341.3 288 352 298.7 352 312L352 400L360 400C373.3 400 384 410.7 384 424C384 437.3 373.3 448 360 448L280 448C266.7 448 256 437.3 256 424C256 410.7 266.7 400 280 400L304 400L304 336L280 336C266.7 336 256 325.3 256 312C256 298.7 266.7 288 280 288z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#046ce4" d="M320 576C461.4 576 576 461.4 576 320C576 178.6 461.4 64 320 64C178.6 64 64 178.6 64 320C64 461.4 178.6 576 320 576zM288 224C288 206.3 302.3 192 320 192C337.7 192 352 206.3 352 224C352 241.7 337.7 256 320 256C302.3 256 288 241.7 288 224zM280 288L328 288C341.3 288 352 298.7 352 312L352 400L360 400C373.3 400 384 410.7 384 424C384 437.3 373.3 448 360 448L280 448C266.7 448 256 437.3 256 424C256 410.7 266.7 400 280 400L304 400L304 336L280 336C266.7 336 256 325.3 256 312C256 298.7 266.7 288 280 288z"/></svg>
     </div><div><div class="icon-name">Info</div><div class="icon-use">Help tooltip trigger · <code>--cb-brand</code></div><div class="icon-src">Font Awesome Free 7 · circle-info (book_circleinfosolidfull)</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
@@ -1326,7 +1326,7 @@
     </div><div><div class="icon-name">Undo / Reset</div><div class="icon-use">Revert edits, reset filters · <code>--cb-icon-neutral</code></div><div class="icon-src">Font Awesome Free 7 · rotate-left (book_rotateleftsolidfull)</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.0.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#2086ff" d="M566.6 214.6L470.6 310.6C461.4 319.8 447.7 322.5 435.7 317.5C423.7 312.5 416 300.9 416 288L416 224L96 224C78.3 224 64 209.7 64 192C64 174.3 78.3 160 96 160L416 160L416 96C416 83.1 423.8 71.4 435.8 66.4C447.8 61.4 461.5 64.2 470.7 73.3L566.7 169.3C579.2 181.8 579.2 202.1 566.7 214.6zM169.3 566.6L73.3 470.6C60.8 458.1 60.8 437.8 73.3 425.3L169.3 329.3C178.5 320.1 192.2 317.4 204.2 322.4C216.2 327.4 224 339.1 224 352L224 416L544 416C561.7 416 576 430.3 576 448C576 465.7 561.7 480 544 480L224 480L224 544C224 556.9 216.2 568.6 204.2 573.6C192.2 578.6 178.5 575.8 169.3 566.7z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.0.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#046ce4" d="M566.6 214.6L470.6 310.6C461.4 319.8 447.7 322.5 435.7 317.5C423.7 312.5 416 300.9 416 288L416 224L96 224C78.3 224 64 209.7 64 192C64 174.3 78.3 160 96 160L416 160L416 96C416 83.1 423.8 71.4 435.8 66.4C447.8 61.4 461.5 64.2 470.7 73.3L566.7 169.3C579.2 181.8 579.2 202.1 566.7 214.6zM169.3 566.6L73.3 470.6C60.8 458.1 60.8 437.8 73.3 425.3L169.3 329.3C178.5 320.1 192.2 317.4 204.2 322.4C216.2 327.4 224 339.1 224 352L224 416L544 416C561.7 416 576 430.3 576 448C576 465.7 561.7 480 544 480L224 480L224 544C224 556.9 216.2 568.6 204.2 573.6C192.2 578.6 178.5 575.8 169.3 566.7z"/></svg>
     </div><div><div class="icon-name">Transfer / Swap</div><div class="icon-use">Realignment, State Swap · <code>--cb-brand</code></div><div class="icon-src">Font Awesome Free 7 · right-left (book_rightleftsolidfull)</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
@@ -1433,7 +1433,7 @@
   <li>Icon-only buttons have an <code>aria-label</code> and a tooltip.</li>
   <li>Disabled uses <code>opacity: .7; filter: saturate(0)</code>. Colors are not swapped.</li>
   <li>Primary/secondary buttons appear only in dialog footers.</li>
-  <li>Checkbox, radio and switch match §6: <code>#d9d9d9</code> outline, <code>#2086ff</code> when on, blue label on hover. Switch uses <code>.goodbad</code> only when both states carry meaning.</li>
+  <li>Checkbox, radio and switch match §6: <code>#d9d9d9</code> outline, <code>#046ce4</code> when on, blue label on hover. Switch uses <code>.goodbad</code> only when both states carry meaning.</li>
   <li>Editable inputs are filled-lighter <code>#f7f7f7</code> with a <code>#b2c3f4</code> hover border. Read-only fields have no fill.</li>
   <li>Numbers are right-aligned (header too), tabular, formatted as USD, with no spinners.</li>
   <li>Money (<code>$</code>) and quantity (<code>#</code>) use the numeric box: grey fill, no border at rest (white + border on hover/focus), 6px radius, bold prefix on the left. Formatted (<code>1,250.50</code>) unfocused, raw and fully selected on focus, <code>type="text"</code>.</li>

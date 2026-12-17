@@ -9,9 +9,9 @@ this document.
 |---|---|
 | **Baseline component** | Itemized Details Grid: [pcf/ItemizedDetailsGrid/ItemizedDetailsGrid/components/ItemizedDetailsGridApp.tsx](pcf/ItemizedDetailsGrid/ItemizedDetailsGrid/components/ItemizedDetailsGridApp.tsx) |
 | **Visual + code reference** | [Design/checkbook-design-system.html](Design/checkbook-design-system.html): 8.5in, printable to PDF, has live samples, the HTML CSS kit, and the raw SVG icon library |
-| **UI framework (PCF)** | Fluent UI v9 (`@fluentui/react-components`), `checkbookTheme` (= `webLightTheme` with brand `#2086ff`, §2), `makeStyles` |
+| **UI framework (PCF)** | Fluent UI v9 (`@fluentui/react-components`), `checkbookTheme` (= `webLightTheme` with brand `#046ce4`, §2), `makeStyles` |
 | **UI framework (HTML)** | Plain HTML/CSS using the `checkbook-kit` style block from the reference HTML |
-| **Version** | 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#2086ff`, checkbox / radio / switch restyled |
+| **Version** | 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
 
 > **About the `Design/` folder**
 > - `checkbook-design-system.html` is the **Checkbook** reference. Open it in a
@@ -65,8 +65,8 @@ shared `const` (see §9) instead of repeating them inline.
 | Button hover / pressed | `--cb-hover` / `--cb-pressed` | `colorSubtleBackgroundHover` / `…Pressed` | `#f5f5f5` / `#e0e0e0` |
 | Divider / strong border | `--cb-border` / `--cb-border-strong` | `colorNeutralStroke2` / `colorNeutralStroke1` | `#e0e0e0` / `#d1d1d1` |
 | Input hover border (2px) | `--cb-input-hover` | literal | `#b2c3f4` |
-| Brand / focus | `--cb-brand` | `tokens.colorBrandBackground` (via `checkbookTheme`) | `#2086ff` |
-| Brand hover / pressed | `--cb-brand-hover` / `--cb-brand-pressed` | `colorBrandBackgroundHover` / `…Pressed` | `#1a74e0` / `#1560bd` |
+| Brand / focus | `--cb-brand` | `tokens.colorBrandBackground` (via `checkbookTheme`) | `#046ce4` |
+| Brand hover / pressed | `--cb-brand-hover` / `--cb-brand-pressed` | `colorBrandBackgroundHover` / `…Pressed` | `#035fc9` / `#0350a9` |
 | Brand light (§8 Approval process) | `--cb-brand-light` | `CB.brandLight` | `#78b6ff` — fill of a completed step |
 | Brand dark (§8 Approval process) | `--cb-brand-dark` | `CB.brandDark` | `#104079` — text/icon on `brandLight` (4.9:1) |
 | Inactive step (§8 Approval process) | `--cb-step-idle` | `tokens.colorNeutralBackground4` | `#f0f0f0` — text `colorNeutralForeground3` `#616161` (5.4:1) |
@@ -89,7 +89,7 @@ shared `const` (see §9) instead of repeating them inline.
 
 | Role | CSS variable | PCF | Value |
 |---|---|---|---|
-| Checked fill, radio ring/dot, switch on, hover label | `--cb-brand` | `colorCompoundBrand*` (via `checkbookTheme`) | `#2086ff` |
+| Checked fill, radio ring/dot, switch on, hover label | `--cb-brand` | `colorCompoundBrand*` (via `checkbookTheme`) | `#046ce4` |
 | Unchecked checkbox / radio border | `--cb-control-line` | `CB.controlLine` | `#d9d9d9` |
 | Control row hover background | `--cb-control-hover-bg` | `CB.controlHoverBg` | `#f1f6ff` |
 
@@ -102,7 +102,7 @@ shared `const` (see §9) instead of repeating them inline.
 | `+N` border / text | `--cb-chip-more-line` / `--cb-chip-more-text` | `CB.chipMoreLine` / `CB.chipMoreText` | `#6b7280` / `#374151` (10.3:1) |
 | Chip dot hues, in order | `--cb-hue-category` · `-qtytype` · `-class` · `-origin` · `-phase` · `-priority` · `-fundingmode` · `-lin` · `-country` | `CHIP_HUES` map | `#16a34a` · `#2563eb` · `#7c3aed` · `#d97706` · `#0d9488` · `#db2777` · `#4f46e5` · `#0891b2` · `#65a30d` |
 | Saved / Error badge | `--cb-badge-saved` / `--cb-badge-error` | `CB.badgeSaved` / `CB.badgeError` | `#15803d` (5.0:1) / `#b91c1c` (6.5:1), white text |
-| Label / hyperlink label fill, hover | `--cb-label-bg` / `--cb-label-bg-hover` | `CB.labelBg` / `CB.labelBgHover` | `#e8f2ff` / `#d3e6ff`, text `CB.brandPressed` `#1560bd` |
+| Label / hyperlink label fill, hover | `--cb-label-bg` / `--cb-label-bg-hover` | `CB.labelBg` / `CB.labelBgHover` | `#e8f2ff` / `#d3e6ff`, text `CB.brandPressed` `#0350a9` |
 | Status success | `--cb-status-success-bg` / `-fg` | `STATUS.success` | `#e2fcdc` / `#14532d` (8.3:1) |
 | Status warning | `--cb-status-warning-bg` / `-fg` | `STATUS.warning` | `#fef3c7` / `#78350f` (8.2:1) |
 | Status danger | `--cb-status-danger-bg` / `-fg` | `STATUS.danger` | `#fee2e2` / `#7f1d1d` (8.2:1) |
@@ -115,9 +115,9 @@ Every text color passes 4.5:1 on its fill. **Do not lighten any of them.**
 
 | Role | CSS variable | PCF | Value |
 |---|---|---|---|
-| Box border | n/a | n/a | `transparent` at rest. Hover `#b2c3f4`, focus `#2086ff` |
+| Box border | n/a | n/a | `transparent` at rest. Hover `#b2c3f4`, focus `#046ce4` |
 | `$` / `#` prefix (bold) | `--cb-adornment` | `CB.adornment` | `#5c5875` (6.3:1 on the grey fill) |
-| Focus halo | `--cb-focus-ring` | `CB.focusRing` | `rgba(32,134,255,.18)` |
+| Focus halo | `--cb-focus-ring` | `CB.focusRing` | `rgba(4, 108, 228,.18)` |
 | Invalid border / halo | `--cb-error` / `--cb-error-ring` | `CB.error` / `CB.errorRing` | `#d13438` / `rgba(209,52,56,.15)` |
 
 ### Table
@@ -136,12 +136,12 @@ Every text color passes 4.5:1 on its fill. **Do not lighten any of them.**
 
 Fluent's `webLightTheme` brand is `#0f6cbd`. Every PCF wraps its UI in
 `<FluentProvider theme={checkbookTheme}>` so primary buttons, focus, links and
-checked controls pick up the softer `#2086ff`:
+checked controls pick up the softer `#046ce4`:
 
 ```tsx
 import { webLightTheme, Theme } from "@fluentui/react-components";
 
-const BRAND = "#2086ff", BRAND_HOVER = "#1a74e0", BRAND_PRESSED = "#1560bd";
+const BRAND = "#046ce4", BRAND_HOVER = "#035fc9", BRAND_PRESSED = "#0350a9";
 
 export const checkbookTheme: Theme = {
   ...webLightTheme,
@@ -170,10 +170,9 @@ export const checkbookTheme: Theme = {
 };
 ```
 
-> **Contrast:** white 14px text on `#2086ff` is about **3.4:1**. That is below
-> WCAG AA's 4.5:1 for normal text, but above the 3:1 required for UI parts
-> (checkbox fills, switch tracks, borders). Keep primary-button labels
-> semibold (600). Don't use `#2086ff` for long runs of body text.
+> **Contrast:** white 14px text on `#046ce4` is about **4.9:1**, which passes
+> WCAG AA's 4.5:1 for normal text. Keep primary-button labels semibold (600).
+> Don't use `#046ce4` for long runs of body text.
 
 **Retire these:** Fluent **v8** hex values are hardcoded across many current
 PCFs and `book_stateSpendPlan.html`: `#605e5c`, `#323130`, `#a19f9d`,
@@ -292,6 +291,10 @@ Every button starts from `<Button appearance="subtle" size="small" icon={<XIcon 
 | **minor-action** | 12px label, `padding: 6px 10px`, 16px icon | `buttons.minorAction` (below) |
 
 The 8px icon gap is `column-gap` on the button, so an icon-only button stays centred.
+Fluent's own icon margin (`margin-right` 4–6px on the icon slot) is zeroed in every
+size rule (`marginLeft: 0, marginRight: 0` on `.fui-Button__icon`), so `column-gap`
+is the **only** space between icon and label. Without that the real gap was 12–14px.
+A button that sets no `column-gap` gets 0 gap, so give it one if it has an icon and a label.
 
 ### Button classes
 
@@ -396,18 +399,18 @@ editableField: {
 
 ### 6.1 Checkbox, radio & switch
 
-Light grey outline at rest, solid `#2086ff` when on. **On hover, the row gets
+Light grey outline at rest, solid `#046ce4` when on. **On hover, the row gets
 a soft `#f1f6ff` background and the label text turns blue**, and an unchecked
 checkbox/radio outline turns blue too. See
 the live samples in [the HTML reference §6](Design/checkbook-design-system.html).
 
 | Control | Spec |
 |---|---|
-| **Checkbox** | 18px square, radius `4px`, 1.5px `#d9d9d9` border on white. Checked = `#2086ff` fill + white check. Mixed (select-all) = blue fill + white dash. |
-| **Radio** | 18px circle, 1.5px `#d9d9d9` border. Checked = 2px `#2086ff` ring + 11px blue dot. Groups stack vertically, 10px apart. |
-| **Switch: standard** (no class) | 40×24 pill, 18px white knob inset 3px, with a soft shadow. **True = blue `#2086ff`, false = gray `#c8c8c8`.** |
+| **Checkbox** | 18px square, radius `4px`, 1.5px `#d9d9d9` border on white. Checked = `#046ce4` fill + white check. Mixed (select-all) = blue fill + white dash. |
+| **Radio** | 18px circle, 1.5px `#d9d9d9` border. Checked = 2px `#046ce4` ring + 11px blue dot. Groups stack vertically, 10px apart. |
+| **Switch: standard** (no class) | 40×24 pill, 18px white knob inset 3px, with a soft shadow. **True = blue `#046ce4`, false = gray `#c8c8c8`.** |
 | **Switch: `goodbad`** | Same shape. **True = green `#22b35e`, false = red `#e5484d`.** Use only when *both* states mean something (Valid / Invalid, Funded / Unfunded). Plain on/off settings use standard. |
-| **Hover** | The whole row gets a `#f1f6ff` background, the label turns `#2086ff`, and an unchecked checkbox/radio border turns `#2086ff`. No hover effect when disabled. |
+| **Hover** | The whole row gets a `#f1f6ff` background, the label turns `#046ce4`, and an unchecked checkbox/radio border turns `#046ce4`. No hover effect when disabled. |
 | **Label / row** | 14px `#242424`, 10px gap after the control. The row has `5px` padding and a `5px` radius, so the hover background frames control + label. Always give a visible label, or an `aria-label` inside grid cells. |
 | **Disabled** | Same as buttons: `opacity: .7; filter: saturate(0)`, `cursor: not-allowed`. |
 | **Switch vs checkbox** | A switch takes effect immediately (it saves on toggle). A checkbox is a selection or a form value that is saved later. |
@@ -507,7 +510,7 @@ See the live states in [the HTML reference, *Money & quantity*](Design/checkbook
 | Prefix | On the **left**. 14px, **bold (700)**, `#5c5875` (`--cb-adornment`), not selectable. Clicking it focuses the input. |
 | Value | 14px `#242424`, **right-aligned**, `tabular-nums` |
 | Hover | Fill turns white, border `#b2c3f4` |
-| Focus | Fill white, border `#2086ff` + 3px halo `rgba(32,134,255,.18)` |
+| Focus | Fill white, border `#046ce4` + 3px halo `rgba(4, 108, 228,.18)` |
 | Invalid | Border `#d13438` + 3px red halo until the next focus. PCF also sets the row **Error** badge (§8). |
 | Disabled | `opacity: .7; filter: saturate(0)`, `#fafafa` fill |
 | Width | Money 120–140px · Quantity 88–110px |
@@ -813,9 +816,8 @@ never by taste:
 
 A **status label's shape without the icon** — for a fixed attribute of the
 record that is not a state, such as a TDC. 24px tall, full radius, `0 10px`
-padding, 11px / **600**, fill `#e8f2ff` (`CB.labelBg`), text `#1560bd`
-(`CB.brandPressed`, ≈5.5:1 on the fill — a solid `#2086ff` with white text is
-only 3.6:1 and fails AA at this size). Long text ellipsizes inside the pill and
+padding, 11px / **600**, fill `#e8f2ff` (`CB.labelBg`), text `#0350a9`
+(`CB.brandPressed`, ≈6.8:1 on the fill). Long text ellipsizes inside the pill and
 the full text goes in `title`. Component: `TagLabel`.
 
 ### Hyperlink label
@@ -825,15 +827,24 @@ The **Label plus a 12px link icon on its left** (`currentColor`, SVG Repo
 related record. It **always opens in a new tab** (`navigation.openForm` with
 `openInNewWindow: true`), so the user keeps their place in the grid; the icon
 is the promise of that. Hover fill `#d3e6ff` (`CB.labelBgHover`); keyboard
-focus shows a 2px `#2086ff` ring; `aria-label` = "<text> (opens in a new tab)".
+focus shows a 2px `#046ce4` ring; `aria-label` = "<text> (opens in a new tab)".
 Component: `HyperlinkLabel`. Use `TagLabel` instead when the record has no
 link target.
+
+### Record link
+
+The **full name of the record picked in a combo box**, as a link directly under
+that box: `#1e3a8a` (`CB.recordLink`), 600, underlined, with the link icon on its
+**right**. It is a real `<a href>` to the record's main form and opens in a new
+tab. Font size follows its context (16px as a block title). Component:
+`RecordLink`. Used for Prioritizations and Requirement Fundings in the
+Realignment and Turn-In builders; Prioritization Funding stays plain text.
 
 ### Note cell: long free text in a grid
 
 Comments don't get an inline Textarea in a row. The cell is a **read-only
 preview capped at 120 × 50px** (11px, line-height 1, no resize, overflow
-hidden) and the **whole box is clickable**. A **20px brand-blue (`#2086ff`)
+hidden) and the **whole box is clickable**. A **20px brand-blue (`#046ce4`)
 rounded square (6px radius) with a white 12px icon** sits at its bottom-right
 and says what clicking does:
 
@@ -937,7 +948,7 @@ $1,143,958.77     ← new amount, colored, bold
 | Side | Change | Color |
 |---|---|---|
 | Receiving (allocation) | `(+$x)` | green `CB.addText` `#0f7a58` |
-| Sending (reduction) | `(−$x)` | blue `CB.brandPressed` `#1560bd` |
+| Sending (reduction) | `(−$x)` | blue `CB.brandPressed` `#0350a9` |
 | Sending more than the detail's Funded | `(−$x)` | red `CB.danger` `#9f151e` (change and new amount) |
 
 ### Components (PCF)
@@ -1090,7 +1101,7 @@ between them.** The row reads as one continuous bar, with the outer ends rounded
 | State | Background | Text + icon | Icon |
 |---|---|---|---|
 | **Inactive** (not reached yet) | `colorNeutralBackground4` `#f0f0f0` | `colorNeutralForeground3` `#616161` | small dot, `r="4"` |
-| **Current** | brand blue `colorBrandBackground` `#2086ff` | white `#ffffff` | solid dot, **`r="6"`** (was `r="4"` inside a ring) |
+| **Current** | brand blue `colorBrandBackground` `#046ce4` | white `#ffffff` | solid dot, **`r="6"`** (was `r="4"` inside a ring) |
 | **Completed** | **`CB.brandLight` `#78b6ff`** | **`CB.brandDark` `#104079`** | solid circle `r="9"` with white check (unchanged) |
 
 **Realignment step sets** (`RealignmentApprovalProcess`)
@@ -1133,8 +1144,8 @@ export const CB = {
 } as const;
 ```
 
-**Contrast:** `#104079` on `#78b6ff` = 4.9:1 (AA). White on `#2086ff` = 3.4:1, which
-is the existing brand-button trade-off (§2), so keep the label 600 weight.
+**Contrast:** `#104079` on `#78b6ff` = 4.9:1 (AA). White on `#046ce4` = 4.9:1 (AA), so keep
+the label 600 weight.
 `#616161` on `#f0f0f0` = 5.4:1.
 
 **Geometry.** Round the corners with `borderRadius`, and shape the points/notches
@@ -1179,7 +1190,7 @@ The old 2px `outline` on the current step is **removed** (it would be clipped by
 
 | Element | Spec |
 |---|---|
-| **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#2086ff` (hover `#1a74e0`, pressed `#1560bd`), 14px / 600, `8px 10px`, 16px icon |
+| **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#046ce4` (hover `#035fc9`, pressed `#0350a9`), 14px / 600, `8px 10px`, 16px icon |
 | **Deny** | Same shape as Approve with the X icon, label and icon `#9f151e` |
 | **Dialog footer** | Secondary Cancel, then **Confirm denial** as a destructive confirm: solid `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and X icon (§5) |
 | **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason behind its Denial Reason button |
@@ -1197,7 +1208,7 @@ The old 2px `outline` on the current step is **removed** (it would be clipped by
 
 Controls without a shared `designSystem.tsx` (both approval controls today) run on
 `webLightTheme`, whose brand token is a different blue, so they declare `BRAND`
-`#2086ff`, `BRAND_LIGHT` and `BRAND_DARK` as local constants.
+`#046ce4`, `BRAND_LIGHT` and `BRAND_DARK` as local constants.
 
 ### Feedback
 
@@ -1285,7 +1296,7 @@ Keep Fluent's surface defaults; style only what is listed here.
 | **Text input** | `Textarea appearance="filled-lighter"` with the §6 editable style (`#f7f7f7`; white + 2px `#b2c3f4` on hover), `rows={4}`, full width, an `aria-label`, and a placeholder that says whether it is required |
 | **Footer** | `DialogActions`, right-aligned, `8px` gap. Order: `[Back] [Cancel]` → confirm, rightmost |
 | **Cancel / Back** | `appearance="secondary"`: white, 1px `#d1d1d1` border, 600 |
-| **Confirm** | `appearance="primary"`: brand `#2086ff`, white label |
+| **Confirm** | `appearance="primary"`: brand `#046ce4`, white label |
 | **Destructive confirm** | Primary shape filled `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and icon. The label names the action ("Confirm denial"), never "OK" or "Yes" |
 
 **Behaviour**
@@ -1367,9 +1378,9 @@ Rules:
 | Delete | `#9f151e` | Delete, Remove, Delete Selected |
 | Refresh | `#727272` | Reload data + totals |
 | Search | `#989898` | Search field `contentBefore` |
-| Info | `#2086ff` | Help tooltip trigger |
+| Info | `#046ce4` | Help tooltip trigger |
 | Undo / Reset | `#727272` | Revert edits, reset filters |
-| Transfer | `#2086ff` | Realignment, State Swap |
+| Transfer | `#046ce4` | Realignment, State Swap |
 | Calendar | `#727272` | Dates, Spend Plan periods |
 | Edit, Close, Filter, Download, Open record, Chevrons | `#727272` | As named |
 | More (⋯) | `#424242` | Row overflow menu, always the last row action |
@@ -1404,7 +1415,7 @@ export const CB = {
   iconSubtle: "#989898",
   link:       "#5b9bd5",
   linkHover:  "#2e5f8a",
-  brand:      "#2086ff",
+  brand:      "#046ce4",
   controlLine:"#d9d9d9",
   controlHoverBg: "#f1f6ff",
   adornment:  "#5c5875",
@@ -1415,7 +1426,7 @@ export const CB = {
   chipMoreText: "#374151",
   badgeSaved: "#15803d",
   badgeError: "#b91c1c",
-  focusRing:  "rgba(32, 134, 255, .18)",
+  focusRing:  "rgba(4, 108, 228, .18)",
   error:      "#d13438",
   errorRing:  "rgba(209, 52, 56, .15)",
   switchOff:  "#c8c8c8",
@@ -1488,7 +1499,7 @@ Copy into the PR description for any new or restyled component.
 - [ ] Icon-only buttons have an `aria-label` and a tooltip.
 - [ ] Disabled = `opacity: .7; filter: saturate(0)`, no color swap.
 - [ ] `primary` / `secondary` appearances only in dialog footers.
-- [ ] Checkbox / radio / switch per §6.1: `#d9d9d9` outline, `#2086ff` when on, blue label on hover. Switch uses `goodbad` only when both states carry meaning.
+- [ ] Checkbox / radio / switch per §6.1: `#d9d9d9` outline, `#046ce4` when on, blue label on hover. Switch uses `goodbad` only when both states carry meaning.
 - [ ] Editable inputs: `#f7f7f7` fill, `#b2c3f4` 2px hover border. Read-only: no fill. Locked: plain text.
 - [ ] Numbers right-aligned (header too), tabular, USD, no spinners.
 - [ ] Money (`$`) and quantity (`#`) use the §6.2 numeric box: grey fill, no border at rest (white + border on hover/focus), 6px radius, bold prefix on the left. Formatted unfocused, raw and fully selected on focus, `type="text"`. Esc reverts. Never saves NaN or a blank as 0.

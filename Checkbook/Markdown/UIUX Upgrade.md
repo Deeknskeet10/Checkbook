@@ -60,9 +60,11 @@ and UX-test them together.
 | ✅ SwapBuilder | Marked upgraded on request 2026-12-07. Work log below. |
 | ✅ StateSwapApprovalProcess | Marked upgraded on request 2026-12-07, with SwapBuilder (same form). §8 Approval process stepper, Approved / Denied outcome overlay, Approve / Deny buttons, Deny dialog, banners and `checkbookTheme` (v0.2.4). Tinted outcome overlay (green approved), Denial Reason dialog, nothing below the bar (v0.2.6). Outcome overlay covers the panel padding (v0.2.8). §5 bordered + colored-hover on Approve, Deny, Cancel, Close, Denial Reason and Return to editing (v0.2.10). |
 
-### In progress (0)
+### In progress (1)
 
-None. Pick the next control from *Not started*.
+| PCF | Notes |
+|---|---|
+| 🔄 RequirementFundingTab | 2026-12-16. Own `designSystem.tsx` (PrioritizationFundingGrid copy + `CollapsiblePanel` from SwapBuilder) + `checkbookTheme`. Requirement Details, Requirement Fundings, Funding by Prioritizations and Funding by Requirement Details are §8 collapsible panels, **all open by default**; open / closed is kept in the tab so it survives the reload after every save. Only the first load of a Requirement shows the spinner and hides the panels; later reloads update in place, so the Prioritization grid's Allocate dialog stays open through Save / Add / Delete (Requirement Details and Requirement Detail Funding are keyed on a data version so they still rebuild with fresh rows). Requirement Fundings is a §7 table, compact on request (40px header band, **24px** minimum cell height with `6px 16px` padding (rows come to about 32px) instead of the spacious 56px / `12px 16px`, hairlines, numbers right-aligned, `Link as="button"` record links). Toolbar: §6 Fiscal Year picker, summary chips. §8 waiting panel. Not upgraded: the grids inside the panels (Requirement Details rank list, Requirement Detail Funding grid) keep their own styling; PrioritizationFundingGrid is already upgraded. |
 
 ### Work log: RealignmentBuilder and SwapBuilder
 
@@ -100,7 +102,11 @@ Done:
 Still to do against §12:
 - [ ] Final §12 pass, ship, UX test (both panels editable at once for admins: check a save in one panel doesn't surprise them by reloading the other).
 
-### Not started (22)
+**Selected record names** (2026-12-16, requested for TurnInBuilder, RealignmentBuilder and SwapBuilder together, outside the one-at-a-time rule; not yet UX-tested): the selected Prioritization / Requirement Funding name is **16px brand blue** (`CB.brand`) in all three. `RecordLink` (TurnIn and Realignment copies) now uses brand blue 16px instead of dark blue `#1e3a8a` (token `CB.recordLink` removed); Realignment's selected Prioritization Funding name (`selectedName`) and SwapBuilder's picked Receiving line (`pickedLineName`, was 14px black) match. RealignmentBuilder only: `padding: 8px 4px` on `RecordLink` and `selectedName`. The Receiving aquamarine titles in SwapBuilder are unchanged.
+
+**Brand blue is now `#046ce4`** (was `#2086ff`; 2026-12-16, requested for every upgraded control). Hover `#035fc9` and pressed `#0350a9` are darkened to match (were `#1a74e0` / `#1560bd`), and the focus halo is `rgba(4, 108, 228, .18)`. Applied to the `designSystem.tsx` copies in ItemizedDetailsGrid, PrioritizationFundingGrid, RealignmentBuilder, SwapBuilder and TurnInBuilder, to `ui.tsx` in the three ApprovalProcess controls, and to `Design Documentation.md` and `Design/checkbook-design-system.html`. White on the new brand is 4.9:1 (AA). Older version-log entries above still quote `#2086ff`.
+
+### Not started (21)
 
 | PCF | Notes |
 |---|---|
@@ -116,7 +122,6 @@ Still to do against §12:
 | ⬜ RealignmentsFlow | |
 | ⬜ RequirementDetailFundingGrid | One input already has the editable fill; nothing else. |
 | ⬜ RequirementDetailsRank | |
-| ⬜ RequirementFundingTab | |
 | ⬜ RequirementSpendPlanGrid | One input already has the editable fill; nothing else. |
 | ⬜ SpendPlanCalendar | |
 | ⬜ SpendPlanGrid | |

@@ -15,7 +15,7 @@ import { Banner } from "./Banner";
 import { ListDropdown } from "./ListDropdown";
 import { AmountBox } from "./AmountBox";
 import { FigureCard } from "./FigureCard";
-import { CB, ChipData, ChipList, SaveIcon, borderedClass, useButtonStyles } from "./designSystem";
+import { CB, ChipData, ChipList, RecordLink, SaveIcon, borderedClass, useButtonStyles } from "./designSystem";
 import { loadActualStates, loadPrioFunding, searchFundCenters, PfFunding } from "./lookups";
 
 import {
@@ -31,6 +31,7 @@ import {
   ITEMS_SAVED_EVENT,
   ENTRY_MODE_STATE,
   STATECODE_ACTIVE,
+  NOT_CENTRALLY_MANAGED,
   EPS,
   num,
   money,
@@ -253,6 +254,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   // Thousands per FY, so never preloaded. Each side's Prioritization box searches for names that
   //   start with  SelectedFiscalYear-SelectedState-SelectedFundCenter-   ("FY2027-Maryland-A20MD-")
   //   and contain the text typed into the box                             ("Util")
+  // Prioritizations of Centrally Managed Requirements are left out (NOT_CENTRALLY_MANAGED).
   // (the FY27+ name PrioritizationNameSetter stamps: FY-State-FundCenter-Requirement). startswith
   // uses the book_name index (unique key) to narrow first; contains then runs on that small set.
   // State is always selected (ActualStateList, defaults to the first); the Fund Center is optional
@@ -293,6 +295,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
         : `${selectedFiscalYear}-${selectedState.name}-`;
       let filter =
         `statecode eq ${STATECODE_ACTIVE} and book_newfiscalyear eq ${fiscalYear}` +
+        ` and ${NOT_CENTRALLY_MANAGED}` +
         ` and startswith(book_name,${odataString(prefix)})`;
       if (typed) filter += ` and contains(book_name,${odataString(typed)})`;
       if (excludeId) filter += ` and book_prioritizationid ne ${excludeId}`;
@@ -722,7 +725,7 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
   const renderPfInfo = (pf: PfFunding | null): React.ReactElement | null =>
     pf && (
       <div className={styles.field}>
-        <Text className={styles.pfName}>{pf.rfName}</Text>
+        <Text className={styles.selectedName}>{pf.rfName}</Text>
         <ChipList chips={fundingChips(pf)} />
       </div>
     );
@@ -942,6 +945,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                           setDebitPrioId(p.id);
                         }}
                       />
+                      {debitPrio && (
+                        <RecordLink table={PRIORITIZATION} id={debitPrio.id}>
+                          {debitPrio.name}
+                        </RecordLink>
+                      )}
                     </div>
                     <div className={styles.field}>
                       <Label weight="semibold">Prioritization Funding</Label>
@@ -992,6 +1000,11 @@ export const StateBuilder: React.FC<StateBuilderProps> = ({ webAPI, recordId, us
                           setCreditPrioId(p.id);
                         }}
                       />
+                      {creditPrio && (
+                        <RecordLink table={PRIORITIZATION} id={creditPrio.id}>
+                          {creditPrio.name}
+                        </RecordLink>
+                      )}
                     </div>
                     <div className={styles.field}>
                       <Label weight="semibold">Prioritization Funding</Label>

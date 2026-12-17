@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Base;
@@ -22,6 +24,9 @@ namespace Checkbook.Plugins.Validation
     ///   2. Shape-based prerequisites (unchanged Case 1/2/3) — the right approval
     ///      must be present for the realignment's shape (RF-level vs Prio-to-Prio,
     ///      Same Fund/SAG vs Cross Fund/SAG).
+    ///
+    /// Between the two, approvals (not denials) are rejected when any Requirement the
+    /// realignment touches is Centrally Managed (book_national).
     ///
     /// After the checks pass, stamps the audit fields for each approval that
     /// transitions to Approved this Update (book_newstateapprovedby/on,
@@ -155,6 +160,9 @@ namespace Checkbook.Plugins.Validation
                 tracing.Trace("Denial — role gate passed; skipping shape prerequisite checks.");
                 return;
             }
+
+            // Approvals only (denials returned above), so a blocked realignment can still be denied.
+            EnforceNotCentrallyManaged(service, tracing, target, context.PrimaryEntityId);
 
             // ---- 2. Shape-based prerequisites (unchanged Case 1/2/3) ----
             var sameFundSAG = GetEffectiveBool(target, preImage, RealignmentsAttributes.SameFundandSAG);
@@ -394,6 +402,128 @@ namespace Checkbook.Plugins.Validation
                 fy.GetAttributeValue<OptionSetValue>(RealignmentsAttributes.NewFiscalYear)?.Value
                 ?? fy.GetAttributeValue<OptionSetValue>(RealignmentsAttributes.FiscalYear)?.Value;
             return !FiscalYearHelper.IsLegacyFiscalYear(fiscalYear);
+        }
+
+        /// <summary>
+        /// Server-side mirror of the RealignmentBuilder filter: a Centrally Managed Requirement
+        /// (book_national) cannot be realigned, on either path or in any fiscal year. Checks every
+        /// Requirement behind the parent lookups and the active items, through their Requirement
+        /// Fundings, Prioritizations, Prioritization Fundings and Requirement Detail Fundings.
+        /// </summary>
+        private static void EnforceNotCentrallyManaged(
+            IOrganizationService service, ITracingService tracing, Entity target, Guid realignmentId)
+        {
+            var prios = new HashSet<Guid>();
+            var rfs = new HashSet<Guid>();
+            var requirements = new HashSet<Guid>();
+
+            Action<HashSet<Guid>, EntityReference> add = (set, reference) =>
+            {
+                if (reference != null) set.Add(reference.Id);
+            };
+
+            // 1. Parent lookups (legacy single-row rows have only these). Read live, overlaid with
+            //    this save's payload: the step's pre-image need not carry them.
+            var parent = service.Retrieve(EntityNames.Realignments, realignmentId,
+                new ColumnSet(
+                    RealignmentsAttributes.DebitedPrioritization,
+                    RealignmentsAttributes.CreditedPrioritization,
+                    RealignmentsAttributes.DebitedRequirement,
+                    RealignmentsAttributes.CreditedRequirement));
+            Func<string, EntityReference> effective = attr => target.Contains(attr)
+                ? target.GetAttributeValue<EntityReference>(attr)
+                : parent.GetAttributeValue<EntityReference>(attr);
+            add(prios, effective(RealignmentsAttributes.DebitedPrioritization));
+            add(prios, effective(RealignmentsAttributes.CreditedPrioritization));
+            add(rfs, effective(RealignmentsAttributes.DebitedRequirement));
+            add(rfs, effective(RealignmentsAttributes.CreditedRequirement));
+
+            // 2. Active items.
+            var items = new QueryExpression(RealignmentItemAttributes.EntityLogicalName)
+            {
+                ColumnSet = new ColumnSet(
+                    RealignmentItemAttributes.DebitPrioritizationFunding,
+                    RealignmentItemAttributes.DebitRequirementDetailFunding,
+                    RealignmentItemAttributes.DebitRequirementFunding,
+                    RealignmentItemAttributes.CreditRequirementFunding),
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions =
+                    {
+                        new ConditionExpression(RealignmentItemAttributes.Realignment, ConditionOperator.Equal, realignmentId),
+                        new ConditionExpression(RealignmentItemAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active),
+                    },
+                },
+            };
+            foreach (var item in service.RetrieveMultiple(items).Entities)
+            {
+                add(rfs, item.GetAttributeValue<EntityReference>(RealignmentItemAttributes.DebitRequirementFunding));
+                add(rfs, item.GetAttributeValue<EntityReference>(RealignmentItemAttributes.CreditRequirementFunding));
+
+                var pfRef = item.GetAttributeValue<EntityReference>(RealignmentItemAttributes.DebitPrioritizationFunding);
+                if (pfRef != null)
+                {
+                    var pf = service.Retrieve(EntityNames.PrioritizationFunding, pfRef.Id,
+                        new ColumnSet(
+                            PrioritizationFundingAttributes.Prioritization,
+                            PrioritizationFundingAttributes.RequirementFunding));
+                    add(prios, pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.Prioritization));
+                    add(rfs, pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.RequirementFunding));
+                }
+
+                var rdfRef = item.GetAttributeValue<EntityReference>(RealignmentItemAttributes.DebitRequirementDetailFunding);
+                if (rdfRef != null)
+                {
+                    var rdf = service.Retrieve(EntityNames.RequirementDetailFunding, rdfRef.Id,
+                        new ColumnSet(RequirementDetailFundingAttributes.RequirementFunding));
+                    add(rfs, rdf.GetAttributeValue<EntityReference>(RequirementDetailFundingAttributes.RequirementFunding));
+                }
+            }
+
+            // 3. Prioritization -> its direct Requirement (FY27+) and its RF (legacy shape).
+            foreach (var id in prios)
+            {
+                var prio = service.Retrieve(EntityNames.Prioritization, id,
+                    new ColumnSet(PrioritizationAttributes.Requirement, PrioritizationAttributes.RequirementFunding));
+                add(requirements, prio.GetAttributeValue<EntityReference>(PrioritizationAttributes.Requirement));
+                add(rfs, prio.GetAttributeValue<EntityReference>(PrioritizationAttributes.RequirementFunding));
+            }
+
+            // 4. Requirement Funding -> Requirement.
+            foreach (var id in rfs)
+            {
+                var rf = service.Retrieve(EntityNames.RequirementFunding, id,
+                    new ColumnSet(RequirementFundingAttributes.Requirement));
+                add(requirements, rf.GetAttributeValue<EntityReference>(RequirementFundingAttributes.Requirement));
+            }
+
+            if (requirements.Count == 0) return;
+
+            var national = new QueryExpression(EntityNames.Requirements)
+            {
+                ColumnSet = new ColumnSet(RequirementsAttributes.Name),
+                TopCount = 1,
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions =
+                    {
+                        new ConditionExpression(RequirementsAttributes.Id, ConditionOperator.In,
+                            requirements.Cast<object>().ToArray()),
+                        new ConditionExpression(RequirementsAttributes.National, ConditionOperator.Equal, true),
+                    },
+                },
+            };
+            var blocked = service.RetrieveMultiple(national).Entities.FirstOrDefault();
+            if (blocked == null)
+            {
+                tracing.Trace($"RealignmentValidator: none of {requirements.Count} Requirement(s) is Centrally Managed.");
+                return;
+            }
+
+            throw new InvalidPluginExecutionException(
+                $"This realignment includes the Centrally Managed Requirement " +
+                $"\"{blocked.GetAttributeValue<string>(RequirementsAttributes.Name)}\". Centrally Managed " +
+                "Requirements and their Prioritizations cannot be realigned, so it cannot be approved.");
         }
 
         private const decimal BalanceEpsilon = 0.005m;

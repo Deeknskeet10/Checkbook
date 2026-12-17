@@ -42,6 +42,10 @@ export const ENTRY_MODE_OPR = 1;
 export type EntryMode = typeof ENTRY_MODE_STATE | typeof ENTRY_MODE_OPR;
 
 export const STATECODE_ACTIVE = 0;
+// Centrally Managed Requirements (book_national = Yes) cannot be realigned here: neither their
+// Requirement Fundings nor their Prioritizations are offered. Works on any table with a
+// book_Requirement lookup. "ne true" keeps Requirements where the flag was never set.
+export const NOT_CENTRALLY_MANAGED = "book_Requirement/book_national ne true";
 export const EPS = 0.005;
 
 export function num(v: unknown): number {
@@ -203,6 +207,14 @@ export const useStyles = makeStyles({
   numCell: { textAlign: "right", whiteSpace: "nowrap" },
   // Prioritization Funding full name under its dropdown.
   pfName: { fontWeight: tokens.fontWeightSemibold, wordBreak: "break-word" },
+  // Selected Prioritization Funding name under its dropdown: 16px brand blue, padded 8px 4px.
+  selectedName: {
+    fontWeight: tokens.fontWeightSemibold,
+    fontSize: "16px",
+    color: CB.brand,
+    wordBreak: "break-word",
+    ...shorthands.padding("8px", "4px"),
+  },
   // Save button (TurnInBuilder design): subtle, brand-blue label + icon. Add `larger-1` for +10%.
   saveButton: {
     fontWeight: tokens.fontWeightSemibold,

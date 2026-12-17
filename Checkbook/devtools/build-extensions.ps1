@@ -52,7 +52,9 @@ Write-Host "Solution version: $oldVer -> $newVer"
 # 2. Build the delivery solution.
 Write-Host "dotnet build -c $Configuration"
 Push-Location $projDir
-try { dotnet build -c $Configuration; if ($LASTEXITCODE -ne 0) { throw "dotnet build failed" } }
+# -nodeReuse:false makes the MSBuild worker processes exit with the build; by
+# default they linger as idle ".NET Host" processes after the GUI is closed.
+try { dotnet build -c $Configuration -nodeReuse:false; if ($LASTEXITCODE -ne 0) { throw "dotnet build failed" } }
 finally { Pop-Location }
 
 # 3. Copy the zip into solutions/ since bin/ is git-ignored.

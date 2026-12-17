@@ -51,6 +51,7 @@ import {
   checkbookTheme,
   CB,
   EditIcon,
+  RecordLink,
   SaveIcon,
   StatusLabel,
   borderedClass,
@@ -717,7 +718,9 @@ export const RfTurnIn: React.FC<RfTurnInProps> = ({
 
               {rf && (
                 <>
-                  <Text className={styles.rfTitle}>{rf.name}</Text>
+                  <RecordLink table={REQ_FUNDING} id={rf.id} className={styles.rfTitle}>
+                    {rf.name}
+                  </RecordLink>
                   <div className={styles.cards}>
                     <FigureCard title="TDP" value={rf.tdp} />
                     <FigureCard title="Funded" value={rf.funded} />

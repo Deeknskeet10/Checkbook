@@ -13,7 +13,7 @@ import {
 } from "@fluentui/react-components";
 import { SearchPicker, SEARCH_PAGE, PickerOpt } from "./SearchPicker";
 import { Banner } from "./Banner";
-import { CB, SaveIcon, borderedClass, useButtonStyles } from "./designSystem";
+import { CB, RecordLink, SaveIcon, borderedClass, useButtonStyles } from "./designSystem";
 import { AmountBox } from "./AmountBox";
 import { FigureCard } from "./FigureCard";
 import {
@@ -40,6 +40,7 @@ import {
   ITEMS_SAVED_EVENT,
   ENTRY_MODE_OPR,
   STATECODE_ACTIVE,
+  NOT_CENTRALLY_MANAGED,
   EPS,
   num,
   money,
@@ -242,7 +243,7 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
       // Fund / Distributing Official narrowing (null = it matches nothing).
       const scoped = await rfFilterFragment(webAPI, scope);
       if (scoped == null) return [];
-      let filter = `statecode eq ${STATECODE_ACTIVE}${scoped}`;
+      let filter = `statecode eq ${STATECODE_ACTIVE} and ${NOT_CENTRALLY_MANAGED}${scoped}`;
       // No Fund picked on this side: keep to Funds sharing the given prefix. RF names are
       // "{OPR}-{Fund}-...", so with an official picked the name must start with "G1-2605";
       // without one, "-2605" anywhere in the name is the best available match.
@@ -637,6 +638,11 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                       setDebitRfId(r.id);
                     }}
                   />
+                  {debitRf && (
+                    <RecordLink table={REQ_FUNDING} id={debitRf.id}>
+                      {debitRf.name}
+                    </RecordLink>
+                  )}
                 </div>
                 {debitRf && (
                   <>
@@ -686,6 +692,11 @@ export const OprBuilder: React.FC<OprBuilderProps> = ({ webAPI, recordId }) => {
                       setCreditRfId(r.id);
                     }}
                   />
+                  {creditRf && (
+                    <RecordLink table={REQ_FUNDING} id={creditRf.id}>
+                      {creditRf.name}
+                    </RecordLink>
+                  )}
                 </div>
                 {creditRf && (
                   // The incoming amount raises TDP and lands as Withholding. Only boxes that change turn green.

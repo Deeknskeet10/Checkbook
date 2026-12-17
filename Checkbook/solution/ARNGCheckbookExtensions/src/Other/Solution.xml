@@ -8,7 +8,7 @@
       <LocalizedName description="ARNGCheckbookExtensions" languagecode="1033" />
     </LocalizedNames>
     <Descriptions />
-    <Version>1.9.0.84</Version>
+    <Version>1.9.0.93</Version>
     <!-- Solution Package Type: Unmanaged(0)/Managed(1)/Both(2)-->
     <Managed>2</Managed>
     <Publisher>
@@ -89,7 +89,6 @@
       </Addresses>
     </Publisher>
     <RootComponents>
-      <RootComponent type="29" id="{8313d7a6-b359-45d1-b638-4e0cadda865f}" behavior="0" />
       <RootComponent type="380" schemaName="book_AwaitingBEApprovalRecipients" behavior="0" />
     </RootComponents>
 

@@ -30,9 +30,9 @@ import {
 // ─── Tokens (Design Documentation.md §2) ────────────────────────────────────
 
 export const CB = {
-  brand: "#2086ff",
-  brandHover: "#1a74e0",
-  brandPressed: "#1560bd",
+  brand: "#046ce4",
+  brandHover: "#035fc9",
+  brandPressed: "#0350a9",
 
   rowHover: "#fbfbfb",
   rowSelected: "#f5f9ff",
@@ -43,7 +43,7 @@ export const CB = {
   inputFill: "#f7f7f7",
   inputHover: "#b2c3f4",
   adornment: "#5c5875",
-  focusRing: "rgba(32, 134, 255, .18)",
+  focusRing: "rgba(4, 108, 228, .18)",
   error: "#d13438",
   errorRing: "rgba(209, 52, 56, .15)",
 
@@ -319,7 +319,7 @@ export const buttonSize = {
   fontSize: "14px",
   ...shorthands.padding("8px", "10px"),
   columnGap: "8px",
-  "& .fui-Button__icon": { width: "16px", height: "16px", fontSize: "16px" },
+  "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "16px", height: "16px", fontSize: "16px" },
   "& .fui-Button__icon svg": { width: "16px", height: "16px" },
 };
 
@@ -418,7 +418,7 @@ export const useButtonStyles = makeStyles({
   larger: {
     ...shorthands.padding("10px", "14px"),
     columnGap: "6px",
-    "& .fui-Button__icon": { width: "20px", height: "20px", fontSize: "20px" },
+    "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "20px", height: "20px", fontSize: "20px" },
     "& .fui-Button__icon svg": { width: "20px", height: "20px" },
   },
   /** Load more: full width, 40px, link blue. */
@@ -754,6 +754,22 @@ const useTagStyles = makeStyles({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  // Record name as a hyperlink (selected Prioritization / Requirement Funding): 16px brand blue,
+  // padded 8px 4px. The icon trails the last word and scales with the text.
+  recordLink: {
+    width: "fit-content",
+    maxWidth: "100%",
+    color: CB.brand,
+    fontSize: "16px",
+    fontWeight: tokens.fontWeightSemibold,
+    textDecorationLine: "underline",
+    wordBreak: "break-word",
+    ...shorthands.padding("8px", "4px"),
+    "& svg": { marginLeft: "6px", width: "0.85em", height: "0.85em", verticalAlign: "baseline" },
+    ":visited": { color: CB.brand },
+    ":hover": { color: CB.brandPressed },
+    ":focus-visible": { outline: `2px solid ${CB.brand}`, outlineOffset: "2px" },
+  },
   itemName: {
     display: "flex",
     alignItems: "center",
@@ -810,6 +826,39 @@ export const HyperlinkLabel: React.FC<{
       <LinkIcon />
       <span className={s.labelText}>{children}</span>
     </button>
+  );
+};
+
+/** Full URL of a record's main form in the current model-driven app. */
+export const recordUrl = (table: string, id: string): string => {
+  const { origin, pathname, search } = window.location;
+  const appId = new URLSearchParams(search).get("appid");
+  const query = new URLSearchParams({ ...(appId ? { appid: appId } : {}), pagetype: "entityrecord", etn: table, id });
+  return `${origin}${pathname}?${query.toString()}`;
+};
+
+/**
+ * Record link: a record's name as a real URL (brand blue, 16px, underlined, link icon on the right),
+ * opening its form in a NEW TAB.
+ */
+export const RecordLink: React.FC<{ table: string; id: string; className?: string; children: string }> = ({
+  table,
+  id,
+  className,
+  children,
+}) => {
+  const s = useTagStyles();
+  return (
+    <a
+      className={mergeClasses(className, s.recordLink)}
+      href={recordUrl(table, id)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${children} (opens in a new tab)`}
+    >
+      {children}
+      <LinkIcon />
+    </a>
   );
 };
 

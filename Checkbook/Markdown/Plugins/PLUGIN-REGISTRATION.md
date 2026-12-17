@@ -498,6 +498,12 @@ it also **role-gates and stamps** every approval/denial transition — the
   `book_approval` option set (Approved=0, Denied=1). `RealignmentProcessor`
   executes on CSOR approval (same Fund+SAG) or BE approval (otherwise).
 
+**Centrally Managed block:** every approval (not denial) is rejected when any
+Requirement behind the realignment's parent lookups or active items has
+`book_national` = Yes, on both paths and in every fiscal year. This covers
+drafts and records created outside the RealignmentBuilder, which hides these
+items. Code only: no change to the step registration below.
+
 Mirrors `StateSwaps/SwapValidator.EnforceApprovalRoles` + `StampApproval`. The
 approval PCF `book_ARNGCheckbook.RealignmentApprovalProcess` mirrors these
 checks in the UI but this plugin is the authoritative boundary. Denials carry

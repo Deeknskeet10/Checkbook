@@ -1,13 +1,23 @@
 import * as React from "react";
 import {
   FluentProvider,
-  webLightTheme,
-  Text,
   Spinner,
   Combobox,
   Option,
-  Badge,
+  Link,
+  makeStyles,
+  mergeClasses,
+  shorthands,
+  tokens,
 } from "@fluentui/react-components";
+
+import {
+  CB,
+  ChipData,
+  ChipList,
+  CollapsiblePanel,
+  checkbookTheme,
+} from "./designSystem";
 
 import {
   RequirementDetailsRankApp,
@@ -78,6 +88,123 @@ interface RFRow {
   fiscalYearLabel: string | null;
 }
 
+// Design Documentation.md §7 (spacious grid), §8 (collapsible panel, waiting panel),
+// §9 (toolbar). The Prioritization / Requirement Detail grids inside the panels are
+// their own controls and keep their own styling.
+const headBand = {
+  backgroundColor: CB.tableHead,
+  color: tokens.colorNeutralForeground2,
+  fontSize: "11px",
+  // Explicit: the 11px label otherwise inherits the host's taller line height.
+  lineHeight: "16px",
+  fontWeight: 700,
+  textTransform: "uppercase",
+  letterSpacing: "0.05em",
+  whiteSpace: "nowrap",
+  textAlign: "left",
+  verticalAlign: "middle",
+  borderBottomStyle: "none",
+} as const;
+
+const useStyles = makeStyles({
+  root: {
+    boxSizing: "border-box",
+    overflow: "auto",
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: tokens.fontSizeBase300,
+    color: tokens.colorNeutralForeground1,
+    backgroundColor: tokens.colorNeutralBackground1,
+    ...shorthands.padding("8px", "12px", "16px", "12px"),
+  },
+
+  // Toolbar (§9): title · Fiscal Year picker · summary chips. Sticky so the picker stays
+  // reachable while the panels scroll.
+  toolbar: {
+    position: "sticky",
+    top: 0,
+    zIndex: 5,
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "16px",
+    rowGap: "8px",
+    marginBottom: "8px",
+    backgroundColor: tokens.colorNeutralBackground1,
+    ...shorthands.padding("4px", "2px", "8px", "2px"),
+  },
+  title: { fontSize: tokens.fontSizeBase400, fontWeight: tokens.fontWeightSemibold },
+  fyFilter: {
+    display: "flex",
+    alignItems: "center",
+    columnGap: "8px",
+    color: tokens.colorNeutralForeground3,
+  },
+  // §6 picker: grey fill, 2px blue-grey border on hover.
+  combo: {
+    minWidth: "140px",
+    backgroundColor: CB.inputFill,
+    border: "1px solid transparent",
+    "::after": { display: "none" },
+    ":hover": { backgroundColor: "#fff", ...shorthands.borderColor(`${CB.inputHover} !important`) },
+  },
+  // ChipList brings its own top margin; the toolbar centres it instead.
+  summaryChips: { "& > div": { marginTop: "0" } },
+
+  panels: { display: "flex", flexDirection: "column", rowGap: "16px", minWidth: 0 },
+
+  // §8 "Waiting for data": one plain sentence on a soft grey panel.
+  awaiting: {
+    width: "100%",
+    boxSizing: "border-box",
+    ...shorthands.padding("12px", "16px"),
+    backgroundColor: tokens.colorNeutralBackground2,
+    ...shorthands.borderRadius(tokens.borderRadiusMedium),
+  },
+  errorText: { color: CB.error },
+  empty: { color: tokens.colorNeutralForeground3, ...shorthands.padding("12px", "4px") },
+
+  // Requirement Fundings table (§7).
+  scrollContainer: {
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    maxHeight: "560px",
+    overflowX: "auto",
+    overflowY: "auto",
+  },
+  table: {
+    width: "100%",
+    minWidth: "640px",
+    borderCollapse: "separate",
+    borderSpacing: 0,
+  },
+  th: {
+    ...headBand,
+    height: "40px",
+    ...shorthands.padding("0", "16px"),
+    position: "sticky",
+    top: 0,
+    zIndex: 2,
+    ":first-child": { borderTopLeftRadius: "8px", borderBottomLeftRadius: "8px" },
+    ":last-child": { borderTopRightRadius: "8px", borderBottomRightRadius: "8px" },
+  },
+  row: { ":hover": { backgroundColor: CB.rowHover } },
+  // Compact on request (the §7 spacious default is 56px rows, 12px 16px padding). 24px is the
+  // minimum height; with 6px top and bottom around the 20px text line a row is about 32px.
+  td: {
+    height: "24px",
+    ...shorthands.padding("6px", "16px"),
+    verticalAlign: "middle",
+    whiteSpace: "nowrap",
+    borderBottom: `1px solid ${CB.rowLine}`,
+  },
+  // Identity column: the only one that wraps.
+  nameCell: { minWidth: "300px", whiteSpace: "normal", wordBreak: "break-word" },
+  recordLink: { textAlign: "left", fontWeight: tokens.fontWeightSemibold },
+  context: { color: tokens.colorNeutralForeground3 },
+  num: { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" },
+});
+
 export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> = (
   props
 ) => {
@@ -110,6 +237,14 @@ export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> =
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
+  // Bumped each time fresh data lands. The panels' children that read their rows once, at
+  // mount (Requirement Details, Requirement Detail Funding), are keyed on it so they
+  // rebuild with the new rows.
+  const [dataVersion, setDataVersion] = React.useState(0);
+  // Requirement whose data is already on screen. Only its first load shows the spinner and
+  // hides the panels: a reload after a save (the grid's `onAfterSave`) updates in place, so
+  // the Prioritization grid keeps its state, including an open Allocate dialog.
+  const loadedFor = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     if (!parentRequirementId) {
@@ -117,7 +252,7 @@ export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> =
       return;
     }
     let cancelled = false;
-    setLoading(true);
+    if (loadedFor.current !== parentRequirementId) setLoading(true);
     setError(null);
 
     const filter = `_book_requirement_value eq ${parentRequirementId} and statecode eq 0`;
@@ -207,6 +342,8 @@ export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> =
         setPrios(nextPrios);
         setRds(nextRds);
         setRfs(nextRfs);
+        setDataVersion((v) => v + 1);
+        loadedFor.current = parentRequirementId;
         setLoading(false);
         return null;
       })
@@ -281,36 +418,45 @@ export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> =
     return rfs.filter((r) => r.fiscalYear === fyFilter);
   }, [rfs, fyFilter]);
 
+  const styles = useStyles();
+  // Panel open / closed lives here, not in the panels: every save reloads the data and the
+  // panels remount while it loads, so they must come back the way the user left them.
+  const [panelOpen, setPanelOpen] = React.useState({ rd: true, rf: true, pf: true, rdf: true });
+  const onPanelOpen =
+    (key: keyof typeof panelOpen) =>
+    (open: boolean): void =>
+      setPanelOpen((p) => ({ ...p, [key]: open }));
+
+  const summaryChips: ChipData[] = [
+    { type: "prioritization", label: "Prios", value: String(prios.length) },
+    { type: "requirementDetail", label: "RDs", value: String(rds.length) },
+    { type: "requirementFunding", label: "RFs", value: String(rfs.length) },
+  ];
+
   if (!parentRequirementId) {
     return (
-      <FluentProvider theme={webLightTheme}>
-        <div className="book-rft-root" style={rootStyle}>
-          <div className="book-rft-empty">
-            Save the Requirement to view its funding.
-          </div>
+      <FluentProvider theme={checkbookTheme}>
+        <div className={styles.root} style={rootStyle}>
+          {/* §8 "Waiting for data": one plain sentence on a soft grey panel. */}
+          <div className={styles.awaiting}>Save the Requirement to view its funding.</div>
         </div>
       </FluentProvider>
     );
   }
 
   return (
-    <FluentProvider theme={webLightTheme}>
-      <div className="book-rft-root" style={rootStyle}>
-        <div className="book-rft-toolbar">
-          <Text weight="semibold" size={400}>
-            Funding
-          </Text>
+    <FluentProvider theme={checkbookTheme}>
+      <div className={styles.root} style={rootStyle}>
+        <div className={styles.toolbar}>
+          <span className={styles.title}>Funding</span>
           {fyOptions.length > 0 && (
-            <>
-              <Text size={200}>Fiscal Year</Text>
+            <div className={styles.fyFilter}>
+              <span>Fiscal Year</span>
               <Combobox
-                size="small"
-                value={
-                  fyFilter === FY_FILTER_ALL ? "All" : fyLabelFor(fyFilter)
-                }
-                selectedOptions={[
-                  fyFilter === FY_FILTER_ALL ? FY_FILTER_ALL : String(fyFilter),
-                ]}
+                className={styles.combo}
+                aria-label="Fiscal Year"
+                value={fyFilter === FY_FILTER_ALL ? "All" : fyLabelFor(fyFilter)}
+                selectedOptions={[fyFilter === FY_FILTER_ALL ? FY_FILTER_ALL : String(fyFilter)]}
                 onOptionSelect={(_e, data) => {
                   const v = data.optionValue;
                   if (!v || v === FY_FILTER_ALL) setFyFilter(FY_FILTER_ALL);
@@ -326,73 +472,72 @@ export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> =
                   </Option>
                 ))}
               </Combobox>
-            </>
+            </div>
           )}
-          <Badge appearance="outline" color="informative">
-            {prios.length} Prio{prios.length === 1 ? "" : "s"} · {rds.length} RD
-            {rds.length === 1 ? "" : "s"} · {rfs.length} RF
-            {rfs.length === 1 ? "" : "s"}
-          </Badge>
+          <div className={styles.summaryChips}>
+            <ChipList chips={summaryChips} />
+          </div>
         </div>
 
         {loading && <Spinner label="Loading funding data…" />}
-        {error && <div className="book-rft-empty">{error}</div>}
+        {error && <div className={mergeClasses(styles.awaiting, styles.errorText)}>{error}</div>}
 
         {!loading && !error && (
-          <>
+          <div className={styles.panels}>
             {showSec1 && (
-              <section className="book-rft-section">
-                <div className="book-rft-section-header">Requirement Details</div>
-                <div className="book-rft-section-body">
-                  <RequirementDetailsRankApp
-                    webAPI={webAPI}
-                    navigation={navigation}
-                    parentRequirementId={parentRequirementId}
-                    initialRowsOverride={rds.map((r) => ({
-                      id: r.id,
-                      name: r.name,
-                      priorityOrder: r.priorityOrder,
-                      itemId: r.itemId,
-                      itemLabel: r.itemName,
-                      tdcLabel: r.tdcName,
-                    }))}
-                    onRefresh={refresh}
-                    hideHeader
-                  />
-                </div>
-              </section>
+              <CollapsiblePanel
+                title="Requirement Details"
+                defaultOpen={panelOpen.rd}
+                onOpenChange={onPanelOpen("rd")}
+              >
+                <RequirementDetailsRankApp
+                  key={dataVersion}
+                  webAPI={webAPI}
+                  navigation={navigation}
+                  parentRequirementId={parentRequirementId}
+                  initialRowsOverride={rds.map((r) => ({
+                    id: r.id,
+                    name: r.name,
+                    priorityOrder: r.priorityOrder,
+                    itemId: r.itemId,
+                    itemLabel: r.itemName,
+                    tdcLabel: r.tdcName,
+                  }))}
+                  onRefresh={refresh}
+                  hideHeader
+                />
+              </CollapsiblePanel>
             )}
 
-            <section className="book-rft-section">
-              <div className="book-rft-section-header">
-                Requirement Fundings ({visibleRfs.length})
-              </div>
-              <div className="book-rft-section-body">
-                {visibleRfs.length === 0 ? (
-                  <div className="book-rft-empty">
-                    No Requirement Fundings
-                    {fyFilter !== FY_FILTER_ALL
-                      ? ` for ${fyLabelFor(fyFilter)}`
-                      : ""}
-                    .
-                  </div>
-                ) : (
-                  <table className="book-rft-rf-table">
+            <CollapsiblePanel
+              title={`Requirement Fundings (${visibleRfs.length})`}
+              defaultOpen={panelOpen.rf}
+              onOpenChange={onPanelOpen("rf")}
+            >
+              {visibleRfs.length === 0 ? (
+                <div className={styles.empty}>
+                  No Requirement Fundings
+                  {fyFilter !== FY_FILTER_ALL ? ` for ${fyLabelFor(fyFilter)}` : ""}.
+                </div>
+              ) : (
+                <div className={styles.scrollContainer}>
+                  <table className={styles.table}>
                     <thead>
                       <tr>
-                        <th>Name</th>
-                        <th>FY</th>
-                        <th className="book-rft-rf-num">TDP</th>
-                        <th className="book-rft-rf-num">Funded</th>
-                        <th className="book-rft-rf-num">Withholding</th>
+                        <th className={styles.th}>Name</th>
+                        <th className={styles.th}>FY</th>
+                        <th className={mergeClasses(styles.th, styles.num)}>TDP</th>
+                        <th className={mergeClasses(styles.th, styles.num)}>Funded</th>
+                        <th className={mergeClasses(styles.th, styles.num)}>Withholding</th>
                       </tr>
                     </thead>
                     <tbody>
                       {visibleRfs.map((r) => (
-                        <tr key={r.id}>
-                          <td>
-                            <a
-                              className="book-rft-rf-link"
+                        <tr key={r.id} className={styles.row}>
+                          <td className={mergeClasses(styles.td, styles.nameCell)}>
+                            <Link
+                              as="button"
+                              className={styles.recordLink}
                               onClick={() =>
                                 void navigation.openForm({
                                   entityName: RF_ENTITY,
@@ -401,68 +546,65 @@ export const RequirementFundingTabApp: React.FC<RequirementFundingTabAppProps> =
                               }
                             >
                               {r.name}
-                            </a>
+                            </Link>
                           </td>
-                          <td>
+                          <td className={mergeClasses(styles.td, styles.context)}>
                             {r.fiscalYearLabel ??
-                              (r.fiscalYear != null
-                                ? `FY ${r.fiscalYear}`
-                                : "")}
+                              (r.fiscalYear != null ? `FY ${r.fiscalYear}` : "")}
                           </td>
-                          <td className="book-rft-rf-num">{formatMoney(r.tdp)}</td>
-                          <td className="book-rft-rf-num">{formatMoney(r.funded)}</td>
-                          <td className="book-rft-rf-num">
+                          <td className={mergeClasses(styles.td, styles.num)}>{formatMoney(r.tdp)}</td>
+                          <td className={mergeClasses(styles.td, styles.num)}>{formatMoney(r.funded)}</td>
+                          <td className={mergeClasses(styles.td, styles.num)}>
                             {formatMoney(r.withholding)}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                )}
-              </div>
-            </section>
+                </div>
+              )}
+            </CollapsiblePanel>
 
             {showSec3 && (
-              <section className="book-rft-section">
-                <div className="book-rft-section-header">
-                  Funding by Prioritizations
-                </div>
-                <div className="book-rft-section-body">
-                  <PrioritizationFundingGridApp
-                    webAPI={webAPI}
-                    navigation={navigation}
-                    userSettings={userSettings}
-                    isDisabled={isDisabled}
-                    width={0}
-                    prioRowsOverride={prios}
-                    fyFilterOverride={fyFilter}
-                    hideTitle
-                    onAfterSave={refresh}
-                  />
-                </div>
-              </section>
+              <CollapsiblePanel
+                title="Funding by Prioritizations"
+                defaultOpen={panelOpen.pf}
+                onOpenChange={onPanelOpen("pf")}
+              >
+                <PrioritizationFundingGridApp
+                  webAPI={webAPI}
+                  navigation={navigation}
+                  userSettings={userSettings}
+                  isDisabled={isDisabled}
+                  width={0}
+                  prioRowsOverride={prios}
+                  fyFilterOverride={fyFilter}
+                  hideTitle
+                  onAfterSave={refresh}
+                />
+              </CollapsiblePanel>
             )}
 
             {showSec4 && (
-              <section className="book-rft-section">
-                <div className="book-rft-section-header">
-                  Funding by Requirement Details
-                </div>
-                <div className="book-rft-section-body">
-                  <RequirementDetailFundingGridApp
-                    webAPI={webAPI}
-                    navigation={navigation}
-                    isDisabled={isDisabled}
-                    width={0}
-                    rdRowsOverride={rds}
-                    fyFilterOverride={fyFilter}
-                    hideTitle
-                    onAfterSave={refresh}
-                  />
-                </div>
-              </section>
+              <CollapsiblePanel
+                title="Funding by Requirement Details"
+                defaultOpen={panelOpen.rdf}
+                onOpenChange={onPanelOpen("rdf")}
+              >
+                <RequirementDetailFundingGridApp
+                  key={dataVersion}
+                  webAPI={webAPI}
+                  navigation={navigation}
+                  isDisabled={isDisabled}
+                  width={0}
+                  rdRowsOverride={rds}
+                  fyFilterOverride={fyFilter}
+                  hideTitle
+                  onAfterSave={refresh}
+                />
+              </CollapsiblePanel>
             )}
-          </>
+          </div>
         )}
       </div>
     </FluentProvider>

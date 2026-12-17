@@ -37,7 +37,6 @@ import {
   EditIcon,
   RefreshIcon,
   SaveIcon,
-  UndoIcon,
   MoneyInput,
   ChipList,
   ChipData,
@@ -388,7 +387,7 @@ const useStyles = makeStyles({
     textAlign: "right",
   },
   // "Allocate": brand-blue, bordered with a colored hover; minorAction size so it fits the row.
-  // CB.brandHover (#1a74e0, 4.5:1 on white) rather than CB.brand, for AA text.
+  // CB.brandHover (#035fc9, 6:1 on white) rather than CB.brand, for AA text.
   // Disabled keeps btn.action's desaturate + opacity.
   allocateBtn: {
     minWidth: 0,
@@ -1829,7 +1828,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                   <Button
                     appearance="subtle"
                     className={mergeClasses(btn.action, bordered)}
-                    icon={<UndoIcon size={16} />}
+                    icon={<CloseIcon size={16} />}
                     onClick={onCancel}
                     disabled={saving}
                   >

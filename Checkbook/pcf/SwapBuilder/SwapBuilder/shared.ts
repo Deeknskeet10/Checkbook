@@ -647,7 +647,7 @@ export const useStyles = makeStyles({
   pickedHint: { fontWeight: tokens.fontWeightRegular, color: tokens.colorNeutralForeground3, fontSize: "12px" },
   /** Receiving: the picked line under the "Allocate to" box — name, then SAG / PG / FUND chips. */
   pickedLine: { display: "flex", flexDirection: "column", rowGap: "4px", minWidth: 0, paddingTop: "4px" },
-  pickedLineName: { fontSize: "14px", fontWeight: tokens.fontWeightRegular, color: "#000", wordBreak: "break-word" },
+  pickedLineName: { fontSize: "16px", fontWeight: tokens.fontWeightRegular, color: CB.brand, wordBreak: "break-word" },
 
   balanceRow: { display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: "10px", rowGap: "6px" },
   /** A lone action centred under a list (Receiving: Split). */

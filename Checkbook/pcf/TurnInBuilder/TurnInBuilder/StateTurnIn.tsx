@@ -52,6 +52,7 @@ import {
   DeleteIcon,
   EditIcon,
   ItemName,
+  RecordLink,
   SaveIcon,
   StatusLabel,
   TagLabel,
@@ -649,7 +650,9 @@ export const StateTurnIn: React.FC<StateTurnInProps> = ({
     return (
       <div key={b.prio.id} className={styles.section}>
         <div className={styles.balanceRow}>
-          <Text className={styles.title}>{b.prio.name}</Text>
+          <RecordLink table={PRIORITIZATION} id={b.prio.id} className={styles.title}>
+            {b.prio.name}
+          </RecordLink>
           {isItemized(b) && <TagLabel>Itemized</TagLabel>}
           <span className={styles.spacer} />
           <Button
