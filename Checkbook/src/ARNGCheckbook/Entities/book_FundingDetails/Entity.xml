@@ -930,8 +930,8 @@
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
             <AttributeName>book_fund</AttributeName>
-            <AttributeName>book_fundingevent</AttributeName>
             <AttributeName>book_pgsag</AttributeName>
+            <AttributeName>book_fundingevent</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="uniqueFundDetails" languagecode="1033" />

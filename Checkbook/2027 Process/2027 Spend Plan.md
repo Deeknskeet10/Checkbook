@@ -1,0 +1,158 @@
+# FY2027 Spend Plan: Planned / Adjusted / Actual
+
+Status: **release 1 coded and building (2026-12-18); not yet imported or registered.** Release 1 adds the
+Adjusted line and keeps Planned working the way states know it. The stricter Planned rules are held back
+under [Future Release](#future-release-belayed-features) until you confirm states have had time to finish
+their plans. · Last updated 2026-12-18
+
+Scope: FY2027 and later spend plans (rows with `book_rowtype` set). FY26 spend plans stay on the legacy
+page and are not touched. Today's grain and modes (Breakout, State-Rollup, Centrally Managed) are
+described in [DESIGN-SpendPlanModes.md](../Markdown/dist/DESIGN-SpendPlanModes.md) and do not change.
+
+---
+
+## Future Release (belayed features)
+
+Everything below is **built and compiled but switched off**, or **not built yet**. Nothing here is live in
+release 1. The switch for the built part is the environment variable **`book_FreezePlannedSpendPlan`**
+(Yes/No, default No; if the variable does not exist it counts as No). Flip it to Yes only after you confirm
+State users have had ample time to complete their spend plans.
+
+| # | Feature | Status | Why it was held back |
+|---|---|---|---|
+| F1 | **Planned is write-once.** After a plan is created, no Planned month, anchor or Fund Center can change, for anyone, System Administrators included. | Built (`SpendPlanPlannedLockGuard`), off | Most states build Planned month by month. Freezing it would break that process before they have finished. |
+| F2 | **All 12 months at creation.** Every Planned month must be entered when the plan is created; 0 is valid, blank is not. Reason: some states changed Planned every month to make their estimates look better. | Built (`SpendPlanValidator`), off | Same: it ends month-by-month entry. |
+| F3 | **No month lock at creation.** A plan created after the FY has started may fill every month, including months already started. This is what makes F2 workable for late plans. | Built, off (release 1 keeps the first-day-of-month lock) | Only matters once F2 is on. |
+| F4 | **Planned amounts cannot be negative.** | Built, off | Part of the F1/F2 tightening. |
+| F5 | **Planned rows cannot be deleted or deactivated on their own.** Stops delete-and-recreate or deactivate-and-recreate as a way to change a frozen plan. Deactivation stays allowed when the RF, PF or Prioritization it belongs to is already inactive. | Built, off | Only needed once Planned is frozen. (Adjusted rows are already protected in release 1.) |
+| F6 | **Grids change for the freeze.** All three grids must send all 12 Planned months (0 for blank) when creating a plan. Auto Distribute becomes a "fill all 12" helper. Planned cells become read-only once a plan exists. | Not built | Needs F1/F2 confirmed first. |
+| F7 | **Adjusted on the Requirement and State pages.** `RequirementSpendPlanGrid` (centrally managed) and the State Spend Plan page (State-Rollup) do not show Adjusted yet. Release 1 only keeps Adjusted rows from being mistaken for Planned there. | Not built | You asked for `PrioritizationSpendPlanGrid` first. |
+| F8 | **Cutover flow zero-fill.** The flow can turn blank Planned months into 0. Release 1 should leave this off, because blank still means "not planned yet" (Auto Distribute depends on it). | Built into the flow guide as an option, default No | Belongs with F2. |
+| F9 | **Eastern-time month lock for Actual.** The Actual rules still judge month end in UTC. Planned and Adjusted use Eastern time. | Not changed | Not requested. |
+
+### Open notes
+
+#### Note 1. Funded amount changes after Planned is frozen (NO DECISION YET)
+
+Applies once F1 is on. Planned becomes write-once, but the funded amount it is capped against is not.
+Funded can still change after a plan exists:
+
+- A Realignment, Turn-In or State Swap lowers a PF's funded amount below the frozen Planned total.
+  Planned can never be lowered, and Adjusted must always total Planned, so the plan is stuck above
+  funding.
+- A new PF joins a State-Rollup (State, Fund, SAG) bucket and raises its funded amount. The bucket has
+  one frozen Planned row, so the new money can never be planned.
+- Planned total is only capped at funded (Planned <= Funded). Anything a state leaves unplanned at
+  creation stays unplanned.
+
+Options on the table:
+
+1. **Admin re-baseline (leaning toward this).** A Checkbook Administrator can unlock Planned on one
+   row, once, with a logged reason. Routine edits stay impossible.
+2. Accept stuck plans and fix each case by hand (a data fix by a System Administrator).
+
+Decide this before flipping `book_FreezePlannedSpendPlan` to Yes.
+
+#### Note 2. Analytics on plan deviation (not in the pipeline)
+
+Variance (Adjusted minus Planned) shows how far a state's final plan drifted from its original plan,
+so central command could later score how well states stick to their plans. No work is planned. One
+cheap step for later: turn on Dataverse auditing for `book_spendplan`. The final Adjusted row only
+shows the end state. The timing of each adjustment (for example repeated month-end tweaks) is only
+recoverable from audit history, and auditing cannot be applied backwards.
+
+#### Note 3. `Prioritization - Deactivation` flow deactivates the wrong spend plan row
+
+That flow lists spend plans with `_book_prioritization_value eq <Prio>` and `$top 1`, then deactivates
+that one row. It was written when a Prioritization had one (FY26) spend plan. FY27 Breakout rows now
+also carry `book_prioritization` (the stamp), and there are several per Prio, so the flow can pick any
+of them, including a Planned or Adjusted row, and leave the rest active. Not caused by this change, but
+it is now visible. It needs to deactivate all FY27 rows for the Prio (or be limited to legacy rows).
+The lock guard allows this flow's deactivation only while the Prio is already inactive, which it is
+when the flow runs.
+
+---
+
+## 1. The model
+
+Four lines per plan, one value per month (Oct through Sep):
+
+| Line | Meaning | Who edits it |
+|---|---|---|
+| **Planned** | The original plan. | State. Release 1: month by month, until the month starts. Future Release: once, at creation. |
+| **Adjusted** | The working plan. Starts equal to Planned. | State, month by month, until the month ends |
+| **Actual** | What the state really spent. | State (existing rules, unchanged) |
+| **Variance** | Adjusted minus Planned, per month. Computed, never stored. | nobody |
+
+### Rules in release 1
+
+1. **Planned works as before.** Entered month by month (blank months allowed), total capped at funded
+   (Planned <= Funded, equality not required). A month locks from its **first day**, so the current
+   month and earlier are frozen. January onward stays editable. The lock is now judged in Eastern time
+   (it was UTC), so it no longer closes a few hours early on the last evening of the month.
+2. **Adjusted is made by the server.** When a Planned row is created, the Adjusted row is created with
+   it, equal month for month (blank Planned months become 0), with the same owner so the same people
+   can edit it. Users cannot create Adjusted rows themselves.
+3. **Adjusted follows Planned while Planned is still being edited.** If a state changes a future
+   Planned month, Adjusted for that month moves by the same amount, so any adjustment already made is
+   kept and the totals stay equal. If that would push an Adjusted month below zero, the Planned edit is
+   rejected with a message to raise the Adjusted amount first.
+4. **Adjusted must always total Planned.** The 12 Adjusted months must sum to the 12 Planned months,
+   checked every time Adjusted is saved. Actual is not checked against this, so a state can still
+   overspend; the rule constrains the plan, not the spending.
+5. **Adjusted lock.** A month's Adjusted amount is editable for the current and future months and locks
+   when the month ends (Eastern time). The month's bill usually arrives near month end (for example
+   March bills on the 29th), so the state only knows then whether it ran over or under.
+6. **Variance** = Adjusted - Planned. It nets to 0 over the year because of rule 4. Adjusted above
+   Planned shows red, below shows green, and it is blank when they agree.
+7. **No negatives on Adjusted.** Adjusted amounts must be zero or more.
+8. **Adjusted rows are protected.** They cannot be deleted, moved to another plan, or deactivated on
+   their own (deactivation is allowed only along with the RF, PF or Prioritization they belong to).
+
+### Worked example
+
+Virginia has 12,000 to spend over 12 months. Planned is 1,000 a month. Actual spending runs 1,200 a
+month for the first 10 months.
+
+| | Months 1-10 | Month 11 | Month 12 | Total |
+|---|---|---|---|---|
+| Planned | 1,000 each | 1,000 | 1,000 | 12,000 |
+| Adjusted | 1,200 each | 0 | 0 | 12,000 |
+| Variance | +200 each | -1,000 | -1,000 | 0 |
+
+The state raises each month's Adjusted to the actual near month end, and must pull the last two months
+down to 0 so the total still equals Planned. Rule 4 is what forces that.
+
+---
+
+## 2. Defaults assumed (not yet confirmed)
+
+| Topic | Default |
+|---|---|
+| Month cutoff time zone | Eastern, not UTC (`SpendPlanCalendar`) |
+| Grace period after month end | 0 days |
+| Variance colors | Adjusted below Planned = green, above = red |
+| Fund Center breakout (currently switched off) | If re-enabled, the balance rule applies per (anchor, Fund Center) pair |
+| "No exceptions" and admins (Future Release) | Blocked in code for everyone. Unregistering the plugin step in the Plugin Registration Tool is the audited break-glass |
+
+## 3. Rollout pieces and order
+
+1. Schema (maker portal): **Adjusted = 2** added to `book_rowtype`. Done 2026-12-18.
+2. Optional: create the environment variable `book_FreezePlannedSpendPlan` (Yes/No, default No). It is
+   not needed for release 1; a missing variable already counts as No.
+3. Plugins (registration steps in
+   [PLUGIN-REGISTRATION.md](../Markdown/Plugins/PLUGIN-REGISTRATION.md)): `SpendPlanValidator`,
+   `SpendPlanPlannedLockGuard`, `SpendPlanAdjustedSync`, `SpendPlanCalendar`. Register
+   `SpendPlanAdjustedSync` on **both** Create and Update.
+4. Controls and web resource:
+   - `PrioritizationSpendPlanGrid` 0.9.0: new Adjusted row, new Variance, balance check before Save.
+   - `RequirementSpendPlanGrid` 0.4.7 and `book_stateSpendPlan.html`: only a query change so an
+     Adjusted row is not read as Planned.
+   Import `solutions/ARNGCheckbookExtensions.zip`. Paste the updated `book_stateSpendPlan.html` into its
+   web resource and publish.
+5. **Cutover flow** (one time): gives every existing Planned row an Adjusted row. Build guide:
+   [SpendPlan-FY27-Cutover-Flow.md](../Markdown/docs/SpendPlan-FY27-Cutover-Flow.md). Leave its
+   zero-fill option off in release 1.
+
+Until step 5 is done, the Adjusted row of a plan that already exists mirrors Planned in the grid and is
+read-only. New plans get theirs automatically.

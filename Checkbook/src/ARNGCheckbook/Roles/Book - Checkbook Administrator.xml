@@ -80,6 +80,7 @@
     <RolePrivilege name="prvAppendbook_Item" level="Global" />
     <RolePrivilege name="prvAppendbook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvAppendbook_LIN" level="Global" />
+    <RolePrivilege name="prvAppendbook_LINRequests" level="Global" />
     <RolePrivilege name="prvAppendbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAppendbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAppendbook_MDEP" level="Global" />
@@ -548,6 +549,7 @@
     <RolePrivilege name="prvAppendTobook_Item" level="Global" />
     <RolePrivilege name="prvAppendTobook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvAppendTobook_LIN" level="Global" />
+    <RolePrivilege name="prvAppendTobook_LINRequests" level="Global" />
     <RolePrivilege name="prvAppendTobook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAppendTobook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAppendTobook_MDEP" level="Global" />
@@ -1365,6 +1367,7 @@
     <RolePrivilege name="prvCreatebook_Item" level="Global" />
     <RolePrivilege name="prvCreatebook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvCreatebook_LIN" level="Global" />
+    <RolePrivilege name="prvCreatebook_LINRequests" level="Global" />
     <RolePrivilege name="prvCreatebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvCreatebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvCreatebook_MDEP" level="Global" />
@@ -2387,6 +2390,7 @@
     <RolePrivilege name="prvReadbook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvReadbook_Ledger" level="Global" />
     <RolePrivilege name="prvReadbook_LIN" level="Global" />
+    <RolePrivilege name="prvReadbook_LINRequests" level="Global" />
     <RolePrivilege name="prvReadbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvReadbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvReadbook_MDEP" level="Global" />
@@ -3221,6 +3225,7 @@
     <RolePrivilege name="prvWritebook_Item" level="Global" />
     <RolePrivilege name="prvWritebook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvWritebook_LIN" level="Global" />
+    <RolePrivilege name="prvWritebook_LINRequests" level="Global" />
     <RolePrivilege name="prvWritebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvWritebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvWritebook_MDEP" level="Global" />

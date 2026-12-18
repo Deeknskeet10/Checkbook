@@ -15,11 +15,12 @@ namespace Checkbook.Plugins.Constants
         public const string BudgetExecutor         = "Book - Budget Executor";
         public const string CheckbookAdministrator = "Book - Checkbook Administrator";
         public const string StateAdministrator     = "Book - State Administrator";
+        public const string StatePM                = "Book - State PM";
         public const string StateApprover          = "Book - State Approver";
         // FY27 RF-level Turn-Ins: the NPM submits (first step), BE / RI / CSOR decide (TurnInValidator).
         public const string NPM                    = "Book - NPM";
         public const string ResourceIntegrator     = "Book - Resource Integrator";
-        public const string CSOR                   = "Book - CSOR";
+        public const string HQ                     = "Book - HQ";   // formerly "Book - CSOR" (renamed in 1.11.0.168)
 
         // Platform role, not a Book role — used by DeactivationRoleGuard so
         // service accounts (flow connections, deployment users) are exempt.

@@ -28,7 +28,7 @@ The FY26 Turn-In:
 1. **States turn in through Prioritizations only.** State Turn-Ins are State Approver
    approved and stay at the state level. (PEC/WTC exemption unchanged.)
    **RF-level Turn-Ins (revised 2026-10-16):** an **NPM** creates them and a **Resource
-   Integrator or CSOR** approves them in **one step** — no State and no Budget Execution
+   Integrator or HQ** approves them in **one step** — no State and no Budget Execution
    step. The approval rides on `book_beapproved` (the field-secured flag the CSO profile
    already writes; the RIs profile gets Update on it). FY26 RF-only Turn-Ins keep State → BE.
 2. **No Fund/SAG on the FY27 header.** One Turn-In can hold **several Prioritizations**; for
@@ -69,7 +69,7 @@ BE ordering rule are unchanged.
 - Per (Fund, PG): any AFP / Allotment needs an active Funding Event of that type today, or it
   could not be distributed (TurnInDistributionCreator would skip it silently).
 - **Approval routing (FY27, all lines RF-level):** a State approval is refused; the
-  `book_beapproved` save must come from a Resource Integrator, CSOR or Checkbook Administrator,
+  `book_beapproved` save must come from a Resource Integrator, HQ or Checkbook Administrator,
   and needs no prior State approval.
 
 ## 5. Execution (TurnInApprovalPlugin → `TurnInExecutor`)
@@ -93,7 +93,7 @@ Per LOA: source TDP and its RFs' TDP drop together (remaining unchanged); the AR
 
 | Plugin | Change |
 |---|---|
-| `TurnInValidator` | FY27 → `TurnInRules`; FY backfilled from the record when the pre-image lacks it; FY27 RF-level role gate = Resource Integrator / CSOR / Checkbook Admin on `book_beapproved`, State flag refused, no State-first ordering. |
+| `TurnInValidator` | FY27 → `TurnInRules`; FY backfilled from the record when the pre-image lacks it; FY27 RF-level role gate = Resource Integrator / HQ / Checkbook Admin on `book_beapproved`, State flag refused, no State-first ordering. |
 | `TurnInApprovalPlugin` | FY27 with items → `TurnInExecutor`; FY27 RF-level ready on `book_beapproved` alone; FY26 / Sweep unchanged. |
 | `TurnInAmountCalculator` | Skips FY27 (items own AFP/Allotment). |
 | `TurnInItemAmountCalculator` (**new**) | Pre-Op item Create/Update: per-item AFP/Allotment = amount × pct of the item LOA's (Fund, PG). |
@@ -109,7 +109,7 @@ Registration: `devtools/sandbox-import/schema/register_turnin_fy27_steps.py`; de
 
 Virtual React/Fluent 9.46.2 control bound to `book_newamount`, in a full-width body section
 after the header fields (`turnin_place_builder.py`). Shell picks the type: saved type wins; State
-roles → Prioritization; NPM / Resource Integrator / CSOR → Requirement Funding;
+roles → Prioritization; NPM / Resource Integrator / HQ → Requirement Funding;
 Checkbook Administrator, dual-role and no-role users get a toggle. **A State-only user never gets
 the RF option.** FY26 and Sweep Turn-Ins show a message instead.
 
@@ -125,7 +125,7 @@ the RF option.** FY26 and Sweep Turn-Ins show a message instead.
   needs a delete. Removing a line or a Prioritization does — see §10. Fires
   `book:turnin-items-saved` so `TurnInApprovalProcess` (v0.1.4) re-reads the route.
 - `TurnInApprovalProcess` v0.1.4: FY27 RF-level Turn-Ins show a single **RI / CSOR Approval**
-  stage (button gated to Resource Integrator / CSOR / Checkbook Administrator).
+  stage (button gated to Resource Integrator / HQ / Checkbook Administrator).
 
 `Turn-Ins.js` hides header Fund/PG and the legacy items section on FY27, locks the roll-up
 amounts, and shows the builder only on FY27 (WIRING.md §9a).
@@ -165,7 +165,7 @@ drift run over run.)
 5. Place the builder on the Turn-In form; upload `Turn-Ins.js` to `book_TurnIns`.
 6. Security (`turnin_fy27_security.py` in the sandbox): **ARNG Checkbook - RIs** field profile →
    Read + Update on `book_turnin.book_beapproved`; every role that creates Turn-In Items gets the
-   same depth on `book_turnindetailreduction` / `book_turninrdfreduction`. The CSOR role already
+   same depth on `book_turnindetailreduction` / `book_turninrdfreduction`. The HQ role (was CSOR) already
    has Write on Turn-Ins and the CSO profile already writes `book_beapproved`.
 7. Open Funding Events (AFP / Allotment) for each FY27 Fund/PG that states may return AFP or
    Allotment on — without one, a Turn-In carrying those amounts is blocked at approval.

@@ -27,5 +27,7 @@ export class SpendPlanGrid implements ComponentFramework.ReactControl<IInputs, I
     return {};
   }
 
-  public destroy(): void {}
+  public destroy(): void {
+    // Nothing to clean up.
+  }
 }

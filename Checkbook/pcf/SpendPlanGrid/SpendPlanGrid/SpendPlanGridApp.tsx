@@ -1,10 +1,15 @@
 import * as React from "react";
 import {
   FluentProvider,
-  webLightTheme,
-  Badge,
-  Button,
+  Link,
+  Spinner,
+  Text,
+  makeStyles,
+  mergeClasses,
+  shorthands,
+  tokens,
 } from "@fluentui/react-components";
+import { CB, TagLabel, checkbookTheme } from "./designSystem";
 
 export interface SpendPlanGridProps {
   dataset: ComponentFramework.PropertyTypes.DataSet;
@@ -66,21 +71,147 @@ function Sparkline({ values, max, color }: { values: number[]; max: number; colo
         fill="none"
         stroke={color}
         strokeWidth={1.5}
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-function cellBgFor(v: number, rowMax: number): string {
-  if (v <= 0 || rowMax <= 0) return "transparent";
+// Heat tint of Checkbook brand blue (#046ce4 = 4, 108, 228). Opacity 0.06 → 0.34
+// keeps the 14px #242424 text above 4.5:1 on the darkest cell.
+function cellBgFor(v: number, rowMax: number): string | undefined {
+  if (v <= 0 || rowMax <= 0) return undefined;
   const intensity = Math.min(1, v / rowMax);
-  // Tint of Fluent blue (#4F6BED). Background opacity 0.08 → 0.45.
-  const opacity = 0.08 + intensity * 0.37;
-  return `rgba(79, 107, 237, ${opacity.toFixed(3)})`;
+  const opacity = 0.06 + intensity * 0.28;
+  return `rgba(4, 108, 228, ${opacity.toFixed(3)})`;
 }
+
+const useStyles = makeStyles({
+  root: {
+    ...shorthands.padding("8px"),
+    boxSizing: "border-box",
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    fontFamily: tokens.fontFamilyBase,
+    color: tokens.colorNeutralForeground1,
+    backgroundColor: tokens.colorNeutralBackground1,
+  },
+  toolbar: {
+    display: "flex",
+    alignItems: "center",
+    columnGap: "12px",
+    ...shorthands.padding("4px", "2px", "8px", "2px"),
+  },
+  // Grid (Design Documentation.md §7): 40px header band with 11px / 700 /
+  // UPPERCASE labels, 56px rows, hairline dividers. Capped and scrollable both
+  // ways; the header, the Plan column and the totals row stay pinned.
+  scrollContainer: {
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    maxHeight: "560px",
+    overflowX: "auto",
+    overflowY: "auto",
+  },
+  table: {
+    width: "100%",
+    minWidth: "1000px",
+    borderCollapse: "separate",
+    borderSpacing: 0,
+    fontSize: tokens.fontSizeBase300,
+    fontVariantNumeric: "tabular-nums",
+    "& th": {
+      height: "40px",
+      ...shorthands.padding("0", "12px"),
+      verticalAlign: "middle",
+      position: "sticky",
+      top: 0,
+      zIndex: 2,
+      backgroundColor: CB.tableHead,
+      color: tokens.colorNeutralForeground2,
+      fontSize: "11px",
+      lineHeight: "16px",
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em",
+      whiteSpace: "nowrap",
+      textAlign: "right", // month + Total columns (numbers are right-aligned, header too)
+    },
+    // Plan header: pinned in the top-left corner, above the other headers.
+    "& th:first-child": {
+      textAlign: "left",
+      left: 0,
+      zIndex: 3,
+      borderTopLeftRadius: "8px",
+      borderBottomLeftRadius: "8px",
+    },
+    "& th:last-child": { textAlign: "center", borderTopRightRadius: "8px", borderBottomRightRadius: "8px" },
+    "& td": {
+      height: "56px",
+      ...shorthands.padding("12px"),
+      verticalAlign: "middle",
+      whiteSpace: "nowrap",
+      borderBottom: `1px solid ${CB.rowLine}`,
+    },
+    "& tbody tr:hover td": { backgroundColor: CB.rowHover },
+    // Totals (§7): 52px, sticky to the bottom, 600 weight, soft grey with a top hairline.
+    "& tfoot td": {
+      height: "52px",
+      fontWeight: tokens.fontWeightSemibold,
+      position: "sticky",
+      bottom: "-1px",
+      zIndex: 2,
+      backgroundColor: tokens.colorNeutralBackground2,
+      borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+      borderBottom: "none",
+    },
+    "& tfoot td:first-child": { left: 0, zIndex: 3 },
+  },
+  // Plan column: pinned left. Opaque fill so scrolled month cells don't show through.
+  stickyCol: {
+    position: "sticky",
+    left: 0,
+    minWidth: "200px",
+    maxWidth: "240px",
+  },
+  stickyCell: {
+    zIndex: 1,
+    backgroundColor: tokens.colorNeutralBackground1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  monthCol: { minWidth: "72px", textAlign: "right" },
+  monthEmpty: { color: tokens.colorNeutralForeground3 },
+  planName: {
+    display: "block",
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    fontWeight: tokens.fontWeightSemibold,
+    textAlign: "left",
+  },
+  planContext: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+  },
+  totalCol: { textAlign: "right", fontWeight: tokens.fontWeightSemibold },
+  totalMismatch: { color: tokens.colorPaletteRedForeground1 },
+  mismatchMark: { marginLeft: "4px" },
+  profileCol: { textAlign: "center" },
+  empty: {
+    ...shorthands.padding("16px"),
+    color: tokens.colorNeutralForeground3,
+  },
+});
 
 export const SpendPlanGridApp: React.FC<SpendPlanGridProps> = (props) => {
   const { dataset, navigation } = props;
+  const styles = useStyles();
   const records = dataset.sortedRecordIds.map((id) => dataset.records[id]);
 
   const rows = records.map((r) => {
@@ -90,7 +221,7 @@ export const SpendPlanGridApp: React.FC<SpendPlanGridProps> = (props) => {
     const totalMatches = declaredTotal == null ? true : Math.abs(declaredTotal - sum) < 0.5;
     return {
       id: r.getRecordId(),
-      name: (r.getValue("name") as string | null) || "(unnamed)",
+      name: ((r.getValue("name") as string | null) ?? "") === "" ? "(unnamed)" : (r.getValue("name") as string),
       loa: getLookupName(r, "lineOfAccounting"),
       requirement: getLookupName(r, "requirement"),
       months,
@@ -113,88 +244,57 @@ export const SpendPlanGridApp: React.FC<SpendPlanGridProps> = (props) => {
     navigation
       .openForm({ entityName: "book_spendplan", entityId: id, openInNewWindow: false })
       .then(() => dataset.refresh())
-      .catch(() => {});
+      .catch(() => undefined);
   };
 
   return (
-    <FluentProvider theme={webLightTheme}>
-      <div
-        className="arsc-spendplan-grid"
-        style={{ padding: 12, fontFamily: "Segoe UI, sans-serif", fontSize: 13, background: "#FFFFFF" }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-          <span style={{ fontSize: 15, fontWeight: 600 }}>Spend Plan</span>
-          <Badge appearance="outline" color="informative" size="medium">
-            {rows.length} {rows.length === 1 ? "plan" : "plans"} · {fmtMoney(grandTotal)}
-          </Badge>
+    <FluentProvider theme={checkbookTheme}>
+      <div className={mergeClasses("arsc-spendplan-grid", styles.root)}>
+        <div className={styles.toolbar}>
+          <Text weight="semibold">Spend Plans ({rows.length})</Text>
+          {rows.length > 0 && <TagLabel title="Sum of every month across all plans">Total {fmtMoney(grandTotal)}</TagLabel>}
         </div>
 
-        {rows.length === 0 ? (
-          <div style={{ color: "#605E5C", padding: "16px 0", borderTop: "1px solid #EDEBE9" }}>
-            No spend plans in scope.
-          </div>
+        {dataset.loading ? (
+          <Spinner label="Loading Spend Plans…" />
+        ) : rows.length === 0 ? (
+          <div className={styles.empty}>No spend plans in scope.</div>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          <div className={styles.scrollContainer}>
+            <table className={styles.table}>
               <thead>
-                <tr style={{ background: "#F3F2F1", textAlign: "left" }}>
-                  <th style={{ padding: "6px 8px", position: "sticky", left: 0, background: "#F3F2F1", zIndex: 1, minWidth: 180 }}>Plan</th>
+                <tr>
+                  <th className={styles.stickyCol}>Plan</th>
                   {MONTHS.map((m) => (
-                    <th key={m.col} style={{ padding: "6px 6px", textAlign: "right", minWidth: 64 }}>{m.short}</th>
+                    <th key={m.col}>{m.short}</th>
                   ))}
-                  <th style={{ padding: "6px 8px", textAlign: "right" }}>Total</th>
-                  <th style={{ padding: "6px 8px", textAlign: "center" }}>Profile</th>
+                  <th>Total</th>
+                  <th>Profile</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.id} style={{ borderBottom: "1px solid #EDEBE9" }}>
+                  <tr key={row.id}>
                     <td
-                      style={{
-                        padding: "6px 8px",
-                        position: "sticky",
-                        left: 0,
-                        background: "#FFFFFF",
-                        zIndex: 1,
-                        maxWidth: 220,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
+                      className={mergeClasses(styles.stickyCol, styles.stickyCell)}
                       title={[row.name, row.requirement, row.loa].filter(Boolean).join(" · ")}
                     >
-                      <Button
-                        size="small"
-                        appearance="subtle"
-                        onClick={() => onOpen(row.id)}
-                        style={{ padding: 0, height: "auto", minWidth: 0, justifyContent: "flex-start" }}
-                      >
+                      <Link as="button" className={styles.planName} onClick={() => onOpen(row.id)}>
                         {row.name}
-                      </Button>
-                      {row.requirement && (
-                        <div style={{ color: "#605E5C", fontSize: 11 }}>{row.requirement}</div>
-                      )}
+                      </Link>
+                      {row.requirement && <span className={styles.planContext}>{row.requirement}</span>}
                     </td>
                     {row.months.map((v, i) => (
                       <td
                         key={i}
-                        style={{
-                          padding: "6px 6px",
-                          textAlign: "right",
-                          background: cellBgFor(v, gridMax),
-                          color: v > 0 ? "#323130" : "#A19F9D",
-                        }}
+                        className={mergeClasses(styles.monthCol, v <= 0 && styles.monthEmpty)}
+                        style={{ backgroundColor: cellBgFor(v, gridMax) }}
                       >
                         {v > 0 ? fmtMoney(v) : "—"}
                       </td>
                     ))}
                     <td
-                      style={{
-                        padding: "6px 8px",
-                        textAlign: "right",
-                        fontWeight: 600,
-                        color: row.totalMatches ? "#323130" : "#A4262C",
-                      }}
+                      className={mergeClasses(styles.totalCol, !row.totalMatches && styles.totalMismatch)}
                       title={
                         row.totalMatches
                           ? undefined
@@ -202,27 +302,28 @@ export const SpendPlanGridApp: React.FC<SpendPlanGridProps> = (props) => {
                       }
                     >
                       {fmtMoney(row.sum)}
-                      {!row.totalMatches && <span style={{ marginLeft: 4 }}>!</span>}
+                      {!row.totalMatches && (
+                        <span className={styles.mismatchMark} aria-label="Total does not match the months">!</span>
+                      )}
                     </td>
-                    <td style={{ padding: "6px 8px" }}>
-                      <Sparkline values={row.months} max={row.monthsMax} color="#4F6BED" />
+                    <td className={styles.profileCol}>
+                      <Sparkline values={row.months} max={row.monthsMax} color={CB.brand} />
                     </td>
                   </tr>
                 ))}
-                {/* Totals row */}
-                <tr style={{ background: "#FAF9F8", fontWeight: 600 }}>
-                  <td style={{ padding: "8px", position: "sticky", left: 0, background: "#FAF9F8", zIndex: 1 }}>
-                    Total
-                  </td>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td className={styles.stickyCol}>Totals</td>
                   {colTotals.map((t, i) => (
-                    <td key={i} style={{ padding: "8px 6px", textAlign: "right" }}>
+                    <td key={i} className={styles.monthCol}>
                       {t > 0 ? fmtMoney(t) : "—"}
                     </td>
                   ))}
-                  <td style={{ padding: "8px", textAlign: "right" }}>{fmtMoney(grandTotal)}</td>
-                  <td style={{ padding: "8px" }} />
+                  <td className={styles.totalCol}>{fmtMoney(grandTotal)}</td>
+                  <td />
                 </tr>
-              </tbody>
+              </tfoot>
             </table>
           </div>
         )}

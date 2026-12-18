@@ -228,6 +228,13 @@ function monthPassed(fiscalYear: number, idx: number): boolean {
   return new Date() >= new Date(calYear, monthNum + 1, 1);
 }
 
+/** True from the FIRST DAY of the given FY month (the current month counts). Planned locks here. */
+function monthStarted(fiscalYear: number, idx: number): boolean {
+  const calYear = idx < 3 ? fiscalYear - 1 : fiscalYear;
+  const monthNum = (idx + 9) % 12; // Oct=9 … Sep=8
+  return new Date() >= new Date(calYear, monthNum, 1);
+}
+
 export const StateSpendPlanGridApp: React.FC<StateSpendPlanGridProps> = (
   props
 ) => {
@@ -545,11 +552,13 @@ export const StateSpendPlanGridApp: React.FC<StateSpendPlanGridProps> = (
     idx: number
   ): React.ReactNode => {
     const passed = fiscalYear !== null && monthPassed(fiscalYear, idx);
+    // Planned locks on the FIRST DAY of its month; Actual opens once the month has passed.
+    const started = fiscalYear !== null && monthStarted(fiscalYear, idx);
     const editable =
-      canEdit && (rowType === ROW_TYPE_PLANNED ? !passed : passed);
+      canEdit && (rowType === ROW_TYPE_PLANNED ? !started : passed);
     if (!editable) {
       const value = effectiveCell(bKey, rowType, idx);
-      const locked = rowType === ROW_TYPE_PLANNED ? passed : !passed;
+      const locked = rowType === ROW_TYPE_PLANNED ? started : !passed;
       const label =
         value === null ? (locked ? "—" : "") : formatCurrency(value);
       return (

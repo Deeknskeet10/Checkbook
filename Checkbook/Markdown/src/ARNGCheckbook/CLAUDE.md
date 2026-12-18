@@ -108,7 +108,7 @@ State Input (0) → FC Review (1) → State Review (2) → State Approved (3) �
 
 ### Security Roles (14 total)
 - APMO roles: `Checkbook Administrator`, `Checkbook User`
-- Book roles: `Budget Executor`, `Checkbook Administrator`, `CSOR`, `FC Reviewer`, `LIN Manager`, `NPM`, `PEC`, `Read Only`, `Resource Integrator`, `State Administrator`, `State Approver`, `State PM`
+- Book roles: `Budget Executor`, `Checkbook Administrator`, `FC Reviewer`, `HQ` (backend blanket role: CSOR plus other roles still to be determined; formerly `CSOR`), `LIN Manager`, `NPM`, `PEC`, `Read Only`, `Resource Integrator`, `State Administrator`, `State Approver`, `State PM`
 
 ---
 

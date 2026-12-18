@@ -317,6 +317,47 @@
   .cb-chip[data-type="fundingmode"] { --cb-chip-dot: var(--cb-hue-fundingmode); }
   .cb-chip[data-type="lin"]      { --cb-chip-dot: var(--cb-hue-lin); }
   .cb-chip[data-type="country"]  { --cb-chip-dot: var(--cb-hue-country); }
+  /* Money summary chips (Spend Plan): same hexes as Category / Qty Type / Origin */
+  .cb-chip[data-type="planned"]   { --cb-chip-dot: #16a34a; }
+  .cb-chip[data-type="funded"]    { --cb-chip-dot: #2563eb; }
+  .cb-chip[data-type="unplanned"] { --cb-chip-dot: #d97706; }
+  /* Label | Value chip with a solid label (variant, not currently used) */
+  .cb-chip-solid { display: inline-flex; align-items: stretch; height: 24px; box-sizing: border-box; overflow: hidden;
+    background: #fff; border: 1px solid color-mix(in srgb, var(--cb-brand) 35%, #fff); border-radius: 6px;
+    font-size: 12px; line-height: 1; white-space: nowrap; }
+  .cb-chip-solid > span { display: inline-flex; align-items: center; padding: 0 8px; }
+  .cb-chip-solid > span:first-child { background: var(--cb-brand); color: #fff;
+    border-right: 1px solid color-mix(in srgb, var(--cb-brand) 35%, #fff); }
+  .cb-chip-solid > span:last-child { font-weight: 600; color: var(--cb-chip-value); }
+
+  /* Input on a grey surface (§6 exception): white fill + 1px #ddd at rest */
+  .cb-on-grey { background: #fff; border: 1px solid #ddd; }
+
+  /* Datagrid (§7 table type) — compact, spreadsheet-style */
+  .cb-datagrid { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse;
+    font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; }
+  .cb-datagrid td, .cb-datagrid th { height: 32px; padding: 0 6px; border: none; background: #fff;
+    white-space: nowrap; text-align: right; vertical-align: middle; }
+  .cb-datagrid th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--cb-text-secondary); }
+  .cb-datagrid .lbl-cell { text-align: left; font-weight: 600; color: var(--cb-text-secondary); }
+  .cb-datagrid td.edit { padding: 0; border: 1px solid #ddd; }
+  .cb-dg-input { position: relative; display: block; }
+  .cb-dg-input::before { content: "$"; position: absolute; left: 8px; top: 0; bottom: 0; display: flex; align-items: center;
+    color: var(--cb-adornment); font-weight: 700; pointer-events: none; z-index: 2; }
+  .cb-dg-input input { display: block; width: 100%; height: 32px; box-sizing: border-box; margin: 0; padding: 0 6px 0 18px;
+    background: var(--cb-input-fill); border: 2px solid transparent; border-radius: 0; outline: none;
+    font: inherit; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; color: var(--cb-text); }
+  .cb-dg-input input::placeholder { color: #9a9a9a; }
+  .cb-dg-input input:hover { background: #fff; border-color: var(--cb-input-hover); }
+  .cb-dg-input input:focus { background: #fff; border-color: var(--cb-brand); box-shadow: inset 0 0 0 2px var(--cb-focus-ring); position: relative; z-index: 1; }
+  .cb-money-text { display: flex; align-items: center; gap: 6px; }
+  .cb-money-text .cur { color: var(--cb-adornment); font-weight: 700; }
+  .cb-money-text .v { flex: 1; text-align: right; }
+  .cb-datagrid .locked { color: var(--cb-text-muted); }
+  .cb-datagrid tr.section td { height: 40px; padding: 4px 8px 8px; text-align: left; border-top: 1px solid #ddd; cursor: pointer; }
+  .cb-datagrid tr.section:hover td { background: var(--cb-control-hover-bg); }
+  .cb-datagrid tr.section .title { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; }
 
   /* +N overflow — max 3 chips; with more, show 2 + this button */
   .cb-chip-more {
@@ -653,7 +694,7 @@
 
 <h1>Checkbook Design System</h1>
 <p class="doc-sub">How every HTML Web Resource and PCF component in ARNG Checkbook should look and behave.</p>
-<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.5 · November 2026</p>
+<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.7 · December 2026</p>
 
 <nav class="toc">
   <a href="#principles">1 · Design principles</a>
@@ -879,6 +920,18 @@
   <tr><td>Widths</td><td>Qty <code>80px</code> · Amount <code>100px</code> · Dropdown <code>100–160px</code> · Comment <code>150–200px</code> · Toolbar search <code>180–400px</code></td></tr>
 </table>
 
+<h3>Exception: input on a grey surface</h3>
+<p>A text input (including the money / quantity box) placed on a <b>grey background</b>, such as a grey card or grey table cell, is <b>not</b> filled <code>#f7f7f7</code>: grey on grey disappears. It takes a <b>white fill and a 1px <code>#ddd</code> border at rest</b>. Hover (<code>#b2c3f4</code>) and focus (<code>#046ce4</code> + halo) are unchanged. It applies to any surface that is itself grey (roughly <code>#fafafa</code> and darker). First used by the <b>Amount to move</b> card in RealignmentBuilder.</p>
+<div class="stage">
+  <div class="row" style="background:#f3f3f3;padding:14px;border-radius:8px"><span class="lbl">On a grey card</span>
+    <span class="cb-num" style="width:130px"><span class="cb-num-adorn">$</span><span class="cb-num-val" style="color:var(--cb-text-muted)">0.00</span></span>
+    <span style="font-size:11px;color:var(--cb-text-muted)">✗ standard fill disappears</span>
+    <span class="cb-num cb-on-grey" style="width:130px"><span class="cb-num-adorn">$</span><span class="cb-num-val">25,000.00</span></span>
+    <span style="font-size:11px;color:var(--cb-text-muted)">✓ white + <code>#ddd</code></span>
+  </div>
+</div>
+<div class="dont" style="margin:8px 0 16px"><b>Warning: zebra tables.</b> Don't give a table alternating grey rows without checking this exception first. Inputs in the grey rows would need the white treatment while inputs in white rows keep <code>#f7f7f7</code>, so the same field looks different row to row. Standard tables separate rows with hairlines, never stripes. If a design really needs zebra striping, raise it with the design owner and use it only for read-only tables.</div>
+
 <h3>Money &amp; quantity</h3>
 <p>The two numeric subtypes share one look: a <b>grey <code>#f7f7f7</code> box with no border at rest and a 6px radius</b> (white with a border on hover and focus, like every editable input), a <b>bold</b> symbol on the <b>left</b>, and the value right-aligned in tabular figures. <b>Money</b> (<code>$</code>) is any column the form calls Money, Currency or an amount (Requested, Validated, Funded, …). <b>Quantity</b> (<code>#</code>) is any count of items. In Dataverse both are usually <b>Double</b> columns that store a plain number. The symbol is part of the box, never part of the value.</p>
 <div class="stage">
@@ -1049,6 +1102,38 @@
   <tr><td>Compact</td><td><code>.cb-table.compact</code>: 44px rows, <code>8px 12px</code> padding. <b>Only</b> for dialogs and pick-lists, never a main grid.</td></tr>
 </table>
 
+<h3>Datagrid (table type)</h3>
+<p>A second table type for grids whose main job is <b>typing numbers into many cells</b>, such as the Spend Plan. It reads like a spreadsheet: compact, no row dividers, and the grey input <i>is</i> the cell. Standard grids stay spacious; use a Datagrid only when a screen is mostly editable cells. First used by PrioritizationSpendPlanGrid and RequirementSpendPlanGrid.</p>
+<div class="stage" style="padding:12px">
+  <table class="cb-datagrid" aria-label="Datagrid sample">
+    <colgroup><col style="width:72px"><col><col><col><col><col style="width:110px"></colgroup>
+    <tbody>
+      <tr class="section"><td colspan="6"><span class="title"><svg width="16" height="16" viewBox="0 0 640 640" aria-hidden="true"><path d="M176 256L320 400L464 256" fill="none" stroke="#727272" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg>G1-206510D27-113 Armored Vehicles
+        <span class="cb-chip" data-type="planned">Planned: <b>$150.00K</b></span><span class="cb-chip" data-type="funded">Funded: <b>$474.00K</b></span><span class="cb-chip" data-type="unplanned">Unplanned: <b>$324.00K</b></span></span></td></tr>
+      <tr><th></th><th>Oct</th><th>Nov</th><th>Dec</th><th>Jan</th><th>Total</th></tr>
+      <tr><td class="lbl-cell">Planned</td><td class="locked"><span class="cb-money-text"><span class="v"></span><svg width="16" height="16" viewBox="0 0 640 640" fill="none" stroke="#727272" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="160" y="288" width="320" height="256" rx="48"/><path d="M224 288 V224 a96 96 0 0 1 192 0 V288"/></svg></span></td><td class="locked"><span class="cb-money-text"><span class="v"></span><svg width="16" height="16" viewBox="0 0 640 640" fill="none" stroke="#727272" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="160" y="288" width="320" height="256" rx="48"/><path d="M224 288 V224 a96 96 0 0 1 192 0 V288"/></svg></span></td><td class="locked"><span class="cb-money-text"><span class="v"></span><svg width="16" height="16" viewBox="0 0 640 640" fill="none" stroke="#727272" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="160" y="288" width="320" height="256" rx="48"/><path d="M224 288 V224 a96 96 0 0 1 192 0 V288"/></svg></span></td><td class="edit"><span class="cb-dg-input"><input type="text" inputmode="decimal" placeholder="0.00" value="150,000.00" aria-label="Month amount"></span></td><td><span class="cb-money-text"><span class="cur">$</span><span class="v">150,000.00</span></span></td></tr>
+      <tr><td class="lbl-cell">Actual</td><td class="edit"><span class="cb-dg-input"><input type="text" inputmode="decimal" placeholder="0.00" value="12,500.00" aria-label="Month amount"></span></td><td class="edit"><span class="cb-dg-input"><input type="text" inputmode="decimal" placeholder="0.00" value="" aria-label="Month amount"></span></td><td class="edit"><span class="cb-dg-input"><input type="text" inputmode="decimal" placeholder="0.00" value="" aria-label="Month amount"></span></td><td class="edit"><span class="cb-dg-input"><input type="text" inputmode="decimal" placeholder="0.00" value="" aria-label="Month amount"></span></td><td><span class="cb-money-text"><span class="cur">$</span><span class="v">12,500.00</span></span></td></tr>
+      <tr><td class="lbl-cell">Variance</td><td><span class="cb-money-text"><span class="cur">$</span><span class="v">12,500.00</span></span></td><td></td><td></td><td></td><td></td></tr>
+      <tr class="section"><td colspan="6"><span class="title"><svg width="16" height="16" viewBox="0 0 640 640" aria-hidden="true"><path d="M256 176L400 320L256 464" fill="none" stroke="#727272" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg>G8-206510D27-113 Armored Vehicles (collapsed)
+        <span class="cb-chip" data-type="planned">Planned: <b>$568.00K</b></span><span class="cb-chip" data-type="funded">Funded: <b>$568.00K</b></span></span></td></tr>
+    </tbody>
+  </table>
+  <p class="no-print" style="font-size:11px;color:var(--cb-text-muted);margin:8px 0 0">4 months shown so it fits the page. Hover a section row: the whole row tints. Locked Planned months show the Lock icon; empty read-only cells are blank. The second section has no Unplanned chip because Planned = Funded.</p>
+</div>
+<table class="spec">
+  <tr><th>Part</th><th>Spec</th></tr>
+  <tr><td>Table</td><td><code>border-collapse: collapse</code>, <code>table-layout: fixed</code> with a <code>&lt;colgroup&gt;</code> (72px label · 112px months · 124px Total; <code>min-width: 1540px</code> for 12 months), so the width never changes when sections collapse. Collapsed tables ignore <code>border-radius</code>.</td></tr>
+  <tr><td>Text</td><td><b>13px</b> body. Headers 11px / 700 / UPPERCASE, 32px tall.</td></tr>
+  <tr><td>Row</td><td><b>32px</b>, no dividers, no hover fill, no zebra.</td></tr>
+  <tr><td>Editable cell</td><td>The §6 editable input <b>fills the whole cell</b>: <code>td</code> padding 0 and <code>border: 1px solid #ddd</code> (shared with neighbours, so no margin); input <code>#f7f7f7</code>, 2px transparent border, radius 0. Hover white + <code>#b2c3f4</code>; focus white + <code>#046ce4</code> + an <b>inset</b> halo.</td></tr>
+  <tr><td>Non-editable cell</td><td><b>White, <code>border: none</code></b>, <code>0 6px</code> padding (locked, Total, Variance, read-only).</td></tr>
+  <tr><td>Currency cells</td><td>Every currency cell has the bold <code>#5c5875</code> <code>$</code> on the <b>left</b> and the number right-aligned, like the money input. Editable cells draw the <code>$</code> over the cell; clicks pass through.</td></tr>
+  <tr><td>Empty cells</td><td><b>Blank</b>, never an em dash (no <code>$</code> either). Editable empty cells show the muted <code>0.00</code> placeholder.</td></tr>
+  <tr><td>Column header</td><td>One block of rows: a normal header band. A table of <b>sections</b>: no table-wide header; each section repeats its headings as the first row under its section row, <b>no background</b>, <b>empty first cell</b>.</td></tr>
+  <tr><td>Collapsible section row</td><td>Chevron + title + chips. <b>White, <code>border-top: 1px solid #ddd</code></b>, padding <code>4px 8px 8px</code>. The <b>whole row is the click target</b>; hover tints the whole row <code>#f1f6ff</code>. Title stays visible while the months scroll (<code>position: sticky</code>). Toolbar <b>Collapse all / Expand all</b> button (§13 icons).</td></tr>
+  <tr><td>Auto Distribute</td><td>Spend Plan only. A white, borderless row directly above a section's month header with a <b>blue bordered</b> button (Split Two icon + "Auto Distribute"). Splits <b>Unplanned</b> equally across the empty, still-editable Planned months (cents; leftover cents on the last month) as unsaved edits. Hidden when Unplanned ≤ 0; disabled when no empty Planned month is left.</td></tr>
+</table>
+
 <!-- ─────────────────────────────────────────────────────────────────────── -->
 <h2 id="chips"><span class="n">08</span>Chips, badges &amp; status</h2>
 <p>Three kinds of tag, one system. Each tier has its own look, so a glance tells you which kind you're reading. <b>Never mix the tiers</b>: no tinted chips, no outlined statuses, no icons on chips.</p>
@@ -1077,6 +1162,34 @@
   <tr><td>Overflow</td><td>At most <b>3</b> chips. With more than 3, show the first <b>2</b> plus a <b>+N</b> button: 24px, dashed 1px <code>#6b7280</code> border, white, 12px/600 <code>#374151</code>, <code>aria-label="N more attributes"</code>. It opens a popover listing the rest as full chips. Esc or an outside click closes it.</td></tr>
   <tr><td>No legend</td><td>Chips label themselves, so tables <b>don't</b> carry a color legend.</td></tr>
 </table>
+
+<h3>Money summary chips (Spend Plan)</h3>
+<div class="stage">
+  <div class="row"><span class="lbl">Under-planned</span>
+    <span class="cb-chip" data-type="planned" title="$150,000.00">Planned: <b>$150.00K</b></span><span class="cb-chip" data-type="funded" title="$474,000.00">Funded: <b>$474.00K</b></span><span class="cb-chip" data-type="unplanned" title="$324,000.00 (Funded - Planned)">Unplanned: <b>$324.00K</b></span>
+  </div>
+  <div class="row"><span class="lbl">Fully planned</span>
+    <span class="cb-chip" data-type="planned">Planned: <b>$568.00K</b></span><span class="cb-chip" data-type="funded">Funded: <b>$568.00K</b></span>
+    <span style="font-size:11px;color:var(--cb-text-muted)">Unplanned = 0, so it's hidden</span>
+  </div>
+  <div class="row"><span class="lbl">Over-planned</span>
+    <span class="cb-chip" data-type="planned">Planned: <b>$2.00M</b></span><span class="cb-chip" data-type="funded">Funded: <b>$474.00K</b></span><span class="cb-chip" data-type="unplanned">Unplanned: <b>-$1.53M</b></span>
+  </div>
+</div>
+<table class="spec">
+  <tr><th>Part</th><th>Spec</th></tr>
+  <tr><td>Chips</td><td>Standard chips (dot + <b>Label: Value</b>). Dot: <b>Planned</b> green <code>#16a34a</code> · <b>Funded</b> blue <code>#2563eb</code> · <b>Unplanned</b> orange <code>#d97706</code> (the same hexes as Category, Qty Type, Origin).</td></tr>
+  <tr><td>Unplanned</td><td><b>Funded − Planned</b>. Hidden when it is 0; a negative amount still shows.</td></tr>
+  <tr><td>Values</td><td>§3 abbreviation (<code>T</code> / <code>B</code> / <code>M</code> / <code>K</code>, two decimals, under $1,000 in full). The tooltip carries the full amount.</td></tr>
+</table>
+
+<h3>Label | Value chip with a solid label <span style="font-weight:400;font-size:12px;color:var(--cb-text-muted)">(variant, not currently used)</span></h3>
+<div class="stage">
+  <div class="row"><span class="lbl">Variant</span>
+    <span class="cb-chip-solid"><span>Planned</span><span>$22.13M</span></span><span class="cb-chip-solid"><span>Funded</span><span>$474.00K</span></span>
+  </div>
+</div>
+<p>For summary figures where the value matters more than the label: a <b>solid brand-blue label with white text</b> (4.9:1) | the value (600, dark, on white). The outer border and the divider are a lighter shade of the label fill (<code>color-mix(in srgb, #046ce4 35%, #fff)</code>). One chip per figure. The Spend Plan grids tried it and went back to the standard chips above.</p>
 
 <h3>Status label</h3>
 <div class="stage">
@@ -1296,6 +1409,8 @@
 <ul>
   <li><b>Font Awesome Free 7 (solid)</b> is the source of record. To add an icon, copy it from fontawesome.com (Free, Solid, v7) and <b>keep its license comment</b>. Font Awesome Free icons are CC BY 4.0.</li>
   <li><b>Checkbook line</b> icons are simple stroke glyphs drawn for this system where FA has nothing in the repo yet. They use stroke width 48–64 with round caps to match FA's weight.</li>
+  <li><b>SVG Repo</b> icons keep their paths and are scaled into the 640 grid. Licenses vary per icon (<a href="https://www.svgrepo.com/page/licensing/">svgrepo.com/page/licensing</a>): <b>MIT</b> is allowed but its copyright notice must stay in a comment next to the icon; the <b>SVG Repo License</b> is allowed (no attribution, can't be resold or redistributed as an icon set); <b>GPL</b> is not allowed, since Checkbook is closed source; an <b>unknown</b> license can't ship.</li>
+  <li><b>Undo vs Reset vs Refresh:</b> Undo reverts the user's unsaved edits (Discard). Reset (FA rotate-left) is for refresh-data actions only. The Refresh button keeps the Refresh icon.</li>
   <li>In PCF, wrap each icon as a <code>React.FC</code> with <code>aria-hidden="true"</code> and put it in the control's <code>designSystem.tsx</code> (see the .md file, §10). In HTML, paste the SVG inline.</li>
 </ul>
 
@@ -1323,7 +1438,27 @@
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.0.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#727272" d="M88 256L232 256C241.7 256 250.5 250.2 254.2 241.2C257.9 232.2 255.9 221.9 249 215L202.3 168.3C277.6 109.7 386.6 115 455.8 184.2C530.8 259.2 530.8 380.7 455.8 455.7C380.8 530.7 259.3 530.7 184.3 455.7C174.1 445.5 165.3 434.4 157.9 422.7C148.4 407.8 128.6 403.4 113.7 412.9C98.8 422.4 94.4 442.2 103.9 457.1C113.7 472.7 125.4 487.5 139 501C239 601 401 601 501 501C601 401 601 239 501 139C406.8 44.7 257.3 39.3 156.7 122.8L105 71C98.1 64.2 87.8 62.1 78.8 65.8C69.8 69.5 64 78.3 64 88L64 232C64 245.3 74.7 256 88 256z"/></svg>
-    </div><div><div class="icon-name">Undo / Reset</div><div class="icon-use">Revert edits, reset filters · <code>--cb-icon-neutral</code></div><div class="icon-src">Font Awesome Free 7 · rotate-left (book_rotateleftsolidfull)</div></div></div><pre></pre></div>
+    </div><div><div class="icon-name">Reset</div><div class="icon-use"><b>Refresh-data actions only</b> (reload / reset data). Not for undoing edits · <code>--cb-icon-neutral</code></div><div class="icon-src">Font Awesome Free 7 · rotate-left (formerly "Undo / Reset")</div></div></div><pre></pre></div>
+
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Undo" (General Purpose Icons With 24x24 Grid) · SVG Repo License · 1024-unit paths scaled ×0.625 --><g transform="scale(0.625)" fill="#727272"><path d="M429.226667 256l-170.666667 170.666667 170.666667 170.666666L384 642.56l-193.28-193.28a32 32 0 0 1 0-45.226667L384 210.773333 429.226667 256z"/><path d="M821.333333 597.333333A138.666667 138.666667 0 0 0 682.666667 458.666667H224v-64H682.666667a202.666667 202.666667 0 0 1 0 405.333333h-74.666667v-64H682.666667A138.666667 138.666667 0 0 0 821.333333 597.333333z"/></g></svg>
+    </div><div><div class="icon-name">Undo</div><div class="icon-use">Revert the user's unsaved edits: Discard, Undo · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · Undo · SVG Repo License</div></div></div><pre></pre></div>
+
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "collapse" · Eva Icons · MIT License, Copyright (c) Akveo · 24-unit paths scaled ×26.667 --><g transform="scale(26.6667)" fill="#727272"><path d="M19 9h-2.58l3.29-3.29a1 1 0 1 0-1.42-1.42L15 7.57V5a1 1 0 0 0-1-1 1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 0-2z"/><path d="M10 13H5a1 1 0 0 0 0 2h2.57l-3.28 3.29a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0L9 16.42V19a1 1 0 0 0 1 1 1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1z"/></g></svg>
+    </div><div><div class="icon-name">Collapse all</div><div class="icon-use">Toolbar: close every collapsible section · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · collapse · Eva Icons · MIT © Akveo</div></div></div><pre></pre></div>
+
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Expand View" · Neuicons · MIT License, Copyright (c) Neuicons · 24-unit path scaled ×26.667 --><g transform="scale(26.6667)" fill="#727272"><path d="M14.293,9.707a1,1,0,0,1,0-1.414L18.586,4H16a1,1,0,0,1,0-2h5a1,1,0,0,1,1,1V8a1,1,0,0,1-2,0V5.414L15.707,9.707a1,1,0,0,1-1.414,0ZM3,22H8a1,1,0,0,0,0-2H5.414l4.293-4.293a1,1,0,0,0-1.414-1.414L4,18.586V16a1,1,0,0,0-2,0v5A1,1,0,0,0,3,22Z"/></g></svg>
+    </div><div><div class="icon-name">Expand all</div><div class="icon-use">Toolbar: open every collapsible section (same button after Collapse all) · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · Expand View · Neuicons · MIT © Neuicons</div></div></div><pre></pre></div>
+
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Split Two" · Zest Interface Icons · MIT License, Copyright (c) zest · 24-unit path scaled ×26.667 --><g transform="scale(26.6667)" fill="#727272"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 4C4.34315 4 3 5.34315 3 7V17C3 18.6569 4.34315 20 6 20H18C19.6569 20 21 18.6569 21 17V7C21 5.34315 19.6569 4 18 4H6ZM5 7C5 6.44772 5.44772 6 6 6H11V18H6C5.44772 18 5 17.5523 5 17V7ZM13 18H18C18.5523 18 19 17.5523 19 17V7C19 6.44772 18.5523 6 18 6H13V18Z"/></g></svg>
+    </div><div><div class="icon-name">Split Two</div><div class="icon-use">Auto Distribute (split an amount equally) · <code>--cb-icon-neutral</code>, brand blue on the blue bordered button</div><div class="icon-src">SVG Repo · Split Two · Zest · MIT © zest</div></div></div><pre></pre></div>
+
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="12" height="12" fill="#727272" aria-hidden="true"><!-- SVG Repo "External Link" · Mt Web Interface Icons by moneytree · Public Domain · 1024-unit viewBox, 12px, currentColor in PCF --><path d="M960 704c-35.346 0-64 28.654-64 64v64c0 35.346-28.654 64-64 64H192c-35.346 0-64-28.654-64-64V192c0-35.346 28.654-64 64-64h64c35.346 0 64-28.654 64-64S291.346 0 256 0h-64C85.961 0 0 85.961 0 192v640c0 106.039 85.961 192 192 192h640c106.039 0 192-85.961 192-192v-64c0-35.346-28.654-64-64-64z"/><path d="M1023.876 51.52c0-1.92 0-3.84-1.6-5.44a63.957 63.957 0 00-1.92-6.4 63.973 63.973 0 00-3.2-6.4s0-3.2-2.56-4.8a63.989 63.989 0 00-17.6-17.6L991.876 8l-6.08-3.2-6.72-1.92h-5.44A64.028 64.028 0 00959.876 0h-384c-35.346 0-64 28.654-64 64s28.654 64 64 64h229.44l-370.56 370.88c-25.007 25.007-25.007 65.553 0 90.56s65.553 25.007 90.56 0l370.56-370.88V448c0 35.346 28.654 64 64 64s64-28.654 64-64V64c.407-4.15.407-8.33 0-12.48z"/></svg>
+    </div><div><div class="icon-name">External Link</div><div class="icon-use">Hyperlink label (opens a related record in a new tab) · 12px, <code>currentColor</code></div><div class="icon-src">SVG Repo · External Link · moneytree · Public Domain</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.0.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#046ce4" d="M566.6 214.6L470.6 310.6C461.4 319.8 447.7 322.5 435.7 317.5C423.7 312.5 416 300.9 416 288L416 224L96 224C78.3 224 64 209.7 64 192C64 174.3 78.3 160 96 160L416 160L416 96C416 83.1 423.8 71.4 435.8 66.4C447.8 61.4 461.5 64.2 470.7 73.3L566.7 169.3C579.2 181.8 579.2 202.1 566.7 214.6zM169.3 566.6L73.3 470.6C60.8 458.1 60.8 437.8 73.3 425.3L169.3 329.3C178.5 320.1 192.2 317.4 204.2 322.4C216.2 327.4 224 339.1 224 352L224 416L544 416C561.7 416 576 430.3 576 448C576 465.7 561.7 480 544 480L224 480L224 544C224 556.9 216.2 568.6 204.2 573.6C192.2 578.6 178.5 575.8 169.3 566.7z"/></svg>
@@ -1406,21 +1541,21 @@
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- Checkbook line icon: currentColor --><path d="M144 336L272 464L496 192" fill="none" stroke="currentColor" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </div><div><div class="icon-name">Badge check</div><div class="icon-use">Saved badge · 12px, white on <code>#15803d</code></div><div class="icon-src">Checkbook line · currentColor</div></div></div><pre></pre></div>
 
-  <div class="icon-card"><div class="icon-head"><div class="icon-prev" style="color:#727272">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo (svgrepo.com) save-floppy · verify license before shipping · 32-unit path scaled ×20 · currentColor --><path fill="currentColor" fill-rule="evenodd" transform="scale(20) translate(-154 -517)" d="M172,522 C172,521.447 172.448,521 173,521 C173.552,521 174,521.447 174,522 L174,526 C174,526.553 173.552,527 173,527 C172.448,527 172,526.553 172,526 L172,522 L172,522 Z M163,529 L177,529 C177.552,529 178,528.553 178,528 L178,517 L162,517 L162,528 C162,528.553 162.448,529 163,529 L163,529 Z M182,517 L180,517 L180,529 C180,530.104 179.104,531 178,531 L162,531 C160.896,531 160,530.104 160,529 L160,517 L158,517 C155.791,517 154,518.791 154,521 L154,545 C154,547.209 155.791,549 158,549 L182,549 C184.209,549 186,547.209 186,545 L186,521 C186,518.791 184.209,517 182,517 L182,517 Z"/></svg>
-    </div><div><div class="icon-name">Save</div><div class="icon-use">Save buttons · set <code>color: #727272</code> (<code>--cb-icon-neutral</code>)</div><div class="icon-src">SVG Repo · save-floppy · currentColor</div></div></div><pre></pre></div>
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Floppy Disk Bold" · Phosphor Bold Icons · MIT License, Copyright (c) Phosphor Icons · 256-unit path scaled ×2.5 --><g transform="scale(2.5)" fill="#727272"><path d="M222.14258,77.17151,178.83105,33.861a19.86751,19.86751,0,0,0-14.14453-5.86133H48a20.02229,20.02229,0,0,0-20,20v160a20.02229,20.02229,0,0,0,20,20H79.82593c.05859.001.11523.00879.17407.00879s.11548-.00781.17407-.00879h95.65186c.05859.001.11523.00879.17407.00879s.11548-.00781.17407-.00879H208a20.02229,20.02229,0,0,0,20-20V91.31409A19.86906,19.86906,0,0,0,222.14258,77.17151ZM164,203.99963H92V156.00842h72Zm40,0H188V152.00842a20.02229,20.02229,0,0,0-20-20H88a20.02229,20.02229,0,0,0-20,20v51.99121H52v-152H163.02832L204,92.97034ZM164,80.0094a12.0006,12.0006,0,0,1-12,12H96a12,12,0,0,1,0-24h56A12.0006,12.0006,0,0,1,164,80.0094Z"/></g></svg>
+    </div><div><div class="icon-name">Save</div><div class="icon-use">Save buttons · <code>--cb-icon-neutral</code> (white on a solid button). Replaced the old <code>save-floppy</code> (license unknown) in every control</div><div class="icon-src">SVG Repo · Floppy Disk Bold · Phosphor · MIT © Phosphor Icons</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev" style="color:#b91c1c">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- Checkbook line icon: currentColor --><circle cx="320" cy="320" r="232" fill="none" stroke="currentColor" stroke-width="64"/><path d="M320 200L320 344" fill="none" stroke="currentColor" stroke-width="72" stroke-linecap="round"/><circle cx="320" cy="440" r="44" fill="currentColor"/></svg>
     </div><div><div class="icon-name">Badge alert</div><div class="icon-use">Error badge · 12px, white on <code>#b91c1c</code></div><div class="icon-src">Checkbook line · currentColor</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo (svgrepo.com) · verify license before shipping · 32-unit path scaled ×20 to the 640 grid --><path fill="#727272" transform="scale(20)" d="M0.032 26.336q-0.096-0.576 0.128-1.12t0.704-0.864 1.152-0.352h1.984v-4q0-2.464 1.728-4.224t4.256-1.76h12q0.8 0 1.408-0.576t0.608-1.44v-9.984q0-0.832 0.576-1.408t1.44-0.608 1.408 0.608 0.576 1.408v9.984q0 2.496-1.76 4.256t-4.256 1.76h-12q-0.832 0-1.408 0.576t-0.576 1.408v4h2.016q0.64 0 1.152 0.384t0.704 0.864 0.096 1.12-0.544 1.056l-4 4q-0.64 0.608-1.44 0.608t-1.408-0.608l-4-4q-0.48-0.48-0.544-1.088zM20.032 26.368q-0.096-0.608 0.128-1.152t0.704-0.864 1.152-0.352h1.984v-4.256q1.536-0.32 2.336-0.832t1.664-1.664v6.752l2.016 0.032q0.64 0 1.152 0.352t0.704 0.896 0.096 1.12-0.544 1.024l-4 4.032q-0.64 0.576-1.44 0.576t-1.376-0.576l-4-4.032q-0.48-0.448-0.576-1.056z"/></svg>
-    </div><div><div class="icon-name">Allocate / Split</div><div class="icon-use">One amount splitting into two: distributions, allocations, funding splits · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · alt-split · Allocate to RFs row action</div></div></div><pre></pre></div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Alt Split" · Batch Interface Oval Icons by Adam Whitcroft · MIT License, Copyright (c) Adam Whitcroft · 32-unit path scaled ×20 --><path fill="#727272" transform="scale(20)" d="M0.032 26.336q-0.096-0.576 0.128-1.12t0.704-0.864 1.152-0.352h1.984v-4q0-2.464 1.728-4.224t4.256-1.76h12q0.8 0 1.408-0.576t0.608-1.44v-9.984q0-0.832 0.576-1.408t1.44-0.608 1.408 0.608 0.576 1.408v9.984q0 2.496-1.76 4.256t-4.256 1.76h-12q-0.832 0-1.408 0.576t-0.576 1.408v4h2.016q0.64 0 1.152 0.384t0.704 0.864 0.096 1.12-0.544 1.056l-4 4q-0.64 0.608-1.44 0.608t-1.408-0.608l-4-4q-0.48-0.48-0.544-1.088zM20.032 26.368q-0.096-0.608 0.128-1.152t0.704-0.864 1.152-0.352h1.984v-4.256q1.536-0.32 2.336-0.832t1.664-1.664v6.752l2.016 0.032q0.64 0 1.152 0.352t0.704 0.896 0.096 1.12-0.544 1.024l-4 4.032q-0.64 0.576-1.44 0.576t-1.376-0.576l-4-4.032q-0.48-0.448-0.576-1.056z"/></svg>
+    </div><div><div class="icon-name">Allocate / Split</div><div class="icon-use">One amount splitting into two: distributions, allocations, funding splits · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · Alt Split · MIT © Adam Whitcroft · Allocate to RFs</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo (svgrepo.com) · verify license before shipping · 32-unit path scaled ×20 to the 640 grid --><path fill="#727272" transform="scale(20)" d="M26.885 18.115c-0.226-0.226-0.539-0.366-0.884-0.366-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884l1.865 1.865h-6.68l-1.695-2.459c-0.228-0.328-0.604-0.54-1.029-0.54-0.69 0-1.249 0.559-1.249 1.249 0 0.265 0.083 0.511 0.223 0.713l-0.003-0.004 2.067 3c0.229 0.328 0.604 0.541 1.029 0.541h7.336l-1.865 1.865c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.345 0 0.658-0.14 0.884-0.366l4-4c0.225-0.227 0.365-0.54 0.365-0.885s-0.139-0.658-0.365-0.885l0 0zM2 10.249l7.343 0.001 1.694 2.459c0.228 0.329 0.604 0.541 1.029 0.541 0.69 0 1.25-0.56 1.25-1.25 0-0.265-0.082-0.511-0.223-0.713l0.003 0.004-2.066-3c-0.228-0.329-0.604-0.541-1.029-0.541-0 0-0 0-0 0l-8-0.001c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0zM26.981 10.25l-1.866 1.866c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.346 0 0.658-0.14 0.885-0.367v0l4-4c0.025-0.025 0.034-0.059 0.057-0.086 0.183-0.19 0.296-0.449 0.296-0.735 0-0.001 0-0.003 0-0.004v0c0.001-0.021 0.012-0.038 0.012-0.059s-0.011-0.038-0.012-0.059c0-0.001 0-0.003 0-0.005 0-0.285-0.113-0.543-0.296-0.733l0 0c-0.023-0.027-0.032-0.062-0.058-0.088l-4-4c-0.226-0.227-0.539-0.367-0.885-0.367-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884v0l1.866 1.866h-6.981c-0 0-0 0-0 0-0.418 0-0.788 0.205-1.015 0.52l-0.003 0.004-9.626 13.477h-7.356c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0h8c0.418-0 0.788-0.205 1.015-0.52l0.003-0.004 9.625-13.477z"/></svg>
-    </div><div><div class="icon-name">Shuffle</div><div class="icon-use">Reassign / reorder between targets: realignments, swaps · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · arrows-shuffle · reserved</div></div></div><pre></pre></div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Shuffle" · File Management Line Icons · SVG Repo License · 32-unit path scaled ×20 --><path fill="#727272" transform="scale(20)" d="M26.885 18.115c-0.226-0.226-0.539-0.366-0.884-0.366-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884l1.865 1.865h-6.68l-1.695-2.459c-0.228-0.328-0.604-0.54-1.029-0.54-0.69 0-1.249 0.559-1.249 1.249 0 0.265 0.083 0.511 0.223 0.713l-0.003-0.004 2.067 3c0.229 0.328 0.604 0.541 1.029 0.541h7.336l-1.865 1.865c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.345 0 0.658-0.14 0.884-0.366l4-4c0.225-0.227 0.365-0.54 0.365-0.885s-0.139-0.658-0.365-0.885l0 0zM2 10.249l7.343 0.001 1.694 2.459c0.228 0.329 0.604 0.541 1.029 0.541 0.69 0 1.25-0.56 1.25-1.25 0-0.265-0.082-0.511-0.223-0.713l0.003 0.004-2.066-3c-0.228-0.329-0.604-0.541-1.029-0.541-0 0-0 0-0 0l-8-0.001c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0zM26.981 10.25l-1.866 1.866c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.346 0 0.658-0.14 0.885-0.367v0l4-4c0.025-0.025 0.034-0.059 0.057-0.086 0.183-0.19 0.296-0.449 0.296-0.735 0-0.001 0-0.003 0-0.004v0c0.001-0.021 0.012-0.038 0.012-0.059s-0.011-0.038-0.012-0.059c0-0.001 0-0.003 0-0.005 0-0.285-0.113-0.543-0.296-0.733l0 0c-0.023-0.027-0.032-0.062-0.058-0.088l-4-4c-0.226-0.227-0.539-0.367-0.885-0.367-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884v0l1.866 1.866h-6.981c-0 0-0 0-0 0-0.418 0-0.788 0.205-1.015 0.52l-0.003 0.004-9.626 13.477h-7.356c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0h8c0.418-0 0.788-0.205 1.015-0.52l0.003-0.004 9.625-13.477z"/></svg>
+    </div><div><div class="icon-name">Shuffle</div><div class="icon-use">Reassign / reorder between targets: realignments, swaps · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · Shuffle · SVG Repo License · reserved</div></div></div><pre></pre></div>
 </div>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
@@ -1442,12 +1577,14 @@
   <li>Save status is pinned to the cell corner with no layout shift. The Error badge has a tooltip.</li>
   <li>Loading uses a spinner with a label. Empty states give guidance, with a separate "no matches" message.</li>
   <li>Destructive actions confirm in a dialog. Busy dialogs block dismiss.</li>
-  <li>Icons come from §13 (640 viewBox, license comment kept for FA).</li>
+  <li>Icons come from §13 (640 viewBox). License comment kept for FA and MIT icons; no GPL or unknown-license icons. Discard uses <b>Undo</b>, never Reset.</li>
+  <li>An input on a grey card or cell is white with a 1px <code>#ddd</code> border. No zebra tables.</li>
+  <li>A Datagrid (mostly editable cells) follows §7 <b>Datagrid</b>: 13px, 32px rows, collapsed borders, the input fills the cell, <code>$</code> on every currency cell, blank empty cells, fixed column widths.</li>
   <li>Keyboard focus is visible on every interactive element.</li>
   <li>Tags follow the three tiers (§8): chips are outlined <b>Label: Value</b> with a dot (max 3, then 2 + <b>+N</b>); the status label is tinted with an icon in its own column; badges are solid with an icon, inline after the name, and clear themselves. No legend.</li>
 </ul>
 
-<div class="footer">ARNG Checkbook · Design System v1.5 · Source of truth for tokens and rules: <code>Design Documentation.md</code> · Visual and code reference: <code>Design/checkbook-design-system.html</code></div>
+<div class="footer">ARNG Checkbook · Design System v1.7 · Source of truth for tokens and rules: <code>Design Documentation.md</code> · Visual and code reference: <code>Design/checkbook-design-system.html</code></div>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
      CHECKBOOK KIT — Money ($) and quantity (#) inputs. Copy this <script> together

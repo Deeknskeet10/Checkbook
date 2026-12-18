@@ -45,7 +45,7 @@
       </DisplayConditions>
     </roledisplayconditionsxml>
     <LocalizedNames>
-      <LocalizedName description="Requirements - Admin" languagecode="1033" />
+      <LocalizedName description="Admin" languagecode="1033" />
     </LocalizedNames>
   </savedquery>
 </savedqueries>

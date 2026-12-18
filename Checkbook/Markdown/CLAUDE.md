@@ -381,6 +381,24 @@ Use "National" in user-facing text and approval docs. "OPR" is still the correct
 
 ---
 
+## Terminology — CSOR role is now HQ
+
+The security role **`Book - CSOR` was renamed `Book - HQ`** (solution 1.11.0.168; `Roles/Book - HQ.xml` replaces
+`Roles/Book - CSOR.xml`). Use **HQ** when naming the role in new docs, role checks and test steps.
+
+**HQ is a backend name, not a user-facing job title.** It is one blanket role that covers many real roles: CSOR, plus
+other roles that are **not yet determined**. Don't assume "HQ" means only CSOR, and don't tie HQ logic to CSOR-specific
+duties. User-facing text keeps the specific stage wording (CSOR Approve, Awaiting CSOR Approval). Once the other roles
+are decided, list them here.
+
+"CSOR" is still correct where it names an **approval stage or a field**, because those were not renamed: the
+**CSOR Approve** button / **Awaiting CSOR Approval** status, `book_csordecision` (Realignment and Turn-In), and the
+"RI → CSOR → BE" chain wording. Don't rename those. `PLUGIN-REGISTRATION.md`, `TurnIn-FY27-Redesign.md` and
+`GOV-CUTOVER-FY27.md` were updated to say HQ where they name the role; a bare "CSOR" elsewhere means the approval stage.
+Anything that checks the role by name (plugins, web resources, flows) must use `Book - HQ`.
+
+---
+
 ## Review Guidelines
 
 1. **Flows (JSON)** — flag hardcoded environment-specific GUIDs, connection

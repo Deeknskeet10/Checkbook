@@ -11,7 +11,7 @@ this document.
 | **Visual + code reference** | [Design/checkbook-design-system.html](Design/checkbook-design-system.html): 8.5in, printable to PDF, has live samples, the HTML CSS kit, and the raw SVG icon library |
 | **UI framework (PCF)** | Fluent UI v9 (`@fluentui/react-components`), `checkbookTheme` (= `webLightTheme` with brand `#046ce4`, §2), `makeStyles` |
 | **UI framework (HTML)** | Plain HTML/CSS using the `checkbook-kit` style block from the reference HTML |
-| **Version** | 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
+| **Version** | 1.7 (December 2026): **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
 
 > **About the `Design/` folder**
 > - `checkbook-design-system.html` is the **Checkbook** reference. Open it in a
@@ -65,6 +65,7 @@ shared `const` (see §9) instead of repeating them inline.
 | Button hover / pressed | `--cb-hover` / `--cb-pressed` | `colorSubtleBackgroundHover` / `…Pressed` | `#f5f5f5` / `#e0e0e0` |
 | Divider / strong border | `--cb-border` / `--cb-border-strong` | `colorNeutralStroke2` / `colorNeutralStroke1` | `#e0e0e0` / `#d1d1d1` |
 | Input hover border (2px) | `--cb-input-hover` | literal | `#b2c3f4` |
+| Input on a grey surface: fill / resting border | `--cb-input-on-grey-fill` / `--cb-input-on-grey-line` | literal | `#ffffff` / `#dddddd` |
 | Brand / focus | `--cb-brand` | `tokens.colorBrandBackground` (via `checkbookTheme`) | `#046ce4` |
 | Brand hover / pressed | `--cb-brand-hover` / `--cb-brand-pressed` | `colorBrandBackgroundHover` / `…Pressed` | `#035fc9` / `#0350a9` |
 | Brand light (§8 Approval process) | `--cb-brand-light` | `CB.brandLight` | `#78b6ff` — fill of a completed step |
@@ -397,6 +398,32 @@ editableField: {
 },
 ```
 
+**Exception: input on a grey surface.** A text input (including the §6.2
+numeric box) placed on a **grey background**, such as a grey card or a grey
+table cell, is **not** filled `#f7f7f7`. Grey on grey disappears, so the input
+takes a **white `#ffffff` fill and a 1px `#ddd` border at rest** instead.
+Hover (`#b2c3f4`) and focus (`#046ce4` + halo) are unchanged, and the
+Invalid, Read-only and Disabled rules still apply. It applies to any surface
+that is itself grey (roughly `#fafafa` and darker), not only `#f7f7f7`.
+
+```tsx
+inputOnGrey: {
+  backgroundColor: "#fff",
+  border: "1px solid #ddd",   // same key as the numeric box's border so mergeClasses replaces it
+},
+```
+
+First used by the **Amount to move** card in RealignmentBuilder.
+
+> **Warning: zebra tables.** Don't give a table alternating grey rows (zebra
+> striping) without checking this exception first. Inputs in the grey rows would
+> need the white-fill treatment above while inputs in the white rows keep the
+> `#f7f7f7` fill, so the same field looks different row to row. That conflicts
+> with the design standard's consistency. The standard table (§7) separates rows
+> with hairline dividers and no stripes. If a design really calls for zebra
+> striping, raise it with the design owner first and use it only for read-only
+> tables with no inputs.
+
 ### 6.1 Checkbox, radio & switch
 
 Light grey outline at rest, solid `#046ce4` when on. **On hover, the row gets
@@ -709,7 +736,7 @@ uppercasing, so screen readers don't spell it out letter by letter.
 | **Header** | 40px band, `#f7f7f7`, 8px rounded ends, no bottom border. Label 11px / **700** / UPPERCASE / `.05em`, `#424242`, `line-height: 16px` (set it: the host's is taller). Sticky `top: 0; zIndex: 2`. **Every header cell, in every table: `vertical-align: middle; padding: 0 12px;`** |
 | **Sortable header** | Double-chevron Sort icon (12px, §10) **always visible** in `#8a8a8a`. The active direction's chevron darkens to `#242424` via `aria-sort`, and the label darkens on hover. Click handler on the header's **`button` slot**. Don't use Fluent's `sortDirection` prop, because it only draws an arrow on the active column. |
 | **Numeric columns** | Right-aligned body **and** header (`justifyContent: "end"` on the `button` slot). The sort chevron goes *before* the label. |
-| **Row** | Min height **56px**, padding **`12px 16px`**, max-width 220px. Divider 1px `#f0f0f0`. Hover `#fbfbfb`. **Selected** `#f5f9ff` (blue-tinted so `#f7f7f7` inputs stay visible). |
+| **Row** | Min height **56px**, padding **`12px 16px`**, max-width 220px. Divider 1px `#f0f0f0`. **No zebra striping**: grey alternate rows conflict with the editable-input fill (see the §6 "input on a grey surface" warning). Hover `#fbfbfb`. **Selected** `#f5f9ff` (blue-tinted so `#f7f7f7` inputs stay visible). |
 | **Identity (first) column** | Item name (600) with the action **badge** inline right after it, then the **chips** underneath, wrapping onto new lines (§8). Min width **300px**, enough for two chips side by side. This column wraps; other columns are `nowrap`, and context columns are muted. |
 | **Status column** | One **status label** per row (§8). It is the column's sort and filter value. |
 | **Record links** | `<Link as="button">` + `navigation.openForm(...)` |
@@ -763,6 +790,54 @@ sortDesc:   { "& .down": { stroke: tokens.colorNeutralForeground1 } },
 </TableHeaderCell>
 ```
 
+### Datagrid (table type)
+
+A second table type for grids whose main job is **typing numbers into many
+cells at once**, such as the Spend Plan (12 months × Planned / Actual). It
+reads like a spreadsheet: compact, no row dividers, and the grey input *is* the
+cell. Standard grids (everything above) stay spacious; use a Datagrid only
+when a screen is mostly editable cells.
+
+| Part | Spec |
+|---|---|
+| **Table** | **`border-collapse: collapse`**. (A collapsed table ignores `border-radius`, so the header band has square ends here, unlike the standard grid.) |
+| **Text** | **13px** body. Header labels keep the §7 look (11px / 700 / UPPERCASE) in **32px**-tall cells. |
+| **Column header** | A table with **one** block of rows takes a normal `thead` band (`#f7f7f7`). A table of **sections** (several sub-tables) has **no table-wide header**: each section repeats its column headings as the **first row under its section row**, with **no background color** and an **empty first cell** (the label column). A collapsed section hides its headings with its rows. |
+| **Row** | **32px**, no divider lines, no hover fill, **no zebra** (§6 warning) |
+| **Editable cell** | The **current editable input look (§6)**: `#f7f7f7` fill, `2px solid transparent` input border; hover white + `#b2c3f4`; focus white + `#046ce4` + a halo. The box **fills the whole cell**: `td` padding `0`, input `width: 100%`, `height: 32px`, **radius 0**, halo **inset** so it can't spill onto neighbours. The **`td` has `border: 1px solid #ddd`**: with collapsed borders, neighbouring editable cells share that one line, so there is **no margin** between them. |
+| **Non-editable cell** | **White background, `border: none`**, `0 6px` padding. A locked cell (§10 Lock icon), a Total and a Variance are non-editable. |
+| **Currency cells** | **Every** currency cell, editable or not, shows the **bold `#5c5875` `$` on the left** and the number right-aligned, as in the §6.2 money input (`1,250.50`, negatives `-4,800.00`). Editable cells draw the `$` over the cell, and clicks pass through to the input. |
+| **Empty cells** | **Blank**, never an em dash. A read-only cell with no value shows nothing (no `$`). An editable cell with no value shows the muted `0.00` placeholder. |
+| **Label (first) column** | **Narrow**: as wide as its longest label (72px for Planned / Actual / Variance). Pinned left (`position: sticky; left: 0`) with an opaque white fill. |
+| **Number columns** | min width **112px** (fits `$ 9,999,999.99` at 13px), right-aligned, `tabular-nums`. The Total column is 124px, 600 weight. |
+| **Section row** | A full-width row with the title and chips. Its content is `position: sticky; left: 8px` so the title stays visible while the months scroll. |
+| **Collapsible section row** | Chevron toggle (`aria-expanded`) + title + chips. **White background, `border-top: 1px solid #ddd`**, padding `4px 8px 8px`. The **whole row is the click target** (the toggle button's own click bubbles to the row, so keyboard use still works), `cursor: pointer`, and **hover tints the whole row light blue** (`#f1f6ff`), not just the title. |
+| **Auto Distribute** | Spend Plan only. A row directly **above a section's month header** (white, no border), content **right-aligned** and pinned to the right edge of the visible area, holding a **blue bordered** button: Split Two icon + "Auto Distribute" (text, icon and border `#046ce4`, tinted hover). Click splits the **Unplanned** amount (Funded − Planned) **equally across the empty, still-editable Planned cells**, in cents, with leftover cents on the last month. The results are unsaved edits (Save / Discard). **Hidden** when Unplanned is 0 or less, or the user can't edit; **disabled** when no empty Planned month is left. A typed 0 counts as filled |
+| **Toolbar Save / Discard** | Spend Plan grids: **Save** is a **blue outline** button (white fill; text, Save icon and border `#046ce4`). **Discard Changes** is a **red outline** button (destructive colour, Undo icon). Both disabled until there are unsaved edits |
+| **Table width** | `table-layout: fixed` with a `<colgroup>` (72 / 12 × 112 / 124px) and `min-width: 1540px`, so the width comes from the columns and stays the same with every section collapsed. |
+| **Money behavior** | §6.2: unfocused `1,250.50`, focused raw value with all text selected, Enter / blur commits, Esc reverts, empty saves null. |
+
+```tsx
+// Datagrid cell: the §6 editable input, as large as its <td>
+input: {
+  display: "block", width: "100%", height: "32px", boxSizing: "border-box", padding: "0 6px 0 18px", // 18px clears the "$"
+  backgroundColor: CB.inputFill,                    // #f7f7f7
+  border: "2px solid transparent", borderRadius: 0,
+  fontSize: "13px", textAlign: "right", fontVariantNumeric: "tabular-nums",
+  ":hover": { backgroundColor: "#fff", borderColor: CB.inputHover },
+  ":focus": { backgroundColor: "#fff", borderColor: CB.brand, boxShadow: `inset 0 0 0 2px ${CB.focusRing}` },
+},
+table:  { borderCollapse: "collapse", fontSize: "13px" },
+td:     { height: "32px", padding: "0 6px", backgroundColor: "#fff", border: "none" },
+tdEdit: { height: "32px", padding: 0,       backgroundColor: "#fff", border: "1px solid #ddd" },
+```
+
+Style cells with explicit classes (`td` / `tdEdit` / label / section), not
+table-level `td` selectors, so section rows can override them. First used by
+the **Spend Plan** grids (PrioritizationSpendPlanGrid, RequirementSpendPlanGrid):
+`GridMoneyInput` and `MoneyText` in each control's `dataGrid.tsx`. Promote them
+into `designSystem.tsx` the next time the baseline is synced.
+
 ## 8. Tags: chips, status labels, badges · feedback
 
 The items table uses **three kinds of tag, one system**. Each tier has its
@@ -795,6 +870,35 @@ no tinted chips, no outlined statuses, no icons on chips. See them live in
   `aria-label="N more attributes"`. It opens a popover listing the rest as
   full chips. Esc or an outside click closes it.
 - **No table legend.** Chips label themselves, so remove the old top-right legend.
+- **Money summary chips (Spend Plan):** a section's money figures are standard chips,
+  not a new kind. The dot hue says which figure it is, using the same hexes as the
+  map above: **Planned** green `#16a34a`, **Funded** blue `#2563eb`, **Unplanned**
+  orange `#d97706`. **Unplanned = Funded − Planned**, and the chip is **hidden when it
+  is 0** (a negative amount, Planned above Funded, still shows). Values use the §3
+  abbreviation (`$22.13M`, `$474.00K`), and the tooltip carries the full amount. PCF:
+  `FundingChips` in the Spend Plan grids' `dataGrid.tsx`.
+
+### Label | Value chip with a solid label *(variant, not currently used)*
+
+A chip variant for **summary figures**, where the value matters more than the label.
+The Spend Plan grids tried it (December 2026) and went back to the standard chip above. One chip per figure (two
+figures = two chips), never one chip holding both. It keeps the chip's size
+(24px tall, 6px radius, 12px text), has **no dot**, and splits into two parts:
+
+| Part | Spec |
+|---|---|
+| **Label** | **Solid fill** (brand `#046ce4`) with **white** text, weight 400, `0 8px` padding. White on `#046ce4` is 4.9:1 (AA). |
+| **Value** | White fill, weight **600**, `#111827`, `0 8px` padding |
+| **Border and divider** | The chip's 1px outer border **and** the 1px line between label and value are one **lighter shade of the label fill**: `color-mix(in srgb, #046ce4 35%, #fff)` |
+
+- Money values use the **§3 abbreviation** (`T` / `B` / `M` / `K`, two decimals,
+  `moneyShort()`), and the chip's `title` carries the **full amount**
+  (`$22,132,589.23`), since the abbreviation is only a reading aid.
+- The fills never change with state. A value that breaks a rule (Planned above
+  Funded) turns its **text** `#d13438`; the label stays solid.
+- This is a different tier from the outlined chip above (which is neutral and
+  says what something *is*); use it for figures, not attributes.
+- PCF: `PairChip` in `dataGrid.tsx` (Spend Plan grids).
 
 ### Status label
 
@@ -823,7 +927,7 @@ the full text goes in `title`. Component: `TagLabel`.
 ### Hyperlink label
 
 The **Label plus a 12px link icon on its left** (`currentColor`, SVG Repo
-"external link"), rendered as a `<button>`. Use it when clicking opens a
+"External Link", Mt Web Interface Icons by moneytree, **Public Domain**), rendered as a `<button>`. Use it when clicking opens a
 related record. It **always opens in a new tab** (`navigation.openForm` with
 `openInNewWindow: true`), so the user keeps their place in the grid; the icon
 is the promise of that. Hover fill `#d3e6ff` (`CB.labelBgHover`); keyboard
@@ -1364,8 +1468,22 @@ Rules:
   48–64 with round caps. Replace one with its FA Free 7 equivalent whenever you
   add that icon to the repo.
 - **SVG Repo icons** (Allocate / Split, Shuffle, Save) were drawn on a 32-unit grid. Their paths are kept
-  unchanged and wrapped in `transform="scale(20)"` to fit the 640 viewBox. SVG Repo licenses vary
-  per icon, so **check the license on svgrepo.com before shipping either one**.
+  unchanged and wrapped in `transform="scale(20)"` to fit the 640 viewBox. **Undo** (1024-unit grid,
+  `scale(0.625)`) and **Collapse all** / **Expand all** (24-unit grid, `scale(26.6667)`) are wrapped the
+  same way, with their fill set to `#727272`. SVG Repo licenses vary per icon, so **check the license
+  on svgrepo.com before shipping any of them**
+  ([SVG Repo licensing](https://www.svgrepo.com/page/licensing/)):
+  - **MIT** (and other permissive licenses): allowed. **Keep the copyright / license notice** in a
+    comment right above the icon in code (e.g. `/* SVG Repo "collapse" — Eva Icons, MIT, © Akveo */`).
+  - **SVG Repo License** (the site default): allowed in Checkbook. No attribution required; the icon
+    can't be resold or redistributed as is (as an icon set). Still note the license in the comment.
+  - **GPL**: **not allowed.** Checkbook is closed source, and GPL requires derived work to stay
+    open source and its changes to be documented. Pick another icon.
+  - **Unknown license**: don't ship it until the license is confirmed on the icon's svgrepo.com page.
+- **Undo vs Reset vs Refresh:** the **Undo** icon reverts the user's own unsaved edits (Discard, Undo).
+  The Font Awesome rotate-left icon (formerly "Undo / Reset") is now **Reset**, for **refresh-data
+  actions only** (reload or reset data from the server); never use it to undo edits. The Refresh
+  button keeps the Refresh icon.
 - **Exception:** status-label and badge icons use `currentColor`, so they always match their tag's text.
 - **Color is baked into the fill/stroke** from §2 (Add green, Delete red,
   neutral grey, Search light grey, Info/Transfer brand blue). Disabled state
@@ -1379,17 +1497,22 @@ Rules:
 | Refresh | `#727272` | Reload data + totals |
 | Search | `#989898` | Search field `contentBefore` |
 | Info | `#046ce4` | Help tooltip trigger |
-| Undo / Reset | `#727272` | Revert edits, reset filters |
+| Reset (FA rotate-left, formerly "Undo / Reset") | `#727272` | **Refresh-data actions only**: reload or reset data. Not for undoing edits. |
+| Undo | `#727272` | Revert the user's unsaved edits: **Discard**, Undo. SVG Repo `Undo` (General Purpose Icons With 24x24 Grid), SVG Repo License |
+| Collapse all | `#727272` | Toolbar button that closes every collapsible section. SVG Repo `collapse`, Eva Icons, MIT (© Akveo) |
+| Expand all | `#727272` | Toolbar button that opens every collapsible section (the same button, after a Collapse all). SVG Repo `Expand View`, Neuicons, MIT (© Neuicons) |
+| Split Two | `#727272` (takes the button colour on a coloured button) | Auto Distribute: split an amount into equal parts. SVG Repo `Split Two`, Zest Interface Icons, MIT (© zest) |
 | Transfer | `#046ce4` | Realignment, State Swap |
 | Calendar | `#727272` | Dates, Spend Plan periods |
+| Lock | `#727272` | A locked value, 16px, to the **right** of the value (Spend Plan months that have passed) |
 | Edit, Close, Filter, Download, Open record, Chevrons | `#727272` | As named |
 | More (⋯) | `#424242` | Row overflow menu, always the last row action |
 | Sort | `#8a8a8a` idle, `#242424` active half | Sortable table headers, 12px. Colored by CSS via `aria-sort` |
 | Check-circle · Clock · Dashed circle · Dot-circle · Minus-circle | `currentColor` | Status label icons (success · warning · danger · info · neutral), 14px |
 | Badge check · Badge alert | `currentColor` (white) | Saved / Error badge icons, 12px |
-| Save (floppy disk) | `currentColor`, set to `#727272` | Save buttons. SVG Repo `save-floppy` |
-| Allocate / Split | `#727272` | One amount splitting into two (distributions, allocations). Row action **Allocate to RFs** in PrioritizationFundingGrid. SVG Repo `alt-split` |
-| Shuffle | `#727272` | *Reserved, not used yet.* Reassign between targets (realignments, swaps). SVG Repo `arrows-shuffle` |
+| Save (floppy disk) | `#727272` (takes the button colour on a coloured button) | Save buttons. SVG Repo `Floppy Disk Bold`, Phosphor Bold Icons, **MIT** (© Phosphor Icons). Bold weight so it reads at 16px; replaced the thinner Zest `Floppy Disk` and the old `save-floppy` (license unknown) in **every** control. `SaveIcon` takes an optional `color` (default `#727272`) |
+| Allocate / Split | `#727272` | One amount splitting into two (distributions, allocations). Row action **Allocate to RFs** in PrioritizationFundingGrid. SVG Repo `Alt Split`, Batch Interface Oval Icons, **MIT (© Adam Whitcroft)** |
+| Shuffle | `#727272` | *Reserved, not used yet.* Reassign between targets (realignments, swaps). SVG Repo `Shuffle`, File Management Line Icons, **SVG Repo License** |
 | Check | `#107c10` | Approve / validated |
 | Warning | `#8a5c00` | Warnings |
 | Lock | `#727272` | Funding / Spend Plan lock |

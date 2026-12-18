@@ -280,7 +280,9 @@
     var monthCols = MONTHS.map(function (m) { return m.col; }).join(",");
     return retrieveAll("book_spendplan",
       "?$select=_book_state_value,_book_fund_value,_book_sag_value,book_rowtype," + monthCols +
-      "&$filter=book_newfiscalyear eq " + fy + " and statecode eq 0"
+      // book_rowtype 2 = Adjusted (server-made partner of each Planned row, not shown here yet):
+      // leave it out so it is not added into the Planned totals.
+      "&$filter=book_newfiscalyear eq " + fy + " and statecode eq 0 and book_rowtype ne 2"
     ).then(function (rows) {
       var byState = {};
       rows.forEach(function (e) {
@@ -375,7 +377,8 @@
     var monthCols = MONTHS.map(function (m) { return m.col; }).join(",");
     return xrm.WebApi.retrieveMultipleRecords("book_spendplan",
       "?$select=book_spendplanid,_book_fund_value,_book_sag_value,book_rowtype," + monthCols +
-      "&$filter=_book_state_value eq " + stateId + " and book_newfiscalyear eq " + fy + " and statecode eq 0"
+      // book_rowtype 2 = Adjusted: not shown here yet; keep it from being read as the Planned row.
+      "&$filter=_book_state_value eq " + stateId + " and book_newfiscalyear eq " + fy + " and statecode eq 0 and book_rowtype ne 2"
     ).then(function (res) {
       return res.entities.map(function (e) {
         return {

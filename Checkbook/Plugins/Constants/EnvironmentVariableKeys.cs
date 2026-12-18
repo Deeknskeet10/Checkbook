@@ -26,6 +26,20 @@ namespace Checkbook.Plugins.Constants
         public const string LockSpendPlanEdits = "book_LockSpendPlanEdits";
 
         /// <summary>
+        /// Boolean — FUTURE RELEASE switch. When Yes, the FY27 Planned spend plan line
+        /// is write-once: every month must be entered at creation (0 allowed, blank
+        /// not), Planned cannot be edited, deleted or deactivated afterwards, and
+        /// there is no month lock on creation. When No (the default and the state
+        /// at release), Planned keeps its original behavior: editable month by
+        /// month, with the current month and earlier locked from the first day of
+        /// the month. The Adjusted line works the same either way. Read by
+        /// <see cref="Validation.SpendPlanValidator"/> and
+        /// <see cref="Validation.SpendPlanPlannedLockGuard"/>. Flip it only after the
+        /// business confirms State users have had time to finish their plans.
+        /// </summary>
+        public const string FreezePlannedSpendPlan = "book_FreezePlannedSpendPlan";
+
+        /// <summary>
         /// GUID of the A18 holding book_fundcenter. Every system-generated
         /// Distribution routes through it (see <see cref="Helpers.DistributionWriter"/>)
         /// and the GenerateDistributions reconcile nets against it.

@@ -75,7 +75,14 @@ namespace Checkbook.Plugins.Constants
     /// <summary>book_spendplan.book_rowtype option values.</summary>
     public static class SpendPlanRowTypeValues
     {
+        /// <summary>The original plan. Written once at creation, then frozen.</summary>
         public const int Planned = 0;
         public const int Actual = 1;
+        /// <summary>
+        /// The working plan. Created equal to Planned; the state edits it month
+        /// by month, but its 12-month total must always equal Planned's total.
+        /// Add this option (value 2) to the book_rowtype choice in the maker portal.
+        /// </summary>
+        public const int Adjusted = 2;
     }
 }

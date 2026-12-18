@@ -955,10 +955,10 @@ namespace Checkbook.Plugins.Validation
             }
             if (csorStageAction &&
                 !UserRoleHelper.HasAnyRole(service, tracing, userId,
-                    RoleNames.CSOR, RoleNames.CheckbookAdministrator))
+                    RoleNames.HQ, RoleNames.CheckbookAdministrator))
             {
                 throw new InvalidPluginExecutionException(
-                    "Only users in the CSOR or Checkbook Administrator roles " +
+                    "Only users in the HQ or Checkbook Administrator roles " +
                     "may act on the CSOR Approval of a Realignment.");
             }
 

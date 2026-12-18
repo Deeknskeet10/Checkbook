@@ -6,7 +6,8 @@
   <PrimaryEntity>book_turnin</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Update of Turn-in Approval Status</Description>
-  <FilteringAttributes>book_beapproved,book_stateapproved</FilteringAttributes>
+  <FilteringAttributes>book_beapproved,book_csordecision,book_ridecision,book_stateapproved</FilteringAttributes>
+  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

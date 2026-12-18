@@ -6,7 +6,8 @@
   <PrimaryEntity>book_realignments</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Validation of Realignment </Description>
-  <FilteringAttributes>book_bedecision,book_samefundandsag,book_newstateapproved</FilteringAttributes>
+  <FilteringAttributes>book_bedecision,book_csordecision,book_ridecision,book_samefundandsag,book_newstateapproved</FilteringAttributes>
+  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>
@@ -19,7 +20,7 @@
   <SdkMessageProcessingStepImages>
     <SdkMessageProcessingStepImage Name="RealignmentPre">
       <SdkMessageProcessingStepImageId>{53d0dbe7-b652-f111-bec6-001dd8204135}</SdkMessageProcessingStepImageId>
-      <Attributes>book_bedecision,book_creditedprioritization,book_debitedprioritization,book_samefundandsag,book_newstateapproved</Attributes>
+      <Attributes>book_bedecision,book_creditedprioritization,book_csordecision,book_debitedprioritization,book_ridecision,book_samefundandsag,book_newstateapproved</Attributes>
       <EntityAlias>PreImage</EntityAlias>
       <ImageType>0</ImageType>
       <MessagePropertyName>Target</MessagePropertyName>

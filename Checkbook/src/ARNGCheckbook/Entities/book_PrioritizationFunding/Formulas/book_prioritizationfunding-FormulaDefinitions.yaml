@@ -1,0 +1,1 @@
+book_unfundedamount: =Max(0.00, book_validatedamount-book_fundedamount)

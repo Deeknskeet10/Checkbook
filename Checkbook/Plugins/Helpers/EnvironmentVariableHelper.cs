@@ -115,6 +115,37 @@ namespace Checkbook.Plugins.Helpers
         }
 
         /// <summary>
+        /// Reads a boolean env var that is allowed to not exist. Unlike
+        /// <see cref="GetBool"/>, a missing DEFINITION returns
+        /// <paramref name="defaultIfMissing"/> instead of throwing. Use this for
+        /// optional switches that ship before anyone creates the variable
+        /// (e.g. book_FreezePlannedSpendPlan).
+        /// </summary>
+        public static bool GetOptionalBool(
+            IOrganizationService service,
+            string schemaName,
+            bool defaultIfMissing = false)
+        {
+            if (string.IsNullOrWhiteSpace(schemaName))
+                throw new ArgumentException("Schema name is required.", nameof(schemaName));
+
+            var defQuery = new QueryExpression("environmentvariabledefinition")
+            {
+                ColumnSet = new ColumnSet("environmentvariabledefinitionid"),
+                TopCount = 1,
+                Criteria = new FilterExpression(LogicalOperator.And)
+                {
+                    Conditions = { new ConditionExpression("schemaname", ConditionOperator.Equal, schemaName) },
+                },
+                NoLock = true,
+            };
+            if (service.RetrieveMultiple(defQuery).Entities.FirstOrDefault() == null)
+                return defaultIfMissing;
+
+            return GetBool(service, schemaName, defaultIfMissing);
+        }
+
+        /// <summary>
         /// Flips a Boolean env var by creating or updating its value (override)
         /// record, and returns the new state.
         /// </summary>

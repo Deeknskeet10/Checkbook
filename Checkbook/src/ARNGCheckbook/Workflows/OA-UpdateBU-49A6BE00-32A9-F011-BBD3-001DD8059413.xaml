@@ -85,7 +85,7 @@
                     <Sequence DisplayName="StopWorkflowStep7: Kill Process">
                       <Sequence.Variables>
                         <Variable x:TypeArguments="x:Object" Name="StopWorkflowStep7_1" />
-                        <Variable x:TypeArguments="x:String" Default="fd8a5d13-bca1-4c41-91aa-b158b7c9f8ed" Name="stepLabelLabelId" />
+                        <Variable x:TypeArguments="x:String" Default="2cead6c2-89da-4d54-8423-f652ab8e0d9a" Name="stepLabelLabelId" />
                         <Variable x:TypeArguments="x:String" Name="stepLabelDescription">
                           <Variable.Default>
                             <Literal x:TypeArguments="x:String" Value="" />

@@ -37,7 +37,7 @@ const STATE_ROLES = [
   "Book - State Administrator",
   "Book - FC Reviewer",
 ];
-const RF_ROLES = ["Book - NPM", "Book - Resource Integrator", "Book - CSOR"];
+const RF_ROLES = ["Book - NPM", "Book - Resource Integrator", "Book - HQ"];
 const CHECKBOOK_ADMIN = "Book - Checkbook Administrator";
 const SYSTEM_ADMIN = "System Administrator";
 const NPM_ROLE = "Book - NPM";

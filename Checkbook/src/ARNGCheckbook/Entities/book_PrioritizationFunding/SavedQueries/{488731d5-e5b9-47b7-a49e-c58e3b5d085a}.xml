@@ -16,13 +16,13 @@
           <cell name="a_a76c63cda02e4a85b5da0b41964b0cb9.book_category" width="214" />
           <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_fundcenter" width="197" />
           <cell name="a_f9d917e728764b1ca0fdc0bf5518d8de.book_requirement" width="248" />
-          <cell name="a_bb714731583446b38b4a7ceda375299a.book_fundedprogram" width="176" />
           <cell name="a_a76c63cda02e4a85b5da0b41964b0cb9.book_pg" width="181" />
           <cell name="a_f9d917e728764b1ca0fdc0bf5518d8de.book_ape" width="202" />
           <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_mdep" width="166" />
           <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_newrequestedamount" width="235" />
           <cell name="book_validatedamount" width="143" />
           <cell name="book_fundedamount" width="132" />
+          <cell name="book_unfundedamount" width="146" />
           <cell name="createdon" width="105" />
         </row>
       </grid>
@@ -54,9 +54,7 @@
           <attribute name="book_validatedamount" />
           <attribute name="book_fundedamount" />
           <attribute name="createdon" />
-          <link-entity alias="a_bb714731583446b38b4a7ceda375299a" name="book_fund" to="book_fund" from="book_fundid" link-type="outer" visible="false">
-            <attribute name="book_fundedprogram" />
-          </link-entity>
+          <attribute name="book_unfundedamount" />
         </entity>
       </fetch>
     </fetchxml>

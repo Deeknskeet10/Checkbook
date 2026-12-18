@@ -237,8 +237,11 @@ Carry the existing FY27 rules to the two new anchor types:
 - **Planned total ≤ funded** — Mode A vs RF funded; Mode B vs PF funded; Mode C
   vs the stored bucket rollup. Equality still **not** required (incremental
   entry; grid badge shows completeness).
-- **Month locks** — Planned frozen once the month passes; Actual only for
-  completed months. FY resolved from the row's own anchor.
+- **Month locks** — Planned frozen from the **first day of its month** (the
+  current month is already locked); Actual for completed months from any writer,
+  and for unfinished months only for State PM, State Approver, State
+  Administrator, Checkbook Administrator or System Administrator. FY resolved
+  from the row's own anchor.
 
 ---
 

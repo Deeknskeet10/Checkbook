@@ -57,6 +57,7 @@ export class PrioritizationSpendPlanGrid
       isDisabled: context.mode.isControlDisabled,
       width: context.mode.allocatedWidth,
       prioritizationId: contextInfo?.entityId ?? null,
+      userId: context.userSettings.userId,
     };
     return React.createElement(PrioritizationSpendPlanGridApp, props);
   }

@@ -1,16 +1,35 @@
 import * as React from "react";
 import {
   FluentProvider,
-  webLightTheme,
   makeStyles,
+  mergeClasses,
   shorthands,
   tokens,
   Button,
-  Input,
   Spinner,
   Text,
-  Tooltip,
 } from "@fluentui/react-components";
+import {
+  CB,
+  ChevronIcon,
+  RefreshIcon,
+  TagLabel,
+  borderedClass,
+  buttonSize,
+  checkbookTheme,
+  formatMoney,
+  useButtonStyles,
+} from "./designSystem";
+import {
+  FundingChips,
+  GridMoneyInput,
+  MoneyText,
+  UndoArrowIcon,
+  SaveIcon,
+  CollapseAllIcon,
+  ExpandAllIcon,
+  SplitTwoIcon,
+} from "./dataGrid";
 
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
@@ -22,6 +41,8 @@ export interface PrioritizationSpendPlanGridProps {
   width: number;
   /** Id of the parent Prioritization record (the form's record). */
   prioritizationId: string | null;
+  /** The signed-in user; used to look up roles (who may record Actual any time). */
+  userId: string;
 }
 
 /** Property-set aliases declared in ControlManifest.Input.xml. */
@@ -49,6 +70,18 @@ const ITEMIZED_DETAILS_ENTITY = "book_itemizeddetails";
 
 /** Admin edit-lock toggle; mirrors SpendPlanEditLockGuard / book_spendPlanLock.js. */
 const LOCK_ENV_VAR = "book_LockSpendPlanEdits";
+/**
+ * Roles that may record Actual for ANY month, including months that have not
+ * finished (Actual = what the state really spent). Mirrors
+ * SpendPlanValidator.ActualAnytimeRoles on the server, which is the real gate.
+ */
+const ACTUAL_ANYTIME_ROLES = [
+  "Book - State PM",
+  "Book - State Approver",
+  "Book - State Administrator",
+  "Book - Checkbook Administrator",
+  "System Administrator",
+];
 
 const FV = "@OData.Community.Display.V1.FormattedValue";
 
@@ -70,7 +103,25 @@ const MONTHS: { label: string; col: string }[] = [
 
 const ROW_TYPE_PLANNED = 0;
 const ROW_TYPE_ACTUAL = 1;
-type RowType = typeof ROW_TYPE_PLANNED | typeof ROW_TYPE_ACTUAL;
+/**
+ * Adjusted: the working plan. The server creates it with each Planned row (equal to it, month
+ * for month); the state then edits it. Its 12-month total must always equal Planned's total.
+ */
+const ROW_TYPE_ADJUSTED = 2;
+type RowType =
+  | typeof ROW_TYPE_PLANNED
+  | typeof ROW_TYPE_ACTUAL
+  | typeof ROW_TYPE_ADJUSTED;
+
+/** book_rowtype value → RowType (anything unrecognised is treated as Planned, as before). */
+const toRowType = (v: number | null): RowType =>
+  v === ROW_TYPE_ACTUAL
+    ? ROW_TYPE_ACTUAL
+    : v === ROW_TYPE_ADJUSTED
+      ? ROW_TYPE_ADJUSTED
+      : ROW_TYPE_PLANNED;
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /** book_approvalstatus value for the final (NPM Review) state. */
 const APPROVAL_FINAL = 4;
@@ -112,20 +163,40 @@ interface PrioInfo {
 const useStyles = makeStyles({
   root: {
     ...shorthands.padding("8px"),
+    boxSizing: "border-box",
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
     fontFamily: tokens.fontFamilyBase,
+    color: tokens.colorNeutralForeground1,
+    backgroundColor: tokens.colorNeutralBackground1,
   },
   toolbar: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
-    rowGap: "4px",
+    rowGap: "8px",
+    columnGap: "12px",
     ...shorthands.padding("4px", "2px", "8px", "2px"),
+  },
+  toolbarTitle: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "12px",
+    rowGap: "4px",
   },
   toolbarButtons: {
     display: "flex",
     columnGap: "8px",
     alignItems: "center",
+  },
+  // Action buttons (§5): subtle, borderless, icon + 14px label.
+  toolbarButtonText: {
+    color: tokens.colorNeutralForeground1,
+    ...buttonSize,
+    ":disabled": { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" },
   },
   banner: {
     ...shorthands.padding("6px", "10px"),
@@ -145,86 +216,183 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorPaletteYellowBackground1,
     color: tokens.colorPaletteYellowForeground1,
   },
+  // Datagrid (Design Documentation.md §7 "Datagrid"): a compact, spreadsheet-style
+  // table, `border-collapse: collapse`. 13px text; editable cells are the grey §6
+  // input filling the whole cell, outlined by a 1px `#ddd` border (shared with
+  // their neighbours); every other cell is plain white with no border. The
+  // header and the narrow label column stay pinned; scrolls both ways.
   scrollContainer: {
     width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    maxHeight: "640px",
     overflowX: "auto",
+    overflowY: "auto",
   },
   table: {
-    borderCollapse: "collapse",
     width: "100%",
-    fontSize: tokens.fontSizeBase200,
-  },
-  th: {
-    textAlign: "center",
-    whiteSpace: "nowrap",
-    fontWeight: tokens.fontWeightSemibold,
-    ...shorthands.padding("4px", "6px"),
-    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
-    backgroundColor: tokens.colorNeutralBackground2,
-  },
-  thBand: {
-    textAlign: "left",
-    minWidth: "200px",
-  },
-  td: {
-    ...shorthands.padding("2px", "4px"),
-    borderBottom: `1px solid ${tokens.colorNeutralStroke3}`,
-    whiteSpace: "nowrap",
-  },
-  tdNum: {
-    textAlign: "right",
+    minWidth: "1540px",
+    // Fixed layout + <colgroup>: the width comes from the columns, never from the rows
+    // showing (so it stays the same with every section collapsed).
+    tableLayout: "fixed",
+    borderCollapse: "collapse",
+    fontSize: "13px",
+    lineHeight: "16px",
     fontVariantNumeric: "tabular-nums",
-    minWidth: "86px",
   },
-  bandLabel: {
-    ...shorthands.padding("2px", "6px"),
+  // Month header: repeated inside each funding section (no table-wide header). No
+  // fill; 11px / 700 / UPPERCASE as in §7. The empty first cell is pinned left like the
+  // row labels so the months scroll under it.
+  subHead: {
+    height: "32px",
+    ...shorthands.padding("0", "6px"),
+    verticalAlign: "middle",
+    backgroundColor: "#fff",
+    border: "none",
+    color: tokens.colorNeutralForeground2,
+    fontSize: "11px",
+    lineHeight: "16px",
+    fontWeight: 700,
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
     whiteSpace: "nowrap",
+    textAlign: "right",
   },
-  bandIndent: {
-    paddingLeft: "26px",
+  subHeadLabel: {
+    position: "sticky",
+    left: 0,
+    zIndex: 1,
   },
-  sectionRow: {
-    backgroundColor: tokens.colorNeutralBackground3,
+  // Non-editable cell: white, no border.
+  cell: {
+    height: "32px",
+    ...shorthands.padding("0", "6px"),
+    verticalAlign: "middle",
+    whiteSpace: "nowrap",
+    textAlign: "right",
+    backgroundColor: "#fff",
+    border: "none",
+  },
+  // Editable cell: no padding, the input is the cell. The 1px `#ddd` border is the grid line.
+  cellEdit: {
+    height: "32px",
+    ...shorthands.padding("0"),
+    verticalAlign: "middle",
+    backgroundColor: "#fff",
+    border: "1px solid #ddd",
+  },
+  // Band label (Planned / Actual / Variance): narrow, pinned left, opaque so
+  // month cells do not show through while scrolling.
+  labelCell: {
+    position: "sticky",
+    left: 0,
+    zIndex: 1,
+    width: "72px",
+    minWidth: "72px",
+    textAlign: "left",
+    color: tokens.colorNeutralForeground2,
     fontWeight: tokens.fontWeightSemibold,
+  },
+  labelIndent: { paddingLeft: "20px" },
+  totalCell: { fontWeight: tokens.fontWeightSemibold },
+  // Prioritization Funding header row: white, a 1px `#ddd` line on top, and a click
+  // target across the whole row. Hover tints the whole row light blue.
+  sectionRow: {
+    cursor: "pointer",
+    ":hover td": { backgroundColor: CB.controlHoverBg },
+  },
+  // Row above a section's month header holding Auto Distribute (right-aligned): white, no border.
+  autoCell: {
+    height: "36px",
+    paddingTop: "0",
+    paddingBottom: "4px",
+    paddingLeft: "8px",
+    paddingRight: "8px",
+    verticalAlign: "middle",
+    textAlign: "right",
+    backgroundColor: "#fff",
+    border: "none",
+  },
+  // Pinned to the right edge of the visible area, so it stays in view while the months scroll.
+  autoInner: {
+    position: "sticky",
+    right: "8px",
+    display: "inline-flex",
+  },
+  // Blue outline button: white fill; text, icon and border take the brand colour (Save, Auto Distribute).
+  brandButton: {
+    color: CB.brand,
+    ":hover": { color: CB.brand },
+    ":hover:active": { color: CB.brand },
   },
   sectionCell: {
-    ...shorthands.padding("6px"),
+    height: "40px",
+    paddingTop: "4px",
+    paddingBottom: "8px",
+    paddingLeft: "8px",
+    paddingRight: "8px",
+    verticalAlign: "middle",
+    textAlign: "left",
+    backgroundColor: "#fff",
+    border: "none",
+    borderTop: "1px solid #ddd",
   },
-  fcHeaderRow: {
+  // Pinned left inside the full-width cell so the title stays visible while the
+  // months scroll sideways.
+  sectionInner: {
+    position: "sticky",
+    left: "8px",
+    display: "inline-flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "8px",
+    rowGap: "4px",
+    maxWidth: "calc(100vw - 80px)",
+  },
+  sectionToggle: {
+    display: "inline-flex",
+    alignItems: "center",
+    columnGap: "6px",
+    ...shorthands.padding("4px", "6px"),
+    ...shorthands.border("0"),
+    ...shorthands.borderRadius("6px"),
+    backgroundColor: "transparent",
+    color: tokens.colorNeutralForeground1,
+    fontFamily: tokens.fontFamilyBase,
+    fontSize: "13px",
+    fontWeight: tokens.fontWeightSemibold,
+    cursor: "pointer",
+    ":focus-visible": { outline: `2px solid ${CB.brand}`, outlineOffset: "1px" },
+  },
+  fcHeaderCell: {
+    height: "32px",
+    ...shorthands.padding("0", "8px", "0", "28px"),
+    verticalAlign: "middle",
+    textAlign: "left",
     backgroundColor: tokens.colorNeutralBackground2,
-  },
-  monthInput: {
-    minWidth: "84px",
-    width: "84px",
   },
   lockedCell: {
     color: tokens.colorNeutralForeground3,
   },
+  lockIcon: { flexShrink: 0 },
+  srOnly: {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  },
   varianceOver: {
-    color: tokens.colorPaletteRedForeground1,
+    color: CB.error,
   },
+  // Adjusted below Planned (under-planned vs the original): green.
   varianceUnder: {
-    color: tokens.colorNeutralForeground3,
-  },
-  matchBadge: {
-    marginLeft: "10px",
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightRegular,
-  },
-  matchOk: {
-    color: tokens.colorPaletteGreenForeground1,
-  },
-  matchOff: {
-    color: tokens.colorPaletteDarkOrangeForeground1,
+    color: CB.addText,
   },
   empty: {
     ...shorthands.padding("16px"),
     color: tokens.colorNeutralForeground3,
-  },
-  chevronBtn: {
-    minWidth: "24px",
-    ...shorthands.padding("0px", "4px"),
-    marginRight: "4px",
   },
 });
 
@@ -274,6 +442,30 @@ function parseFiscalYear(raw: unknown, label: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/**
+ * Lock: Checkbook line icon (Design Documentation §10): 640 grid, round-capped
+ * stroke, neutral grey `#727272`, 16px in-field size. Decorative; the cell
+ * carries the "Locked" text for screen readers.
+ */
+const LockIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    width={16}
+    height={16}
+    viewBox="0 0 640 640"
+    fill="none"
+    stroke="#727272"
+    strokeWidth={56}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect x="160" y="288" width="320" height="256" rx="48" />
+    <path d="M224 288 V224 a96 96 0 0 1 192 0 V288" />
+  </svg>
+);
+
 const cellKey = (
   pfId: string,
   fcKey: string,
@@ -291,6 +483,8 @@ export const PrioritizationSpendPlanGridApp: React.FC<
 > = (props) => {
   const { dataset, webAPI, isDisabled } = props;
   const styles = useStyles();
+  const buttons = useButtonStyles();
+  const bordered = borderedClass(buttons);
   const prioritizationId = props.prioritizationId
     ? stripGuid(props.prioritizationId)
     : null;
@@ -327,6 +521,33 @@ export const PrioritizationSpendPlanGridApp: React.FC<
 
   // ----- Admin edit-lock -----
   const [locked, setLocked] = React.useState(false);
+  const [actualEditor, setActualEditor] = React.useState(false);
+
+  // Roles: direct assignments OR team-derived (mirrors UserRoleHelper). A failed
+  // lookup leaves Actual read-only; the server enforces the rule either way.
+  React.useEffect(() => {
+    const userId = stripGuid(props.userId);
+    if (!userId) return;
+    let cancelled = false;
+    const roleFilter =
+      `systemuserroles_association/any(o:o/systemuserid eq ${userId})` +
+      ` or teamroles_association/any(t:t/teammembership_association/any(m:m/systemuserid eq ${userId}))`;
+    webAPI
+      .retrieveMultipleRecords("role", `?$select=name&$filter=${roleFilter}`)
+      .then((resp) => {
+        if (cancelled) return undefined;
+        setActualEditor(
+          resp.entities.some((r) => ACTUAL_ANYTIME_ROLES.includes(r.name as string))
+        );
+        return undefined;
+      })
+      .catch(() => {
+        if (!cancelled) setActualEditor(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [props.userId, webAPI]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -445,10 +666,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
             id: e.book_spendplanid as string,
             pfId: stripGuid(e._book_prioritizationfunding_value) ?? "",
             fcKey: stripGuid(e._book_fundcenter_value) ?? "",
-            rowType:
-              toNumber(e.book_rowtype) === ROW_TYPE_ACTUAL
-                ? ROW_TYPE_ACTUAL
-                : ROW_TYPE_PLANNED,
+            rowType: toRowType(toNumber(e.book_rowtype)),
             months: MONTHS.map((m) => toNumber(e[m.col])),
           }))
         );
@@ -517,12 +735,29 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     [fiscalYear]
   );
 
+  /**
+   * True from the FIRST DAY of the given FY month (the current month counts).
+   * Planned locks here; `monthPassed` (month fully over) still drives Variance.
+   */
+  const monthStarted = React.useCallback(
+    (idx: number): boolean => {
+      if (fiscalYear === null) return false;
+      const calYear = idx < 3 ? fiscalYear - 1 : fiscalYear;
+      const monthNum = (idx + 9) % 12; // Oct=9 … Sep=8
+      return new Date() >= new Date(calYear, monthNum, 1);
+    },
+    [fiscalYear]
+  );
+
   // ----- Edits -----
   const [edits, setEdits] = React.useState<Record<string, string>>({});
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = React.useState(false);
+  // Fund Center breakdown (only reachable when ENABLE_FC_BREAKOUT is on).
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+  // Prioritization Fundings the user has collapsed (all start expanded).
+  const [collapsed, setCollapsed] = React.useState<Set<string>>(new Set());
 
   const storedCell = React.useCallback(
     (pfId: string, fcKey: string, rowType: RowType, idx: number): number | null =>
@@ -539,17 +774,44 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     [edits, storedCell]
   );
 
-  const cellDisplay = (
-    pfId: string,
-    fcKey: string,
-    rowType: RowType,
-    idx: number
-  ): string => {
-    const pending = edits[cellKey(pfId, fcKey, rowType, idx)];
-    if (pending !== undefined) return pending;
-    const stored = storedCell(pfId, fcKey, rowType, idx);
-    return stored === null ? "" : String(stored);
-  };
+  /** True once the server has made the Adjusted partner row (it does so when Planned is first saved). */
+  const hasAdjustedRow = React.useCallback(
+    (pfId: string, fcKey: string): boolean =>
+      recordMap.has(groupKey(pfId, fcKey, ROW_TYPE_ADJUSTED)),
+    [recordMap]
+  );
+
+  /**
+   * The Adjusted amount to show for a month.
+   *  - A typed value wins (a blank counts as 0: Adjusted months are never empty).
+   *  - With no Adjusted row yet, Adjusted simply mirrors Planned (read-only).
+   *  - Otherwise the stored value, moved by any UNSAVED Planned edit for that month. This
+   *    mirrors the server, which carries a Planned change into Adjusted by the same amount,
+   *    so Σ Adjusted stays equal to Σ Planned while Planned is still being edited.
+   */
+  const adjustedCell = React.useCallback(
+    (pfId: string, fcKey: string, idx: number): number | null => {
+      const pending = edits[cellKey(pfId, fcKey, ROW_TYPE_ADJUSTED, idx)];
+      if (pending !== undefined) return toNumber(pending) ?? 0;
+      if (!hasAdjustedRow(pfId, fcKey))
+        return effectiveCell(pfId, fcKey, ROW_TYPE_PLANNED, idx);
+      const stored = storedCell(pfId, fcKey, ROW_TYPE_ADJUSTED, idx) ?? 0;
+      const plannedShift =
+        (effectiveCell(pfId, fcKey, ROW_TYPE_PLANNED, idx) ?? 0) -
+        (storedCell(pfId, fcKey, ROW_TYPE_PLANNED, idx) ?? 0);
+      return round2(stored + plannedShift);
+    },
+    [edits, hasAdjustedRow, effectiveCell, storedCell]
+  );
+
+  /** The value a cell displays: Adjusted is derived, Planned / Actual are stored-or-typed. */
+  const cellValue = React.useCallback(
+    (pfId: string, fcKey: string, rowType: RowType, idx: number): number | null =>
+      rowType === ROW_TYPE_ADJUSTED
+        ? adjustedCell(pfId, fcKey, idx)
+        : effectiveCell(pfId, fcKey, rowType, idx),
+    [adjustedCell, effectiveCell]
+  );
 
   const onCellChange = (
     pfId: string,
@@ -604,17 +866,34 @@ export const PrioritizationSpendPlanGridApp: React.FC<
       const gk = groupKey(pfId, fcKey, rowType);
       const group =
         groups.get(gk) ?? { pfId, fcKey, rowType, changes: {} };
-      group.changes[MONTHS[idx].col] = newValue;
+      // Adjusted months are never empty: a cleared cell means 0.
+      group.changes[MONTHS[idx].col] =
+        rowType === ROW_TYPE_ADJUSTED ? newValue ?? 0 : newValue;
       groups.set(gk, group);
     }
 
+    // Planned first (the server carries each Planned change into Adjusted), then Adjusted
+    // (typed values are absolute and win), then Actual.
+    const saveOrder: Record<number, number> = {
+      [ROW_TYPE_PLANNED]: 0,
+      [ROW_TYPE_ADJUSTED]: 1,
+      [ROW_TYPE_ACTUAL]: 2,
+    };
+    const orderedGroups = Array.from(groups.values()).sort(
+      (a, b) => saveOrder[a.rowType] - saveOrder[b.rowType]
+    );
+
     try {
-      for (const group of groups.values()) {
+      for (const group of orderedGroups) {
         const existing = recordMap.get(
           groupKey(group.pfId, group.fcKey, group.rowType)
         );
         if (existing) {
           await webAPI.updateRecord(SPEND_PLAN_ENTITY, existing.id, group.changes);
+        } else if (group.rowType === ROW_TYPE_ADJUSTED) {
+          // The grid never creates Adjusted rows; the server makes one with each Planned
+          // row. Its cells are read-only until it exists, so this is only a safety net.
+          continue;
         } else {
           const pf = pfRows.find((p) => p.id === group.pfId);
           const fcName = fcBuckets.find((b) => b.key === group.fcKey)?.name;
@@ -637,10 +916,20 @@ export const PrioritizationSpendPlanGridApp: React.FC<
       setSaveSuccess(true);
       setReloadKey((k) => k + 1);
     } catch (e) {
-      const message =
+      const raw =
         (e as { message?: string })?.message ??
         "Some Spend Plan rows could not be saved.";
+      // Dataverse duplicate-key error: the old one-row-per-Prioritization key
+      // (book_uniquestatespendplan on book_prioritization) is still in this environment,
+      // so a second funding line on the same Prioritization can't get its own row.
+      const message = /entity key/i.test(raw)
+        ? "This funding line's Spend Plan row could not be created: this environment still has the old " +
+          "one-Spend-Plan-per-Prioritization key (book_uniquestatespendplan). An administrator must delete it " +
+          "(Tables > Spend Plan > Keys). Lines that saved before this one are kept."
+        : raw;
       setSaveError(message);
+      // Reload so lines that did save drop out of the pending edits; the rest stay for a retry.
+      setReloadKey((k) => k + 1);
     } finally {
       setSaving(false);
     }
@@ -649,21 +938,46 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   // ----- Derived totals -----
   const bandTotal = React.useCallback(
     (pfId: string, fcKey: string, rowType: RowType): number =>
-      MONTHS.reduce(
-        (acc, _m, idx) => acc + (effectiveCell(pfId, fcKey, rowType, idx) ?? 0),
-        0
+      round2(
+        MONTHS.reduce(
+          (acc, _m, idx) => acc + (cellValue(pfId, fcKey, rowType, idx) ?? 0),
+          0
+        )
       ),
-    [effectiveCell]
+    [cellValue]
   );
 
   const rollupMonth = React.useCallback(
     (pfId: string, rowType: RowType, idx: number): number =>
       fcBuckets.reduce(
-        (acc, b) => acc + (effectiveCell(pfId, b.key, rowType, idx) ?? 0),
+        (acc, b) => acc + (cellValue(pfId, b.key, rowType, idx) ?? 0),
         0
       ),
-    [fcBuckets, effectiveCell]
+    [fcBuckets, cellValue]
   );
+
+  /**
+   * Adjusted total minus Planned total for a funding line, once the Adjusted row exists.
+   * Zero when balanced; the server rejects any Adjusted save where it is not.
+   */
+  const pfAdjustedDiff = (pfId: string): number =>
+    hasAdjustedRow(pfId, "")
+      ? round2(
+          bandTotal(pfId, "", ROW_TYPE_ADJUSTED) -
+            bandTotal(pfId, "", ROW_TYPE_PLANNED)
+        )
+      : 0;
+
+  /** True when this funding line has Adjusted cells the user has typed into and not saved. */
+  const pfAdjustedEdited = (pfId: string): boolean =>
+    Object.entries(edits).some(([key, value]) => {
+      const [id, fcKey, rowType, idx] = key.split("|");
+      return (
+        id === pfId &&
+        Number(rowType) === ROW_TYPE_ADJUSTED &&
+        toNumber(value) !== storedCell(id, fcKey, ROW_TYPE_ADJUSTED, Number(idx))
+      );
+    });
 
   const pfPlannedTotal = React.useCallback(
     (pfId: string): number =>
@@ -705,7 +1019,87 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     });
   };
 
+  const toggleCollapsed = (pfId: string): void => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(pfId)) next.delete(pfId);
+      else next.add(pfId);
+      return next;
+    });
+  };
+
+  const allCollapsed =
+    pfRows.length > 0 && pfRows.every((pf) => collapsed.has(pf.id));
+  const toggleAll = (): void =>
+    setCollapsed(allCollapsed ? new Set() : new Set(pfRows.map((pf) => pf.id)));
+
+  /**
+   * Planned cells Auto Distribute may fill for a funding line: still editable (month not
+   * started) and empty. A typed 0 counts as filled.
+   */
+  const emptyPlannedMonths = (pfId: string): number[] =>
+    MONTHS.map((_m, idx) => idx).filter(
+      (idx) =>
+        cellEditable(ROW_TYPE_PLANNED, idx) &&
+        effectiveCell(pfId, "", ROW_TYPE_PLANNED, idx) === null
+    );
+
+  /** Unplanned = Funded - Planned, in cents-rounded dollars. */
+  const pfUnplanned = (pfId: string, funded: number): number =>
+    Math.round((funded - pfPlannedTotal(pfId)) * 100) / 100;
+
+  /**
+   * Auto Distribute: split the Unplanned amount equally across the empty Planned cells.
+   * Works in cents; leftover cents go to the last filled month so the parts add up exactly.
+   * The values become unsaved edits (Save / Discard as usual).
+   */
+  const autoDistribute = (pfId: string, funded: number): void => {
+    const months = emptyPlannedMonths(pfId);
+    const cents = Math.round(pfUnplanned(pfId, funded) * 100);
+    if (months.length === 0 || cents <= 0) return;
+    const base = Math.floor(cents / months.length);
+    const remainder = cents - base * months.length;
+    setSaveSuccess(false);
+    setEdits((prev) => {
+      const next = { ...prev };
+      months.forEach((idx, i) => {
+        const part = base + (i === months.length - 1 ? remainder : 0);
+        next[cellKey(pfId, "", ROW_TYPE_PLANNED, idx)] = (part / 100).toFixed(2);
+      });
+      return next;
+    });
+  };
+
+  /** True when this funding line has typed values that differ from what is stored. */
+  const pfDirty = (pfId: string): boolean =>
+    Object.entries(edits).some(([key, value]) => {
+      const [id, fcKey, rowType, idx] = key.split("|");
+      return (
+        id === pfId &&
+        toNumber(value) !== storedCell(id, fcKey, Number(rowType) as RowType, Number(idx))
+      );
+    });
+
   // ----- Cells -----
+  /**
+   * Planned: editable until the first day of its month.
+   * Adjusted: editable until its month ENDS (the state learns the month's real spend near
+   * month end), and only once the server has made the Adjusted row.
+   * Actual: for the roles that may record it.
+   */
+  const cellEditable = (
+    rowType: RowType,
+    idx: number,
+    pfId?: string,
+    fcKey = ""
+  ): boolean => {
+    if (!canEdit) return false;
+    if (rowType === ROW_TYPE_PLANNED) return !monthStarted(idx);
+    if (rowType === ROW_TYPE_ADJUSTED)
+      return pfId !== undefined && hasAdjustedRow(pfId, fcKey) && !monthPassed(idx);
+    return actualEditor;
+  };
+
   const monthCell = (
     pfId: string,
     fcKey: string,
@@ -713,32 +1107,80 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     idx: number
   ): React.ReactNode => {
     const passed = monthPassed(idx);
-    // Only Planned cells are user-editable, and only for months that have not
-    // yet passed. Actual is populated by an automated process, so it is always
-    // read-only here — we just display whatever the process has written.
-    const editable = canEdit && rowType === ROW_TYPE_PLANNED && !passed;
+    const started = monthStarted(idx);
+    const isPlanned = rowType === ROW_TYPE_PLANNED;
+    const isAdjusted = rowType === ROW_TYPE_ADJUSTED;
+    // Planned: editable until the FIRST DAY of its month, then locked (the
+    // current month is already locked). Adjusted: editable through its month,
+    // locked once the month is over. Actual: editable at any time, but only
+    // for State PM / State Approver / State Administrator / Checkbook
+    // Administrator (what the state really spent). Everyone else sees Actual
+    // read-only. Variance is always read-only (varianceCell).
+    const editable = cellEditable(rowType, idx, pfId, fcKey);
     if (!editable) {
-      const value = effectiveCell(pfId, fcKey, rowType, idx);
-      const locked =
-        rowType === ROW_TYPE_PLANNED ? passed : !passed;
-      const label = value === null ? (locked ? "—" : "") : formatCurrency(value);
+      const value = cellValue(pfId, fcKey, rowType, idx);
+      // A finished month's Adjusted cell is frozen too, same lock look as Planned.
+      if (isAdjusted && passed && hasAdjustedRow(pfId, fcKey)) {
+        return (
+          <MoneyText
+            value={value}
+            className={styles.lockedCell}
+            title="Locked: Adjusted locks when the month ends"
+            trailing={
+              <>
+                <LockIcon className={styles.lockIcon} />
+                <span className={styles.srOnly}>Locked</span>
+              </>
+            }
+          />
+        );
+      }
+      if (isAdjusted)
+        return (
+          <MoneyText
+            value={value}
+            title={
+              hasAdjustedRow(pfId, fcKey)
+                ? undefined
+                : "Adjusted starts equal to Planned once the Planned plan is saved"
+            }
+          />
+        );
+      const monthLocked = isPlanned ? started : !passed;
+      // A started month's Planned cell is frozen: show a grey lock to the right of its value.
+      if (isPlanned && started) {
+        return (
+          <MoneyText
+            value={value}
+            className={styles.lockedCell}
+            title="Locked: Planned locks on the first day of the month"
+            trailing={
+              <>
+                <LockIcon className={styles.lockIcon} />
+                <span className={styles.srOnly}>Locked</span>
+              </>
+            }
+          />
+        );
+      }
       return (
-        <span className={locked ? styles.lockedCell : undefined}>{label}</span>
+        <MoneyText
+          value={value}
+          className={monthLocked ? styles.lockedCell : undefined}
+        />
       );
     }
     return (
-      <Input
-        type="number"
-        size="small"
-        appearance="filled-lighter"
-        className={styles.monthInput}
-        value={cellDisplay(pfId, fcKey, rowType, idx)}
-        onChange={(_e, data) =>
-          onCellChange(pfId, fcKey, rowType, idx, data.value)
+      <GridMoneyInput
+        value={cellValue(pfId, fcKey, rowType, idx)}
+        // live: totals, the Planned/Funded status and Save track every keystroke.
+        live
+        onCommit={(n) =>
+          onCellChange(pfId, fcKey, rowType, idx, n === null ? "" : String(n))
         }
-        input={{
-          style: { textAlign: "right", fontVariantNumeric: "tabular-nums" },
-        }}
+        aria-label={`${isPlanned ? "Planned" : isAdjusted ? "Adjusted" : "Actual"} ${MONTHS[idx].label}, ${
+          pfRows.find((p) => p.id === pfId)?.rfName ?? "funding"
+        }`}
       />
     );
   };
@@ -749,89 +1191,84 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     idx: number,
     fromRollup: boolean
   ): React.ReactNode => {
+    // Variance = Adjusted − Planned: how far the working plan has moved from the original
+    // plan. Over the year it nets to zero (Adjusted must total Planned). Above Planned =
+    // red, below Planned = green; blank while the two agree.
     const planned = fromRollup
       ? rollupMonth(pfId, ROW_TYPE_PLANNED, idx)
-      : effectiveCell(pfId, fcKey, ROW_TYPE_PLANNED, idx) ?? 0;
-    const actual = fromRollup
-      ? rollupMonth(pfId, ROW_TYPE_ACTUAL, idx)
-      : effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx);
-    if (!monthPassed(idx) || actual === null) return <span>—</span>;
-    const variance = actual - planned;
-    const cls =
-      variance > 0.005
-        ? styles.varianceOver
-        : variance < -0.005
-          ? styles.varianceUnder
-          : undefined;
-    return <span className={cls}>{formatCurrency(variance)}</span>;
+      : cellValue(pfId, fcKey, ROW_TYPE_PLANNED, idx) ?? 0;
+    const adjusted = fromRollup
+      ? rollupMonth(pfId, ROW_TYPE_ADJUSTED, idx)
+      : cellValue(pfId, fcKey, ROW_TYPE_ADJUSTED, idx) ?? 0;
+    return varianceValue(round2(adjusted - planned));
   };
 
-  /** One Planned/Actual/Variance band (3 rows). */
+  /** A variance amount with its colour; blank when zero. */
+  const varianceValue = (variance: number): React.ReactNode => {
+    if (Math.abs(variance) < 0.005) return null;
+    return (
+      <MoneyText
+        value={variance}
+        className={variance > 0 ? styles.varianceOver : styles.varianceUnder}
+      />
+    );
+  };
+
+  /** One Planned / Adjusted / Actual / Variance band (4 rows). */
   const bandRows = (
     pfId: string,
     fcKey: string,
     indent: boolean,
     readOnlyRollup: boolean
   ): React.ReactNode => {
-    const labelCls = `${styles.bandLabel}${indent ? " " + styles.bandIndent : ""}`;
+    const labelCls = mergeClasses(
+      styles.cell,
+      styles.labelCell,
+      indent && styles.labelIndent
+    );
+    const monthTd = (rowType: RowType, idx: number): string =>
+      !readOnlyRollup && cellEditable(rowType, idx, pfId, fcKey)
+        ? styles.cellEdit
+        : styles.cell;
+    const bandSum = (rowType: RowType): number =>
+      readOnlyRollup
+        ? fcBuckets.reduce((acc, b) => acc + bandTotal(pfId, b.key, rowType), 0)
+        : bandTotal(pfId, fcKey, rowType);
+    const numberRow = (rowType: RowType, label: string): React.ReactNode => (
+      <tr>
+        <td className={labelCls}>{label}</td>
+        {MONTHS.map((_m, idx) => (
+          <td key={idx} className={monthTd(rowType, idx)}>
+            {readOnlyRollup ? (
+              <MoneyText value={rollupMonth(pfId, rowType, idx)} />
+            ) : (
+              monthCell(pfId, fcKey, rowType, idx)
+            )}
+          </td>
+        ))}
+        <td className={mergeClasses(styles.cell, styles.totalCell)}>
+          <MoneyText value={bandSum(rowType)} />
+        </td>
+      </tr>
+    );
     return (
       <>
+        {numberRow(ROW_TYPE_PLANNED, "Planned")}
+        {numberRow(ROW_TYPE_ADJUSTED, "Adjusted")}
+        {numberRow(ROW_TYPE_ACTUAL, "Actual")}
         <tr>
-          <td className={`${styles.td} ${labelCls}`}>Planned</td>
+          <td className={labelCls}>Variance</td>
           {MONTHS.map((_m, idx) => (
-            <td key={idx} className={`${styles.td} ${styles.tdNum}`}>
-              {readOnlyRollup ? (
-                <span>
-                  {formatCurrency(rollupMonth(pfId, ROW_TYPE_PLANNED, idx))}
-                </span>
-              ) : (
-                monthCell(pfId, fcKey, ROW_TYPE_PLANNED, idx)
-              )}
-            </td>
-          ))}
-          <td className={`${styles.td} ${styles.tdNum}`}>
-            {formatCurrency(
-              readOnlyRollup
-                ? fcBuckets.reduce(
-                    (acc, b) => acc + bandTotal(pfId, b.key, ROW_TYPE_PLANNED),
-                    0
-                  )
-                : bandTotal(pfId, fcKey, ROW_TYPE_PLANNED)
-            )}
-          </td>
-        </tr>
-        <tr>
-          <td className={`${styles.td} ${labelCls}`}>Actual</td>
-          {MONTHS.map((_m, idx) => (
-            <td key={idx} className={`${styles.td} ${styles.tdNum}`}>
-              {readOnlyRollup ? (
-                <span>
-                  {formatCurrency(rollupMonth(pfId, ROW_TYPE_ACTUAL, idx))}
-                </span>
-              ) : (
-                monthCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx)
-              )}
-            </td>
-          ))}
-          <td className={`${styles.td} ${styles.tdNum}`}>
-            {formatCurrency(
-              readOnlyRollup
-                ? fcBuckets.reduce(
-                    (acc, b) => acc + bandTotal(pfId, b.key, ROW_TYPE_ACTUAL),
-                    0
-                  )
-                : bandTotal(pfId, fcKey, ROW_TYPE_ACTUAL)
-            )}
-          </td>
-        </tr>
-        <tr>
-          <td className={`${styles.td} ${labelCls}`}>Variance</td>
-          {MONTHS.map((_m, idx) => (
-            <td key={idx} className={`${styles.td} ${styles.tdNum}`}>
+            <td key={idx} className={styles.cell}>
               {varianceCell(pfId, fcKey, idx, readOnlyRollup)}
             </td>
           ))}
-          <td className={`${styles.td} ${styles.tdNum}`} />
+          <td className={mergeClasses(styles.cell, styles.totalCell)}>
+            {/* Nets to zero once the Adjusted total matches Planned; blank when it does. */}
+            {varianceValue(
+              round2(bandSum(ROW_TYPE_ADJUSTED) - bandSum(ROW_TYPE_PLANNED))
+            )}
+          </td>
         </tr>
       </>
     );
@@ -843,7 +1280,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
 
   if (!prioritizationId) {
     return (
-      <FluentProvider theme={webLightTheme}>
+      <FluentProvider theme={checkbookTheme}>
         <div className={styles.empty}>
           Save the Prioritization first to build its Spend Plan.
         </div>
@@ -851,37 +1288,74 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     );
   }
 
+  const totalPlanned = pfRows.reduce((acc, pf) => acc + pfPlannedTotal(pf.id), 0);
+  const totalFunded = pfRows.reduce((acc, pf) => acc + pf.funded, 0);
+
+  // Funding lines whose typed Adjusted amounts no longer add up to Planned. The server
+  // rejects these too (Adjusted total must equal Planned total); this just says so early.
+  const imbalancedLines = pfRows.filter(
+    (pf) => pfAdjustedEdited(pf.id) && Math.abs(pfAdjustedDiff(pf.id)) >= 0.005
+  );
+  const hasImbalance = imbalancedLines.length > 0;
+
   return (
-    <FluentProvider theme={webLightTheme}>
+    <FluentProvider theme={checkbookTheme}>
       <div className={styles.root}>
         <div className={styles.toolbar}>
-          <Text weight="semibold">
-            Spend Plan{fiscalYear !== null ? ` (FY ${fiscalYear})` : ""}
-          </Text>
+          <div className={styles.toolbarTitle}>
+            <Text weight="semibold">
+              Spend Plan{fiscalYear !== null ? ` (FY ${fiscalYear})` : ""}
+            </Text>
+            {!loading && isFy27Plus && pfRows.length > 0 && (
+              <FundingChips planned={totalPlanned} funded={totalFunded} />
+            )}
+          </div>
           <div className={styles.toolbarButtons}>
+            {!loading && isFy27Plus && pfRows.length > 1 && (
+              <Button
+                size="small"
+                appearance="subtle"
+                className={mergeClasses(styles.toolbarButtonText, bordered)}
+                icon={allCollapsed ? <ExpandAllIcon /> : <CollapseAllIcon />}
+                onClick={toggleAll}
+              >
+                {allCollapsed ? "Expand all" : "Collapse all"}
+              </Button>
+            )}
             {canEdit && (
               <>
                 <Button
                   size="small"
-                  appearance="primary"
-                  disabled={!hasEdits || saving}
+                  appearance="subtle"
+                  className={mergeClasses(styles.toolbarButtonText, bordered, styles.brandButton)}
+                  icon={<SaveIcon />}
+                  disabled={!hasEdits || saving || hasImbalance}
+                  title={
+                    hasImbalance
+                      ? "Adjusted must total the same as Planned before you can save"
+                      : undefined
+                  }
                   onClick={() => void onSave()}
                 >
                   {saving ? "Saving…" : "Save"}
                 </Button>
                 <Button
                   size="small"
-                  appearance="secondary"
+                  appearance="subtle"
+                  className={mergeClasses(buttons.destructive, bordered)}
+                  icon={<UndoArrowIcon />}
                   disabled={!hasEdits || saving}
                   onClick={onDiscard}
                 >
-                  Discard
+                  Discard Changes
                 </Button>
               </>
             )}
             <Button
               size="small"
               appearance="subtle"
+              className={mergeClasses(styles.toolbarButtonText, bordered)}
+              icon={<RefreshIcon />}
               disabled={saving}
               onClick={() => {
                 dataset.refresh();
@@ -906,6 +1380,21 @@ export const PrioritizationSpendPlanGridApp: React.FC<
         {saveSuccess && (
           <div className={`${styles.banner} ${styles.bannerSuccess}`}>
             Spend Plan saved.
+          </div>
+        )}
+        {hasImbalance && (
+          <div className={`${styles.banner} ${styles.bannerWarn}`}>
+            Adjusted must total the same as Planned. Move the difference to a month that
+            has not ended:{" "}
+            {imbalancedLines
+              .map((pf) => {
+                const diff = pfAdjustedDiff(pf.id);
+                return `${pf.rfName} is ${formatMoney(Math.abs(diff))} ${
+                  diff > 0 ? "over" : "under"
+                } Planned`;
+              })
+              .join("; ")}
+            .
           </div>
         )}
         {!loading && !isFy27Plus && (
@@ -953,83 +1442,139 @@ export const PrioritizationSpendPlanGridApp: React.FC<
         ) : (
           <div className={styles.scrollContainer}>
             <table className={styles.table} aria-label="Spend Plan">
-              <thead>
-                <tr>
-                  <th className={`${styles.th} ${styles.thBand}`} />
-                  {MONTHS.map((m) => (
-                    <th key={m.col} className={styles.th}>
-                      {m.label}
-                    </th>
-                  ))}
-                  <th className={styles.th}>Total</th>
-                </tr>
-              </thead>
+              <colgroup>
+                <col style={{ width: "72px" }} />
+                {MONTHS.map((m) => (
+                  <col key={m.col} style={{ width: "112px" }} />
+                ))}
+                <col style={{ width: "124px" }} />
+              </colgroup>
               <tbody>
                 {pfRows.map((pf) => {
                   const isOpen = expanded.has(pf.id);
+                  const isCollapsed = collapsed.has(pf.id);
                   const planned = pfPlannedTotal(pf.id);
-                  const matches = nearlyEqual(planned, pf.funded);
+                  // Auto Distribute: only on editable, state-level lines with money left to plan.
+                  const unplanned = pfUnplanned(pf.id, pf.funded);
+                  const showAuto = canEdit && !multiFc && unplanned > 0;
+                  const emptyCount = showAuto ? emptyPlannedMonths(pf.id).length : 0;
                   return (
                     <React.Fragment key={pf.id}>
                       <tr className={styles.sectionRow}>
                         <td
-                          className={`${styles.td} ${styles.sectionCell}`}
+                          className={styles.sectionCell}
                           colSpan={MONTHS.length + 2}
+                          // The whole row toggles. The toggle button below has no
+                          // handler of its own: its click (Enter / Space too) bubbles here.
+                          onClick={() => toggleCollapsed(pf.id)}
                         >
-                          {multiFc && (
-                            <Button
-                              size="small"
-                              appearance="subtle"
-                              className={styles.chevronBtn}
-                              onClick={() => toggleExpanded(pf.id)}
-                              aria-label={
-                                isOpen
-                                  ? "Collapse Fund Center breakdown"
-                                  : "Expand Fund Center breakdown"
-                              }
+                          <div className={styles.sectionInner}>
+                            <button
+                              type="button"
+                              className={styles.sectionToggle}
+                              aria-expanded={!isCollapsed}
+                              aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${pf.rfName}`}
                             >
-                              {isOpen ? "▾" : "▸"}
-                            </Button>
-                          )}
-                          {pf.rfName}
-                          <Tooltip
-                            content="Planned total vs the funded amount on this Prioritization Funding row"
-                            relationship="label"
-                          >
-                            <span
-                              className={`${styles.matchBadge} ${
-                                matches ? styles.matchOk : styles.matchOff
-                              }`}
-                            >
-                              Planned {formatCurrency(planned)} / Funded{" "}
-                              {formatCurrency(pf.funded)}
-                            </span>
-                          </Tooltip>
+                              <ChevronIcon open={!isCollapsed} />
+                              {pf.rfName}
+                            </button>
+                            <FundingChips planned={planned} funded={pf.funded} />
+                            {pfDirty(pf.id) && (
+                              <TagLabel title="This funding line has changes that are not saved yet">
+                                Unsaved changes
+                              </TagLabel>
+                            )}
+                            {imbalancedLines.some((l) => l.id === pf.id) && (
+                              <TagLabel title="The Adjusted total must equal the Planned total before this line can be saved">
+                                Adjusted ≠ Planned
+                              </TagLabel>
+                            )}
+                            {multiFc && !isCollapsed && (
+                              <Button
+                                size="small"
+                                appearance="subtle"
+                                className={mergeClasses(styles.toolbarButtonText, bordered)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleExpanded(pf.id);
+                                }}
+                              >
+                                {isOpen ? "Hide Fund Centers" : "Show Fund Centers"}
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
-                      {multiFc
-                        ? bandRows(pf.id, "", false, true)
-                        : bandRows(pf.id, "", false, false)}
-                      {multiFc &&
-                        isOpen &&
-                        fcBuckets.map((bucket) => (
-                          <React.Fragment key={bucket.key || "__state__"}>
-                            <tr className={styles.fcHeaderRow}>
-                              <td
-                                className={`${styles.td} ${styles.bandIndent}`}
-                                colSpan={MONTHS.length + 2}
-                              >
-                                <Text size={200} weight="semibold">
-                                  {bucket.name || "Fund Center"}
-                                  {bucket.idFunded > 0
-                                    ? ` — ${formatCurrency(bucket.idFunded)} on Itemized Details`
-                                    : ""}
-                                </Text>
+                      {!isCollapsed && (
+                        <>
+                          {showAuto && (
+                            <tr>
+                              <td className={styles.autoCell} colSpan={MONTHS.length + 2}>
+                                <div className={styles.autoInner}>
+                                  <Button
+                                    size="small"
+                                    appearance="subtle"
+                                    className={mergeClasses(
+                                      styles.toolbarButtonText,
+                                      bordered,
+                                      styles.brandButton
+                                    )}
+                                    icon={<SplitTwoIcon />}
+                                    disabled={emptyCount === 0 || saving}
+                                    title={
+                                      emptyCount === 0
+                                        ? "No empty Planned months left to fill"
+                                        : `Split ${formatMoney(unplanned)} Unplanned equally across ${emptyCount} empty Planned month${emptyCount === 1 ? "" : "s"}`
+                                    }
+                                    onClick={() => autoDistribute(pf.id, pf.funded)}
+                                  >
+                                    Auto Distribute
+                                  </Button>
+                                </div>
                               </td>
                             </tr>
-                            {bandRows(pf.id, bucket.key, true, false)}
-                          </React.Fragment>
-                        ))}
+                          )}
+                          <tr>
+                            <th
+                              scope="col"
+                              className={mergeClasses(styles.subHead, styles.subHeadLabel)}
+                            >
+                              <span className={styles.srOnly}>Row</span>
+                            </th>
+                            {MONTHS.map((m) => (
+                              <th key={m.col} scope="col" className={styles.subHead}>
+                                {m.label}
+                              </th>
+                            ))}
+                            <th scope="col" className={styles.subHead}>
+                              Total
+                            </th>
+                          </tr>
+                          {multiFc
+                            ? bandRows(pf.id, "", false, true)
+                            : bandRows(pf.id, "", false, false)}
+                          {multiFc &&
+                            isOpen &&
+                            fcBuckets.map((bucket) => (
+                              <React.Fragment key={bucket.key || "__state__"}>
+                                <tr>
+                                  <td
+                                    className={styles.fcHeaderCell}
+                                    colSpan={MONTHS.length + 2}
+                                  >
+                                    <Text size={200} weight="semibold">
+                                      {bucket.name || "Fund Center"}
+                                      {bucket.idFunded > 0
+                                        ? ` — ${formatCurrency(bucket.idFunded)} on Itemized Details`
+                                        : ""}
+                                    </Text>
+                                  </td>
+                                </tr>
+                                {bandRows(pf.id, bucket.key, true, false)}
+                              </React.Fragment>
+                            ))}
+                        </>
+                      )}
                     </React.Fragment>
                   );
                 })}

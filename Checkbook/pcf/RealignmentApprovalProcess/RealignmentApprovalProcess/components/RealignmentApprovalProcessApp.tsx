@@ -138,7 +138,7 @@ const STATE_ROLES = [
 ];
 const BE_ROLES = ["Book - Budget Executor", "Book - Checkbook Administrator"];
 const RI_ROLES = ["Book - Resource Integrator", "Book - Checkbook Administrator"];
-const CSOR_ROLES = ["Book - CSOR", "Book - Checkbook Administrator"];
+const CSOR_ROLES = ["Book - HQ", "Book - Checkbook Administrator"];
 const CHECKBOOK_ADMIN = "Book - Checkbook Administrator";
 
 type Stage = "state" | "npm" | "ri" | "csor" | "be" | "done";

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest>
-  <control namespace="ARNGCheckbook" constructor="SpendPlanGrid" version="0.1.0" display-name-key="SpendPlanGrid" description-key="Spend Plan as a monthly grid: rows are plans, columns are months Oct-Sep (fiscal year). Cells show planned dollars; row sparkline at the right." control-type="virtual">
+  <control namespace="ARNGCheckbook" constructor="SpendPlanGrid" version="0.2.0" display-name-key="SpendPlanGrid" description-key="Spend Plan as a monthly grid: rows are plans, columns are months Oct-Sep (fiscal year). Cells show planned dollars; row sparkline at the right." control-type="virtual">
     <data-set name="spendplans" display-name-key="Spend Plans">
       <property-set name="name" display-name-key="Name" of-type="SingleLine.Text" usage="bound" required="true" />
       <property-set name="lineOfAccounting" display-name-key="Line of Accounting" of-type="Lookup.Simple" usage="bound" required="false" />

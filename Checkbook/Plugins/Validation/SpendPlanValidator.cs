@@ -22,10 +22,23 @@ namespace Checkbook.Plugins.Validation
     /// Shared for every mode:
     ///   • Anchor exclusivity — exactly one of the three, and none of the legacy
     ///     book_prioritization / book_requirement / book_unfundedrequest lookups.
-    ///   • Planned cap — active Planned rows for the anchor may not total more
-    ///     than funded (equality NOT required — plans build up incrementally).
-    ///   • Month locks — a passed month's Planned cell is frozen; Actual cells
-    ///     only accept passed months.
+    ///   • Planned — total ≤ funded (equality NOT required). Two modes, chosen by the
+    ///     book_FreezePlannedSpendPlan environment variable (default No):
+    ///       No  (release) — original behavior: entered month by month, a month
+    ///           locks from its first day (current month and earlier are frozen).
+    ///       Yes (future)  — entered ONCE, in full: all 12 months present (0 allowed,
+    ///           blank not), none negative, no month lock on creation so a late plan
+    ///           still covers the whole year; frozen afterwards by
+    ///           SpendPlanPlannedLockGuard.
+    ///   • Adjusted — the working plan (book_rowtype = 2). Created equal to Planned
+    ///     (by SpendPlanAdjustedSync); afterwards a month is editable until it
+    ///     ends (Eastern time, see SpendPlanCalendar), amounts are not negative, and
+    ///     Σ Adjusted must equal Σ Planned on every save. Actual is not checked
+    ///     against it — the rule constrains the plan, not the spending.
+    ///   • Actual month locks — Actual cells accept passed months from anyone with
+    ///     write access; future months only from State PM, State Approver, State
+    ///     Administrator, Checkbook Administrator or System Administrator (Actual =
+    ///     what the state really spent). Unchanged.
     /// Legacy (FY26) rows — no FY27 anchor/marker — pass through untouched.
     /// </summary>
     /// <remarks>
@@ -94,14 +107,51 @@ namespace Checkbook.Plugins.Validation
                 EnforceUniqueRow(service, target, mode, resolved, fcRef, rowType);
 
             var monthsChanged = SpendPlanAttributes.DecimalMonths.Any(m => HasAttributeChanged(target, m));
+            var isCreate = context.MessageName == "Create";
+
+            // FUTURE RELEASE switch (book_FreezePlannedSpendPlan, default off). Read only
+            // for Planned rows so Actual and Adjusted saves pay no extra query.
+            var plannedFrozen = rowType == SpendPlanRowTypeValues.Planned &&
+                EnvironmentVariableHelper.GetOptionalBool(service, EnvironmentVariableKeys.FreezePlannedSpendPlan);
+
+            // Frozen mode: Planned is entered once, in full, at creation. A blank month
+            // is not "unplanned yet", it is an unplanned month. Checked before the
+            // early-out so a Create with no month columns at all is still rejected.
+            if (isCreate && plannedFrozen)
+            {
+                EnforceExplicitMonths(target, "Planned");
+                EnforceNonNegative(target, null, "Planned");
+            }
+            if (isCreate && rowType == SpendPlanRowTypeValues.Adjusted)
+                EnforceExplicitMonths(target, "Adjusted");
+
             if (!monthsChanged && !anchorsChanged)
                 return;
 
-            if (monthsChanged)
-                EnforceMonthLocks(tracing, target, preImage, resolved, rowType);
+            if (rowType == SpendPlanRowTypeValues.Adjusted)
+            {
+                EnforceAdjusted(service, tracing, context, target, preImage, resolved, fcRef,
+                    isCreate, monthsChanged);
+                return;
+            }
 
-            if (rowType == SpendPlanRowTypeValues.Planned && (monthsChanged || anchorsChanged))
+            if (rowType == SpendPlanRowTypeValues.Planned)
+            {
+                // Switch off (release behavior): the original rule — Planned is editable
+                // month by month, but a month locks from its FIRST DAY (the current
+                // month and earlier are frozen). Switch on (future release): Planned is
+                // write-once (SpendPlanPlannedLockGuard) and creation is deliberately
+                // NOT month-locked, so a plan made after the FY has started still covers
+                // all 12 months.
+                if (!plannedFrozen && monthsChanged)
+                    EnforcePlannedMonthLocks(tracing, target, preImage, resolved);
+
                 EnforcePlannedCap(service, tracing, target, preImage, context, mode, resolved);
+                return;
+            }
+
+            if (monthsChanged)
+                EnforceMonthLocks(service, tracing, context, target, preImage, resolved, rowType);
         }
 
         private static Mode DetectMode(
@@ -313,8 +363,20 @@ namespace Checkbook.Plugins.Validation
                     "existing row instead of creating another.");
         }
 
+        /// <summary>Roles that may record Actual spend for ANY month, including
+        /// months that have not finished. Everyone else is limited to passed months.</summary>
+        private static readonly string[] ActualAnytimeRoles =
+        {
+            RoleNames.StatePM,
+            RoleNames.StateApprover,
+            RoleNames.StateAdministrator,
+            RoleNames.CheckbookAdministrator,
+            RoleNames.SystemAdministrator,
+        };
+
         private void EnforceMonthLocks(
-            ITracingService tracing, Entity target, Entity preImage, Resolved resolved, int rowType)
+            IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
+            Entity target, Entity preImage, Resolved resolved, int rowType)
         {
             if (resolved.FiscalYear == null)
             {
@@ -334,15 +396,24 @@ namespace Checkbook.Plugins.Validation
                 if (Math.Abs(newValue - oldValue) < Tolerance)
                     continue;
 
-                var passed = MonthHasPassed(resolved.FiscalYear.Value, idx);
-                if (rowType == SpendPlanRowTypeValues.Planned && passed)
-                    throw new InvalidPluginExecutionException(
-                        $"{MonthLabel(idx)} has already passed for FY {resolved.FiscalYear} — its " +
-                        "Planned amount is locked. Record the difference in the Actual row instead.");
-                if (rowType == SpendPlanRowTypeValues.Actual && !passed)
+                // Actual only (Planned is write-once, Adjusted has its own month-end
+                // lock in EnforceAdjusted). Completed months are open to every writer; a month that has
+                // not finished yet needs one of the ActualAnytimeRoles. Role lookup
+                // runs only in that case.
+                if (rowType == SpendPlanRowTypeValues.Actual &&
+                    !MonthHasPassed(resolved.FiscalYear.Value, idx))
+                {
+                    if (UserRoleHelper.HasAnyRole(
+                            service, tracing, context.InitiatingUserId, ActualAnytimeRoles))
+                    {
+                        tracing.Trace($"Actual for unfinished {MonthLabel(idx)} — caller holds an Actual-anytime role, allow.");
+                        continue;
+                    }
                     throw new InvalidPluginExecutionException(
                         $"{MonthLabel(idx)} has not finished yet for FY {resolved.FiscalYear} — Actual " +
-                        "amounts can only be entered for completed months.");
+                        "amounts for an unfinished month can only be entered by a State PM, State " +
+                        "Approver, State Administrator or Checkbook Administrator.");
+                }
             }
         }
 
@@ -378,6 +449,195 @@ namespace Checkbook.Plugins.Validation
                     $"funded amount of {resolved.Funded:C2}. Reduce the monthly amounts so the plan " +
                     "does not exceed funding.");
             tracing.Trace($"Planned cap OK: {total} <= {resolved.Funded} (+{Tolerance}).");
+        }
+
+        // ── Planned / Adjusted rules ─────────────────────────────────────────
+
+        /// <summary>
+        /// Release-behavior Planned lock: a month's Planned amount cannot change from
+        /// the first day of that month (current month included). Only months whose
+        /// value really changes are checked, so null → 0 or a re-sent value passes.
+        /// </summary>
+        private static void EnforcePlannedMonthLocks(
+            ITracingService tracing, Entity target, Entity preImage, Resolved resolved)
+        {
+            if (resolved.FiscalYear == null)
+            {
+                tracing.Trace("Fiscal year unknown; skipping Planned month lock.");
+                return;
+            }
+
+            for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
+            {
+                var attr = SpendPlanAttributes.DecimalMonths[idx];
+                if (!HasAttributeChanged(target, attr))
+                    continue;
+
+                var newValue = NumericHelper.ToDecimal(target[attr], 0m);
+                var oldValue = preImage != null && preImage.Contains(attr)
+                    ? NumericHelper.ToDecimal(preImage[attr], 0m) : 0m;
+                if (Math.Abs(newValue - oldValue) < Tolerance)
+                    continue;
+
+                if (SpendPlanCalendar.MonthHasStarted(resolved.FiscalYear.Value, idx))
+                    throw new InvalidPluginExecutionException(
+                        $"{MonthLabel(idx)} has already started for FY {resolved.FiscalYear} — its " +
+                        "Planned amount locks on the first day of the month. Record what was " +
+                        "actually spent in the Actual row, or change the plan going forward on " +
+                        "the Adjusted row.");
+            }
+        }
+
+        /// <summary>
+        /// Every month must be present and non-null. 0 is a valid value; blank is
+        /// not. Applied on Create of Planned and Adjusted rows.
+        /// </summary>
+        private static void EnforceExplicitMonths(Entity target, string label)
+        {
+            var missing = SpendPlanAttributes.DecimalMonths
+                .Select((attr, idx) => new { attr, idx })
+                .Where(m => !HasValue(target, m.attr))
+                .Select(m => MonthLabel(m.idx))
+                .ToList();
+            if (missing.Count == 0)
+                return;
+
+            throw new InvalidPluginExecutionException(
+                $"A {label} spend plan must have an amount for all 12 months. Missing: " +
+                $"{string.Join(", ", missing)}. Enter 0 for a month with no spending — a blank " +
+                "month is not allowed.");
+        }
+
+        /// <summary>Planned and Adjusted amounts may not be negative.</summary>
+        private static void EnforceNonNegative(Entity target, Entity preImage, string label)
+        {
+            for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
+            {
+                var attr = SpendPlanAttributes.DecimalMonths[idx];
+                if (GetEffectiveDecimal(target, preImage, attr) < 0m)
+                    throw new InvalidPluginExecutionException(
+                        $"{label} spend for {MonthLabel(idx)} is negative. {label} amounts " +
+                        "must be zero or more.");
+            }
+        }
+
+        /// <summary>
+        /// Adjusted-row rules:
+        ///   Create  — must pair with an active Planned row and start equal to it,
+        ///             month for month (the creator plugin and the cutover flow both
+        ///             copy Planned exactly).
+        ///   Update  — a month is editable until it ends (Eastern time); amounts are
+        ///             not negative; and the 12 Adjusted months must total exactly
+        ///             what Planned totals. Actual is deliberately NOT checked here:
+        ///             the rule constrains the plan, not the spending.
+        /// </summary>
+        private void EnforceAdjusted(
+            IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
+            Entity target, Entity preImage, Resolved resolved, EntityReference fcRef,
+            bool isCreate, bool monthsChanged)
+        {
+            var planned = FindSibling(service, resolved, fcRef, SpendPlanRowTypeValues.Planned);
+            if (planned == null)
+                throw new InvalidPluginExecutionException(isCreate
+                    ? "An Adjusted spend plan row can only be created for an existing Planned row. " +
+                      "Create the Planned plan first."
+                    : "This Adjusted row has no active Planned row to balance against, so it " +
+                      "cannot be changed. Contact a Checkbook Administrator.");
+
+            if (isCreate)
+            {
+                foreach (var attr in SpendPlanAttributes.DecimalMonths)
+                {
+                    var adjusted = NumericHelper.ToDecimal(target[attr], 0m);
+                    var plan = NumericHelper.ToDecimal(planned.Contains(attr) ? planned[attr] : null, 0m);
+                    if (Math.Abs(adjusted - plan) > Tolerance)
+                        throw new InvalidPluginExecutionException(
+                            "A new Adjusted row must start equal to its Planned row, month for " +
+                            "month. Adjust the months afterwards.");
+                }
+                return;
+            }
+
+            if (!monthsChanged)
+                return;
+
+            if (preImage == null)
+                preImage = service.Retrieve(EntityNames.SpendPlan, target.Id,
+                    new ColumnSet(SpendPlanAttributes.DecimalMonths));
+
+            EnforceNonNegative(target, preImage, "Adjusted");
+
+            // Month-end lock. Only months whose value actually changes are checked,
+            // so re-sending an unchanged value for a closed month is harmless.
+            if (resolved.FiscalYear == null)
+            {
+                tracing.Trace("Fiscal year unknown; skipping Adjusted month-end lock.");
+            }
+            else
+            {
+                for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
+                {
+                    var attr = SpendPlanAttributes.DecimalMonths[idx];
+                    if (!HasAttributeChanged(target, attr))
+                        continue;
+
+                    var newValue = NumericHelper.ToDecimal(target[attr], 0m);
+                    var oldValue = preImage.Contains(attr) ? NumericHelper.ToDecimal(preImage[attr], 0m) : 0m;
+                    if (Math.Abs(newValue - oldValue) < Tolerance)
+                        continue;
+
+                    if (SpendPlanCalendar.MonthHasEnded(resolved.FiscalYear.Value, idx))
+                        throw new InvalidPluginExecutionException(
+                            $"{MonthLabel(idx)} has already ended for FY {resolved.FiscalYear} — its " +
+                            "Adjusted amount is locked. Change the current month or a later month instead.");
+                }
+            }
+
+            // Balance: Σ Adjusted == Σ Planned.
+            decimal adjustedTotal = 0m, plannedTotal = 0m;
+            foreach (var attr in SpendPlanAttributes.DecimalMonths)
+            {
+                adjustedTotal += GetEffectiveDecimal(target, preImage, attr);
+                plannedTotal += NumericHelper.ToDecimal(planned.Contains(attr) ? planned[attr] : null, 0m);
+            }
+
+            var difference = adjustedTotal - plannedTotal;
+            if (Math.Abs(difference) > Tolerance)
+                throw new InvalidPluginExecutionException(
+                    $"Adjusted spend for {resolved.Label} would total {adjustedTotal:C2}, but the " +
+                    $"Planned total is {plannedTotal:C2} (difference {difference:C2}). The Adjusted " +
+                    "total must equal the Planned total — move the difference to another month " +
+                    "that has not ended.");
+
+            tracing.Trace($"Adjusted balance OK: {adjustedTotal} == {plannedTotal}.");
+        }
+
+        /// <summary>
+        /// The active row of the given type for the same anchor (and, for Breakout,
+        /// the same Fund Center) as the row being validated — i.e. its Planned or
+        /// Adjusted partner. Null when none exists.
+        /// </summary>
+        private static Entity FindSibling(
+            IOrganizationService service, Resolved resolved, EntityReference fcRef, int rowType)
+        {
+            var query = new QueryExpression(EntityNames.SpendPlan)
+            {
+                TopCount = 1,
+                ColumnSet = new ColumnSet(SpendPlanAttributes.DecimalMonths),
+                NoLock = true,
+                Criteria = new FilterExpression(LogicalOperator.And),
+            };
+            foreach (var c in resolved.AnchorConditions)
+                query.Criteria.AddCondition(c);
+            query.Criteria.AddCondition(SpendPlanAttributes.RowType, ConditionOperator.Equal, rowType);
+            query.Criteria.AddCondition(SpendPlanAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
+
+            if (resolved.Mode == Mode.Breakout) // Fund Center is part of the breakout key (nullable)
+                query.Criteria.AddCondition(fcRef == null
+                    ? new ConditionExpression(SpendPlanAttributes.FundCenter, ConditionOperator.Null)
+                    : new ConditionExpression(SpendPlanAttributes.FundCenter, ConditionOperator.Equal, fcRef.Id));
+
+            return service.RetrieveMultiple(query).Entities.FirstOrDefault();
         }
 
         // ── Fiscal-year helpers ──────────────────────────────────────────────

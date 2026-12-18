@@ -1,0 +1,67 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{c8f1e0e8-a5ed-f111-84e9-001dd8204135}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="book_name" select="1" icon="1" preview="1">
+        <row name="result" id="book_prioritizationfundingid">
+          <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_newfiscalyear" width="190" />
+          <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_state" width="155" />
+          <cell name="a_a76c63cda02e4a85b5da0b41964b0cb9.book_fund" width="192" />
+          <cell name="a_a76c63cda02e4a85b5da0b41964b0cb9.book_category" width="214" />
+          <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_fundcenter" width="197" />
+          <cell name="a_f9d917e728764b1ca0fdc0bf5518d8de.book_requirement" width="248" />
+          <cell name="a_a76c63cda02e4a85b5da0b41964b0cb9.book_pg" width="181" />
+          <cell name="a_f9d917e728764b1ca0fdc0bf5518d8de.book_ape" width="202" />
+          <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_mdep" width="166" />
+          <cell name="a_337b9dbb4e7a45d6a9dd10c81413e7ee.book_newrequestedamount" width="235" />
+          <cell name="book_validatedamount" width="143" />
+          <cell name="book_fundedamount" width="132" />
+          <cell name="book_unfundedamount" width="146" />
+          <cell name="createdon" width="105" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical" distinct="true">
+        <entity name="book_prioritizationfunding">
+          <attribute name="book_prioritizationfundingid" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+            <condition attribute="book_unfundedamount" operator="gt" value="0.000000" />
+          </filter>
+          <link-entity alias="a_337b9dbb4e7a45d6a9dd10c81413e7ee" name="book_prioritization" to="book_prioritization" from="book_prioritizationid" link-type="outer" visible="false">
+            <attribute name="book_newfiscalyear" />
+            <attribute name="book_state" />
+            <attribute name="book_fundcenter" />
+            <attribute name="book_mdep" />
+            <attribute name="book_newrequestedamount" />
+          </link-entity>
+          <link-entity alias="a_a76c63cda02e4a85b5da0b41964b0cb9" name="book_fundingline" to="book_lineofaccounting" from="book_fundinglineid" link-type="outer" visible="false">
+            <attribute name="book_fund" />
+            <attribute name="book_category" />
+            <attribute name="book_pg" />
+          </link-entity>
+          <link-entity alias="a_f9d917e728764b1ca0fdc0bf5518d8de" name="book_requirementfunding" to="book_requirementfunding" from="book_requirementfundingid" link-type="outer" visible="false">
+            <attribute name="book_requirement" />
+            <attribute name="book_ape" />
+          </link-entity>
+          <attribute name="book_validatedamount" />
+          <attribute name="book_fundedamount" />
+          <attribute name="createdon" />
+          <attribute name="book_unfundedamount" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.8</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Unfunded Prioritization Fundings" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

@@ -202,7 +202,7 @@ each role's `book_realignments` privileges onto `book_realignmentitem`,
 | State Administrator | Parent BU | Parent BU | Parent BU | – | Parent BU | Org | Parent BU | Parent BU |
 | State Approver | Parent BU | Parent BU | Parent BU | – | Parent BU | Parent BU | Parent BU | Parent BU |
 | NPM, Resource Integrator | BU | Org | Org | – | BU | BU | BU | BU |
-| CSOR | BU | Org | BU | – | BU | BU | BU | BU |
+| HQ (was CSOR) | BU | Org | BU | – | BU | BU | BU | BU |
 | FC Reviewer, State PM | BU | BU | BU | – | BU | Org | BU | BU |
 | PEC | BU | BU | BU | – | BU | BU | BU | BU |
 | Read Only | – | Org | – | – | – | – | – | – |

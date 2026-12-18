@@ -470,9 +470,9 @@ namespace Checkbook.Plugins.TurnIns
                         "the RI decision on a Turn-In.");
                 if (csorAction && !UserRoleHelper.HasAnyRole(
                         service, tracing, userId,
-                        RoleNames.CSOR, RoleNames.CheckbookAdministrator))
+                        RoleNames.HQ, RoleNames.CheckbookAdministrator))
                     throw new InvalidPluginExecutionException(
-                        "Only users in the CSOR or Checkbook Administrator roles may give the CSOR " +
+                        "Only users in the HQ or Checkbook Administrator roles may give the CSOR " +
                         "decision on a Turn-In.");
                 if (beFlagInPayload && !UserRoleHelper.HasAnyRole(
                         service, tracing, userId,

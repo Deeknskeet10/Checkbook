@@ -1,15 +1,30 @@
 import * as React from "react";
 import {
   FluentProvider,
-  webLightTheme,
   makeStyles,
+  mergeClasses,
   shorthands,
   tokens,
   Button,
-  Input,
   Spinner,
   Text,
 } from "@fluentui/react-components";
+import {
+  CB,
+  RefreshIcon,
+  borderedClass,
+  buttonSize,
+  checkbookTheme,
+  formatMoney,
+  useButtonStyles,
+} from "./designSystem";
+import {
+  FundingChips,
+  GridMoneyInput,
+  MoneyText,
+  UndoArrowIcon,
+  SaveIcon,
+} from "./dataGrid";
 
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
@@ -75,20 +90,46 @@ interface SpRecord {
 const useStyles = makeStyles({
   root: {
     ...shorthands.padding("8px"),
+    boxSizing: "border-box",
+    width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
     fontFamily: tokens.fontFamilyBase,
+    color: tokens.colorNeutralForeground1,
+    backgroundColor: tokens.colorNeutralBackground1,
   },
   toolbar: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     flexWrap: "wrap",
-    rowGap: "4px",
+    rowGap: "8px",
+    columnGap: "12px",
     ...shorthands.padding("4px", "2px", "8px", "2px"),
+  },
+  toolbarTitle: {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "12px",
+    rowGap: "4px",
   },
   toolbarButtons: {
     display: "flex",
     columnGap: "8px",
     alignItems: "center",
+  },
+  // Action buttons (§5): subtle, borderless, icon + 14px label.
+  // Blue outline button: white fill; text, icon and border take the brand colour (Save).
+  brandButton: {
+    color: CB.brand,
+    ":hover": { color: CB.brand },
+    ":hover:active": { color: CB.brand },
+  },
+  toolbarButtonText: {
+    color: tokens.colorNeutralForeground1,
+    ...buttonSize,
+    ":disabled": { opacity: 0.7, filter: "saturate(0)", cursor: "not-allowed" },
   },
   banner: {
     ...shorthands.padding("6px", "10px"),
@@ -108,77 +149,157 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorPaletteYellowBackground1,
     color: tokens.colorPaletteYellowForeground1,
   },
+  // Datagrid (Design Documentation.md §7 "Datagrid"): a compact, spreadsheet-style
+  // table, `border-collapse: collapse`. 13px text; editable cells are the grey §6
+  // input filling the whole cell, outlined by a 1px `#ddd` border (shared with
+  // their neighbours); every other cell is plain white with no border. The
+  // header and the narrow label column stay pinned; scrolls both ways.
   scrollContainer: {
     width: "100%",
+    maxWidth: "100%",
+    minWidth: 0,
+    maxHeight: "640px",
     overflowX: "auto",
+    overflowY: "auto",
   },
   table: {
-    borderCollapse: "collapse",
     width: "100%",
-    fontSize: tokens.fontSizeBase200,
-  },
-  th: {
-    textAlign: "center",
-    whiteSpace: "nowrap",
-    fontWeight: tokens.fontWeightSemibold,
-    ...shorthands.padding("4px", "6px"),
-    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
-    backgroundColor: tokens.colorNeutralBackground2,
-  },
-  thBand: {
-    textAlign: "left",
-    minWidth: "200px",
-  },
-  td: {
-    ...shorthands.padding("2px", "4px"),
-    borderBottom: `1px solid ${tokens.colorNeutralStroke3}`,
-    whiteSpace: "nowrap",
-  },
-  tdNum: {
-    textAlign: "right",
+    minWidth: "1540px",
+    // Fixed layout + <colgroup>: the width comes from the columns, never from the rows
+    // showing (so it stays the same with every section collapsed).
+    tableLayout: "fixed",
+    borderCollapse: "collapse",
+    fontSize: "13px",
+    lineHeight: "16px",
     fontVariantNumeric: "tabular-nums",
-    minWidth: "86px",
+    "& th": {
+      height: "32px",
+      minWidth: "112px",
+      ...shorthands.padding("0", "6px"),
+      verticalAlign: "middle",
+      position: "sticky",
+      top: 0,
+      zIndex: 3,
+      backgroundColor: CB.tableHead,
+      color: tokens.colorNeutralForeground2,
+      fontSize: "11px",
+      lineHeight: "16px",
+      fontWeight: 700,
+      textTransform: "uppercase",
+      letterSpacing: "0.05em",
+      whiteSpace: "nowrap",
+      textAlign: "right",
+    },
+    "& th:first-child": {
+      textAlign: "left",
+      left: 0,
+      zIndex: 4,
+      minWidth: "72px",
+      width: "72px",
+    },
+    "& th:last-child": {
+      minWidth: "124px",
+    },
   },
-  bandLabel: {
-    ...shorthands.padding("2px", "6px"),
+  // Non-editable cell: white, no border.
+  cell: {
+    height: "32px",
+    ...shorthands.padding("0", "6px"),
+    verticalAlign: "middle",
     whiteSpace: "nowrap",
+    textAlign: "right",
+    backgroundColor: "#fff",
+    border: "none",
   },
-  sectionRow: {
-    backgroundColor: tokens.colorNeutralBackground3,
+  // Editable cell: no padding, the input is the cell. The 1px `#ddd` border is the grid line.
+  cellEdit: {
+    height: "32px",
+    ...shorthands.padding("0"),
+    verticalAlign: "middle",
+    backgroundColor: "#fff",
+    border: "1px solid #ddd",
+  },
+  // Band label (Planned / Actual / Variance): narrow, pinned left, opaque so
+  // month cells do not show through while scrolling.
+  labelCell: {
+    position: "sticky",
+    left: 0,
+    zIndex: 1,
+    width: "72px",
+    minWidth: "72px",
+    textAlign: "left",
+    color: tokens.colorNeutralForeground2,
     fontWeight: tokens.fontWeightSemibold,
   },
+  totalCell: { fontWeight: tokens.fontWeightSemibold },
+  // Requirement Funding (one per fiscal year) header row: a full-width band.
   sectionCell: {
-    ...shorthands.padding("6px"),
+    height: "40px",
+    ...shorthands.padding("0", "8px"),
+    verticalAlign: "middle",
+    textAlign: "left",
+    backgroundColor: CB.tableHead,
   },
-  monthInput: {
-    minWidth: "84px",
-    width: "84px",
+  // Pinned left inside the full-width cell so the title stays visible while the
+  // months scroll sideways.
+  sectionInner: {
+    position: "sticky",
+    left: "8px",
+    display: "inline-flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    columnGap: "8px",
+    rowGap: "4px",
+    maxWidth: "calc(100vw - 80px)",
+    fontWeight: tokens.fontWeightSemibold,
   },
   lockedCell: {
     color: tokens.colorNeutralForeground3,
   },
+  lockIcon: { flexShrink: 0 },
+  srOnly: {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  },
   varianceOver: {
-    color: tokens.colorPaletteRedForeground1,
+    color: CB.error,
   },
   varianceUnder: {
     color: tokens.colorNeutralForeground3,
-  },
-  matchBadge: {
-    marginLeft: "10px",
-    fontSize: tokens.fontSizeBase200,
-    fontWeight: tokens.fontWeightRegular,
-  },
-  matchOk: {
-    color: tokens.colorPaletteGreenForeground1,
-  },
-  matchOff: {
-    color: tokens.colorPaletteDarkOrangeForeground1,
   },
   empty: {
     ...shorthands.padding("16px"),
     color: tokens.colorNeutralForeground3,
   },
 });
+
+/**
+ * Lock: Checkbook line icon (Design Documentation §10): 640 grid, round-capped
+ * stroke, neutral grey `#727272`, 16px in-field size. Decorative; the cell
+ * carries the "Locked" text for screen readers.
+ */
+const LockIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg
+    className={className}
+    width={16}
+    height={16}
+    viewBox="0 0 640 640"
+    fill="none"
+    stroke="#727272"
+    strokeWidth={56}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <rect x="160" y="288" width="320" height="256" rx="48" />
+    <path d="M224 288 V224 a96 96 0 0 1 192 0 V288" />
+  </svg>
+);
 
 function toNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
@@ -220,7 +341,6 @@ const cellKey = (rfId: string, rowType: RowType, monthIdx: number): string =>
 const groupKey = (rfId: string, rowType: RowType): string =>
   `${rfId}|${rowType}`;
 
-const nearlyEqual = (a: number, b: number): boolean => Math.abs(a - b) < 0.005;
 
 /** True when the given FY month (0 = Oct … 11 = Sep) is fully past. */
 function monthPassed(fiscalYear: number, idx: number): boolean {
@@ -229,11 +349,20 @@ function monthPassed(fiscalYear: number, idx: number): boolean {
   return new Date() >= new Date(calYear, monthNum + 1, 1);
 }
 
+/** True from the FIRST DAY of the given FY month (the current month counts). Planned locks here. */
+function monthStarted(fiscalYear: number, idx: number): boolean {
+  const calYear = idx < 3 ? fiscalYear - 1 : fiscalYear;
+  const monthNum = (idx + 9) % 12; // Oct=9 … Sep=8
+  return new Date() >= new Date(calYear, monthNum, 1);
+}
+
 export const RequirementSpendPlanGridApp: React.FC<
   RequirementSpendPlanGridProps
 > = (props) => {
   const { dataset, webAPI, isDisabled } = props;
   const styles = useStyles();
+  const buttons = useButtonStyles();
+  const bordered = borderedClass(buttons);
   const requirementId = props.requirementId
     ? stripGuid(props.requirementId)
     : null;
@@ -306,7 +435,9 @@ export const RequirementSpendPlanGridApp: React.FC<
     const monthCols = MONTHS.map((m) => m.col).join(",");
     const options =
       `?$select=book_spendplanid,_book_requirementfunding_value,book_rowtype,${monthCols}` +
-      `&$filter=(${filter}) and statecode eq 0 and book_rowtype ne null`;
+      // book_rowtype 2 = Adjusted: a server-made partner of each Planned row that this grid
+      // does not show yet. Leave it out so it is never mistaken for the Planned row.
+      `&$filter=(${filter}) and statecode eq 0 and book_rowtype ne null and book_rowtype ne 2`;
 
     void (async () => {
       try {
@@ -364,13 +495,6 @@ export const RequirementSpendPlanGridApp: React.FC<
     },
     [edits, storedCell]
   );
-
-  const cellDisplay = (rfId: string, rowType: RowType, idx: number): string => {
-    const pending = edits[cellKey(rfId, rowType, idx)];
-    if (pending !== undefined) return pending;
-    const stored = storedCell(rfId, rowType, idx);
-    return stored === null ? "" : String(stored);
-  };
 
   const onCellChange = (
     rfId: string,
@@ -467,6 +591,13 @@ export const RequirementSpendPlanGridApp: React.FC<
   );
 
   // ----- Cells -----
+  /** Planned: editable until the first day of its month. Actual: once the month has passed. */
+  const cellEditable = (fiscalYear: number, rowType: RowType, idx: number): boolean =>
+    canEdit &&
+    (rowType === ROW_TYPE_PLANNED
+      ? !monthStarted(fiscalYear, idx)
+      : monthPassed(fiscalYear, idx));
+
   const monthCell = (
     rfId: string,
     fiscalYear: number,
@@ -474,28 +605,42 @@ export const RequirementSpendPlanGridApp: React.FC<
     idx: number
   ): React.ReactNode => {
     const passed = monthPassed(fiscalYear, idx);
-    const editable =
-      canEdit && (rowType === ROW_TYPE_PLANNED ? !passed : passed);
+    // Planned locks on the FIRST DAY of its month; Actual opens once the month has passed.
+    const started = monthStarted(fiscalYear, idx);
+    const isPlanned = rowType === ROW_TYPE_PLANNED;
+    const editable = cellEditable(fiscalYear, rowType, idx);
     if (!editable) {
       const value = effectiveCell(rfId, rowType, idx);
-      const locked = rowType === ROW_TYPE_PLANNED ? passed : !passed;
-      const label =
-        value === null ? (locked ? "—" : "") : formatCurrency(value);
+      const locked = isPlanned ? started : !passed;
+      // A started month's Planned cell is frozen: show a grey lock to the right of its value.
+      if (isPlanned && started) {
+        return (
+          <MoneyText
+            value={value}
+            className={styles.lockedCell}
+            title="Locked: Planned locks on the first day of the month"
+            trailing={
+              <>
+                <LockIcon className={styles.lockIcon} />
+                <span className={styles.srOnly}>Locked</span>
+              </>
+            }
+          />
+        );
+      }
       return (
-        <span className={locked ? styles.lockedCell : undefined}>{label}</span>
+        <MoneyText value={value} className={locked ? styles.lockedCell : undefined} />
       );
     }
     return (
-      <Input
-        type="number"
-        size="small"
-        appearance="filled-lighter"
-        className={styles.monthInput}
-        value={cellDisplay(rfId, rowType, idx)}
-        onChange={(_e, data) => onCellChange(rfId, rowType, idx, data.value)}
-        input={{
-          style: { textAlign: "right", fontVariantNumeric: "tabular-nums" },
-        }}
+      <GridMoneyInput
+        value={effectiveCell(rfId, rowType, idx)}
+        // live: totals, the Planned/Funded status and Save track every keystroke.
+        live
+        onCommit={(n) =>
+          onCellChange(rfId, rowType, idx, n === null ? "" : String(n))
+        }
+        aria-label={`${isPlanned ? "Planned" : "Actual"} ${MONTHS[idx].label} FY ${fiscalYear}`}
       />
     );
   };
@@ -507,8 +652,7 @@ export const RequirementSpendPlanGridApp: React.FC<
   ): React.ReactNode => {
     const planned = effectiveCell(rfId, ROW_TYPE_PLANNED, idx) ?? 0;
     const actual = effectiveCell(rfId, ROW_TYPE_ACTUAL, idx);
-    if (!monthPassed(fiscalYear, idx) || actual === null)
-      return <span>—</span>;
+    if (!monthPassed(fiscalYear, idx) || actual === null) return null;
     const variance = actual - planned;
     const cls =
       variance > 0.005
@@ -516,43 +660,40 @@ export const RequirementSpendPlanGridApp: React.FC<
         : variance < -0.005
           ? styles.varianceUnder
           : undefined;
-    return <span className={cls}>{formatCurrency(variance)}</span>;
+    return <MoneyText value={variance} className={cls} />;
   };
 
   const bandRows = (rf: RfRow): React.ReactNode => {
     const fy = rf.fiscalYear ?? MIN_FISCAL_YEAR;
+    const labelCls = mergeClasses(styles.cell, styles.labelCell);
+    const numberRow = (rowType: RowType, label: string): React.ReactNode => (
+      <tr>
+        <td className={labelCls}>{label}</td>
+        {MONTHS.map((_m, idx) => (
+          <td
+            key={idx}
+            className={cellEditable(fy, rowType, idx) ? styles.cellEdit : styles.cell}
+          >
+            {monthCell(rf.id, fy, rowType, idx)}
+          </td>
+        ))}
+        <td className={mergeClasses(styles.cell, styles.totalCell)}>
+          <MoneyText value={bandTotal(rf.id, rowType)} />
+        </td>
+      </tr>
+    );
     return (
       <>
+        {numberRow(ROW_TYPE_PLANNED, "Planned")}
+        {numberRow(ROW_TYPE_ACTUAL, "Actual")}
         <tr>
-          <td className={`${styles.td} ${styles.bandLabel}`}>Planned</td>
+          <td className={labelCls}>Variance</td>
           {MONTHS.map((_m, idx) => (
-            <td key={idx} className={`${styles.td} ${styles.tdNum}`}>
-              {monthCell(rf.id, fy, ROW_TYPE_PLANNED, idx)}
-            </td>
-          ))}
-          <td className={`${styles.td} ${styles.tdNum}`}>
-            {formatCurrency(bandTotal(rf.id, ROW_TYPE_PLANNED))}
-          </td>
-        </tr>
-        <tr>
-          <td className={`${styles.td} ${styles.bandLabel}`}>Actual</td>
-          {MONTHS.map((_m, idx) => (
-            <td key={idx} className={`${styles.td} ${styles.tdNum}`}>
-              {monthCell(rf.id, fy, ROW_TYPE_ACTUAL, idx)}
-            </td>
-          ))}
-          <td className={`${styles.td} ${styles.tdNum}`}>
-            {formatCurrency(bandTotal(rf.id, ROW_TYPE_ACTUAL))}
-          </td>
-        </tr>
-        <tr>
-          <td className={`${styles.td} ${styles.bandLabel}`}>Variance</td>
-          {MONTHS.map((_m, idx) => (
-            <td key={idx} className={`${styles.td} ${styles.tdNum}`}>
+            <td key={idx} className={styles.cell}>
               {varianceCell(rf.id, fy, idx)}
             </td>
           ))}
-          <td className={`${styles.td} ${styles.tdNum}`} />
+          <td className={mergeClasses(styles.cell, styles.totalCell)} />
         </tr>
       </>
     );
@@ -560,15 +701,28 @@ export const RequirementSpendPlanGridApp: React.FC<
 
   const loading = isNational === null || spRecords === null;
 
+  const totalPlanned = fy27Rfs.reduce(
+    (acc, rf) => acc + bandTotal(rf.id, ROW_TYPE_PLANNED),
+    0
+  );
+  const totalFunded = fy27Rfs.reduce((acc, rf) => acc + rf.funded, 0);
+
   return (
-    <FluentProvider theme={webLightTheme}>
+    <FluentProvider theme={checkbookTheme}>
       <div className={styles.root} style={{ width: props.width || undefined }}>
         <div className={styles.toolbar}>
-          <Text weight="semibold">Spend Plan (Centrally Managed)</Text>
+          <div className={styles.toolbarTitle}>
+            <Text weight="semibold">Spend Plan (Centrally Managed)</Text>
+            {!loading && isNational === true && fy27Rfs.length > 0 && (
+              <FundingChips planned={totalPlanned} funded={totalFunded} />
+            )}
+          </div>
           <div className={styles.toolbarButtons}>
             <Button
-              appearance="primary"
               size="small"
+              appearance="subtle"
+              className={mergeClasses(styles.toolbarButtonText, bordered, styles.brandButton)}
+              icon={<SaveIcon />}
               disabled={!canEdit || !hasEdits || saving}
               onClick={() => void onSave()}
             >
@@ -576,14 +730,19 @@ export const RequirementSpendPlanGridApp: React.FC<
             </Button>
             <Button
               size="small"
+              appearance="subtle"
+              className={mergeClasses(buttons.destructive, bordered)}
+              icon={<UndoArrowIcon />}
               disabled={!hasEdits || saving}
               onClick={onDiscard}
             >
-              Discard
+              Discard Changes
             </Button>
             <Button
               size="small"
               appearance="subtle"
+              className={mergeClasses(styles.toolbarButtonText, bordered)}
+              icon={<RefreshIcon />}
               disabled={saving}
               onClick={() => {
                 setReloadKey((k) => k + 1);
@@ -628,37 +787,36 @@ export const RequirementSpendPlanGridApp: React.FC<
         ) : (
           <div className={styles.scrollContainer}>
             <table className={styles.table} aria-label="Spend Plan">
+              <colgroup>
+                <col style={{ width: "72px" }} />
+                {MONTHS.map((m) => (
+                  <col key={m.col} style={{ width: "112px" }} />
+                ))}
+                <col style={{ width: "124px" }} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th className={`${styles.th} ${styles.thBand}`} />
+                  <th>Funding</th>
                   {MONTHS.map((m) => (
-                    <th key={m.col} className={styles.th}>
-                      {m.label}
-                    </th>
+                    <th key={m.col}>{m.label}</th>
                   ))}
-                  <th className={styles.th}>Total</th>
+                  <th>Total</th>
                 </tr>
               </thead>
               <tbody>
                 {fy27Rfs.map((rf) => {
                   const planned = bandTotal(rf.id, ROW_TYPE_PLANNED);
-                  const matches = nearlyEqual(planned, rf.funded);
                   return (
                     <React.Fragment key={rf.id}>
-                      <tr className={styles.sectionRow}>
+                      <tr>
                         <td
-                          className={`${styles.td} ${styles.sectionCell}`}
+                          className={styles.sectionCell}
                           colSpan={MONTHS.length + 2}
                         >
-                          FY {rf.fiscalYear} — Planned {formatCurrency(planned)}{" "}
-                          / Funded {formatCurrency(rf.funded)}
-                          <span
-                            className={`${styles.matchBadge} ${
-                              matches ? styles.matchOk : styles.matchOff
-                            }`}
-                          >
-                            {matches ? "✓ matches" : "✎ in progress"}
-                          </span>
+                          <div className={styles.sectionInner}>
+                            <span>FY {rf.fiscalYear}</span>
+                            <FundingChips planned={planned} funded={rf.funded} />
+                          </div>
                         </td>
                       </tr>
                       {bandRows(rf)}

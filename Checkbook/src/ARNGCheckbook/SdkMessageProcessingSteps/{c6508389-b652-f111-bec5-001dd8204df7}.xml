@@ -6,7 +6,8 @@
   <PrimaryEntity>book_realignments</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Update of Realignment</Description>
-  <FilteringAttributes>book_bedecision,book_newstateapproved</FilteringAttributes>
+  <FilteringAttributes>book_bedecision,book_csordecision,book_ridecision,book_newstateapproved</FilteringAttributes>
+  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

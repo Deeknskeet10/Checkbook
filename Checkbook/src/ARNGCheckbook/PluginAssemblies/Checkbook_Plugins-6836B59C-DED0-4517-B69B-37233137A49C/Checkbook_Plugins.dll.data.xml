@@ -41,8 +41,17 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.LOAs.LOANameSetter, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="23cc4b93-fd0e-455f-8a9f-f4e2835fdc20" Name="Checkbook.Plugins.LOAs.LOANameSetter">
       <FriendlyName>a05ef825-7d56-45cb-aea4-976da9f9623f</FriendlyName>
     </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Naming.FundingJunctionNameSetter, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="da5d3c77-a931-4a07-b43b-da9585d3333c" Name="Checkbook.Plugins.Naming.FundingJunctionNameSetter">
+      <FriendlyName>ac3c795c-ba4b-498e-b80f-6fdf88852e82</FriendlyName>
+    </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Naming.PrioritizationNameSetter, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="bac81ca8-f4d6-4e9f-9670-4a85c2845d18" Name="Checkbook.Plugins.Naming.PrioritizationNameSetter">
       <FriendlyName>f7f419cf-4845-4106-8cf8-298f781b6f4e</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Naming.RequirementUpdatedOnCascade, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="507c3d7c-41f9-46bc-9149-5b48a3a47cdf" Name="Checkbook.Plugins.Naming.RequirementUpdatedOnCascade">
+      <FriendlyName>c1543d39-e959-4f88-a930-8a8f6d8471dc</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.Naming.UnfundedRequestNameSetter, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="12b5d432-dc08-4589-a9c7-849abdccc60d" Name="Checkbook.Plugins.Naming.UnfundedRequestNameSetter">
+      <FriendlyName>9c20c687-90d9-4cca-a6c8-5cbf66fe3b4d</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.Realignments.RealignmentItemDerivedFields, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="45debb6f-7fc1-f111-aaaf-70a8a5af378b" Name="Checkbook.Plugins.Realignments.RealignmentItemDerivedFields">
       <FriendlyName>RealignmentItemDerivedFields</FriendlyName>

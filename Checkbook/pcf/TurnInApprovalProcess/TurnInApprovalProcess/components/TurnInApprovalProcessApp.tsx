@@ -99,7 +99,7 @@ const STATE_ROLES = [
 ];
 const NPM_ROLES = ["Book - NPM", "Book - Checkbook Administrator"];
 const RI_ROLES = ["Book - Resource Integrator", "Book - Checkbook Administrator"];
-const CSOR_ROLES = ["Book - CSOR", "Book - Checkbook Administrator"];
+const CSOR_ROLES = ["Book - HQ", "Book - Checkbook Administrator"];
 const BE_ROLES = ["Book - Budget Executor", "Book - Checkbook Administrator"];
 
 const FISCAL_YEAR = "book_fiscalyear";

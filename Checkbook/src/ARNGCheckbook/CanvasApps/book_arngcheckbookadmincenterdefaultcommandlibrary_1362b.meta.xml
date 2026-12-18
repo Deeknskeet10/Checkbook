@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_arngcheckbookadmincenterdefaultcommandlibrary_1362b</Name>
-  <AppVersion>2026-07-27T14:21:20Z</AppVersion>
+  <AppVersion>2026-12-12T23:37:45Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26071.9.0</CreatedByClientVersion>
   <MinClientVersion>0.0.0.0</MinClientVersion>
@@ -10,9 +10,9 @@
   <GalleryItemId xsi:nil="true"></GalleryItemId>
   <BackgroundColor>rgba(0, 176, 240, 1)</BackgroundColor>
   <DisplayName>ARNGCheckbookAdminCenter_DefaultCommandLibrary</DisplayName>
-  <Description xsi:nil="true"></Description>
+  <Description></Description>
   <CommitMessage>Saved by Command designer.</CommitMessage>
-  <Publisher xsi:nil="true"></Publisher>
+  <Publisher></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
   <ConnectionReferences>{}</ConnectionReferences>
   <DatabaseReferences>{"default.cds":{"databaseDetails":{"referenceType":"Environmental","environmentName":"default.cds"},"dataSources":{"Unfunded Requests":{"entitySetName":"book_unfundedrequestses","logicalName":"book_unfundedrequests"},"Requirements":{"entitySetName":"book_requirementses","logicalName":"book_requirements"},"Prioritizations":{"entitySetName":"book_prioritizations","logicalName":"book_prioritization"}}}}</DatabaseReferences>
@@ -24,8 +24,8 @@
   <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
-  <CdsDependencies>{"cdsdependencies":[{"logicalname":"book_unfundedrequests","componenttype":1},{"logicalname":"book_requirements","componenttype":1},{"logicalname":"book_prioritization","componenttype":1}]}</CdsDependencies>
+  <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_unfundedrequests"},{"componenttype":1,"logicalname":"book_requirements"},{"componenttype":1,"logicalname":"book_prioritization"}]}</CdsDependencies>
   <IsCustomizable>1</IsCustomizable>
-  <BackgroundImageUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli00719_BackgroundImageUri</BackgroundImageUri>
-  <DocumentUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli36202_DocumentUri.msapp</DocumentUri>
+  <BackgroundImageUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli80679_BackgroundImageUri</BackgroundImageUri>
+  <DocumentUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli41943_DocumentUri.msapp</DocumentUri>
 </CanvasApp>

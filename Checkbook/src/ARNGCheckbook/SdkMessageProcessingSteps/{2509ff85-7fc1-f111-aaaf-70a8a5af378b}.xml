@@ -5,7 +5,8 @@
   <PluginTypeId>45debb6f-7fc1-f111-aaaf-70a8a5af378b</PluginTypeId>
   <PrimaryEntity>book_realignmentitem</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
-  <FilteringAttributes>book_debitprioritizationfunding,book_debitrequirementdetailfunding,book_debitrequirementfunding,book_creditrequirementfunding,book_newamount</FilteringAttributes>
+  <FilteringAttributes>book_newamount,book_creditprioritizationfunding,book_creditrequirementfunding,book_debitprioritizationfunding,book_debitrequirementdetailfunding,book_debitrequirementfunding</FilteringAttributes>
+  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>
@@ -18,7 +19,7 @@
   <SdkMessageProcessingStepImages>
     <SdkMessageProcessingStepImage Name="PreImage">
       <SdkMessageProcessingStepImageId>{2709ff85-7fc1-f111-aaaf-70a8a5af378b}</SdkMessageProcessingStepImageId>
-      <Attributes>book_debitprioritizationfunding,book_debitrequirementdetailfunding,book_debitrequirementfunding,book_creditrequirementfunding,book_newamount</Attributes>
+      <Attributes>book_newamount,book_creditprioritizationfunding,book_creditrequirementfunding,book_debitprioritizationfunding,book_debitrequirementdetailfunding,book_debitrequirementfunding,book_realignment</Attributes>
       <EntityAlias>PreImage</EntityAlias>
       <ImageType>0</ImageType>
       <MessagePropertyName>Target</MessagePropertyName>

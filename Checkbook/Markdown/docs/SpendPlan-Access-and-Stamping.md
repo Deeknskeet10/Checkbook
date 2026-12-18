@@ -87,6 +87,12 @@ Tables → **Spend Plan** (`book_spendplan`) → **Keys** → delete
   is acceptable.
 - Keep the other keys (`book_StateRollupBucket`, `book_uniqueUFRSpend`).
 
+> **Symptom if this key is still there:** saving a Spend Plan for the **second** Prioritization Funding
+> on a Prioritization fails with *"A record that has the attribute values {1} already exists. The entity
+> key {0} requires that this set of attributes contains unique values."* The first line saves (its row
+> gets the Prioritization stamp); the second line's new row gets the same stamp and hits the key.
+> PrioritizationSpendPlanGrid v0.8.7+ shows a plain message pointing here. Delete the key to fix it.
+
 ### 2b. Stamping (already in the plugin — no maker step)
 
 `SpendPlanValidator` (Pre-Operation **Create** on `book_spendplan`) stamps

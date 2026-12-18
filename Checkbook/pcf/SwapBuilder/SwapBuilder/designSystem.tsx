@@ -199,19 +199,18 @@ export const UndoIcon: React.FC<{ size?: number }> = ({ size }) => (
   </Svg>
 );
 
-/* SVG Repo — save-floppy (32-unit path ×20). Verify the license before shipping. */
+/* SVG Repo "Floppy Disk Bold" — Phosphor Bold Icons by phosphor, MIT License, Copyright (c) Phosphor Icons.
+   Keep this notice (MIT requires it). Replaced the old save-floppy icon (license unknown). 256-unit path ×2.5. */
 export const SaveIcon: React.FC<{ size?: number; color?: string }> = ({ size, color = CB.iconNeutral }) => (
   <Svg size={size}>
-    <path
-      fill={color}
-      fillRule="evenodd"
-      transform="scale(20) translate(-154 -517)"
-      d="M172,522 C172,521.447 172.448,521 173,521 C173.552,521 174,521.447 174,522 L174,526 C174,526.553 173.552,527 173,527 C172.448,527 172,526.553 172,526 L172,522 L172,522 Z M163,529 L177,529 C177.552,529 178,528.553 178,528 L178,517 L162,517 L162,528 C162,528.553 162.448,529 163,529 L163,529 Z M182,517 L180,517 L180,529 C180,530.104 179.104,531 178,531 L162,531 C160.896,531 160,530.104 160,529 L160,517 L158,517 C155.791,517 154,518.791 154,521 L154,545 C154,547.209 155.791,549 158,549 L182,549 C184.209,549 186,547.209 186,545 L186,521 C186,518.791 184.209,517 182,517 L182,517 Z"
-    />
+    <g transform="scale(2.5)" fill={color}>
+      <path d="M222.14258,77.17151,178.83105,33.861a19.86751,19.86751,0,0,0-14.14453-5.86133H48a20.02229,20.02229,0,0,0-20,20v160a20.02229,20.02229,0,0,0,20,20H79.82593c.05859.001.11523.00879.17407.00879s.11548-.00781.17407-.00879h95.65186c.05859.001.11523.00879.17407.00879s.11548-.00781.17407-.00879H208a20.02229,20.02229,0,0,0,20-20V91.31409A19.86906,19.86906,0,0,0,222.14258,77.17151ZM164,203.99963H92V156.00842h72Zm40,0H188V152.00842a20.02229,20.02229,0,0,0-20-20H88a20.02229,20.02229,0,0,0-20,20v51.99121H52v-152H163.02832L204,92.97034ZM164,80.0094a12.0006,12.0006,0,0,1-12,12H96a12,12,0,0,1,0-24h56A12.0006,12.0006,0,0,1,164,80.0094Z" />
+    </g>
   </Svg>
 );
 
-/* SVG Repo — alt-split (32-unit path ×20). Verify the license before shipping. */
+/* SVG Repo "Alt Split" (32-unit path ×20) — Batch Interface Oval Icons by Adam Whitcroft,
+   MIT License, Copyright (c) Adam Whitcroft. Keep this notice (MIT requires it). */
 export const AllocateIcon: React.FC<{ size?: number; color?: string }> = ({ size, color = CB.iconNeutral }) => (
   <Svg size={size}>
     <path
@@ -253,17 +252,12 @@ const MinusCircleIcon: React.FC = () => (
   </Svg>
 );
 
-/* SVG Repo — external link (24-unit viewBox), currentColor, 12px. Verify the license before shipping. */
+/* SVG Repo "External Link" — Mt Web Interface Icons by moneytree, Public Domain (PD License): no notice required,
+   kept here as the source record. 1024-unit viewBox, currentColor, 12px. */
 export const LinkIcon: React.FC = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={12} height={12} aria-hidden="true" fill="none">
-    <path
-      d="M20.2929 9.70708C20.5789 9.99307 21.009 10.0786 21.3827 9.92385C21.7564 9.76907 22 9.40443 22 8.99997V2.99997C22 2.44768 21.5523 1.99997 21 1.99997H15C14.5955 1.99997 14.2309 2.24361 14.0761 2.61729C13.9213 2.99096 14.0069 3.42108 14.2929 3.70708L16.2322 5.64641L9.58574 12.2929C9.19522 12.6834 9.19522 13.3166 9.58574 13.7071L10.2928 14.4142C10.6834 14.8048 11.3165 14.8048 11.7071 14.4142L18.3536 7.76774L20.2929 9.70708Z"
-      fill="currentColor"
-    />
-    <path
-      d="M4.5 8.00006C4.5 7.72392 4.72386 7.50006 5 7.50006H10.0625C10.6148 7.50006 11.0625 7.05234 11.0625 6.50006V5.50006C11.0625 4.94777 10.6148 4.50006 10.0625 4.50006H5C3.067 4.50006 1.5 6.06706 1.5 8.00006V19.0001C1.5 20.9331 3.067 22.5001 5 22.5001H16C17.933 22.5001 19.5 20.9331 19.5 19.0001V13.9376C19.5 13.3853 19.0523 12.9376 18.5 12.9376H17.5C16.9477 12.9376 16.5 13.3853 16.5 13.9376V19.0001C16.5 19.2762 16.2761 19.5001 16 19.5001H5C4.72386 19.5001 4.5 19.2762 4.5 19.0001V8.00006Z"
-      fill="currentColor"
-    />
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width={12} height={12} aria-hidden="true" fill="currentColor">
+    <path d="M960 704c-35.346 0-64 28.654-64 64v64c0 35.346-28.654 64-64 64H192c-35.346 0-64-28.654-64-64V192c0-35.346 28.654-64 64-64h64c35.346 0 64-28.654 64-64S291.346 0 256 0h-64C85.961 0 0 85.961 0 192v640c0 106.039 85.961 192 192 192h640c106.039 0 192-85.961 192-192v-64c0-35.346-28.654-64-64-64z" />
+    <path d="M1023.876 51.52c0-1.92 0-3.84-1.6-5.44a63.957 63.957 0 00-1.92-6.4 63.973 63.973 0 00-3.2-6.4s0-3.2-2.56-4.8a63.989 63.989 0 00-17.6-17.6L991.876 8l-6.08-3.2-6.72-1.92h-5.44A64.028 64.028 0 00959.876 0h-384c-35.346 0-64 28.654-64 64s28.654 64 64 64h229.44l-370.56 370.88c-25.007 25.007-25.007 65.553 0 90.56s65.553 25.007 90.56 0l370.56-370.88V448c0 35.346 28.654 64 64 64s64-28.654 64-64V64c.407-4.15.407-8.33 0-12.48z" />
   </svg>
 );
 

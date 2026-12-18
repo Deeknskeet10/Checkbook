@@ -16,6 +16,8 @@
           <cell name="book_pg" width="100" />
           <cell name="book_newamount" width="172" />
           <cell name="book_identifiedturninamount" width="191" />
+          <cell name="createdon" width="105" />
+          <cell name="modifiedon" width="113" />
         </row>
       </grid>
     </layoutxml>
@@ -30,8 +32,13 @@
           <attribute name="book_identifiedturninamount" />
           <attribute name="book_newamount" />
           <attribute name="book_name" />
+          <attribute name="createdon" />
+          <attribute name="modifiedon" />
+          <order attribute="createdon" descending="true" />
           <filter type="and">
             <condition attribute="statecode" operator="eq" value="0" />
+            <condition attribute="book_turninstatus" operator="eq" value="1" />
+            <condition attribute="book_fiscalyear" operator="eq" value="2027" />
           </filter>
         </entity>
       </fetch>

@@ -227,7 +227,12 @@ export const useStyles = makeStyles({
   },
   // §6.2 money box: same width as the grids' money column.
   amtInput: { width: "128px", minWidth: "112px" },
+  // Sits on the grey Amount to move card, so it takes the "input on grey" exception
+  // (Design Documentation §6): white fill + #ddd border at rest. Hover / focus come
+  // from the numeric box and still win (they use !important on the border colour).
   amtInputLarge: {
+    backgroundColor: "#fff",
+    border: "1px solid #ddd",
     width: "200px",
     minHeight: "40px",
     fontSize: "18px",
