@@ -218,13 +218,18 @@ const FigureChip: React.FC<{
 
 /**
  * Planned (green) and Funded (blue) chips, plus **Unplanned** (orange) = Funded - Planned.
- * The Unplanned chip is hidden when it is 0. Values are abbreviated (`moneyShort`); the
- * tooltip carries the full amount.
+ * Once a plan is complete, **Unallocated** (Planned - sum of Adjusted) takes Unplanned's
+ * place. Either is hidden when it is 0. Values are abbreviated (`moneyShort`); the tooltip
+ * carries the full amount.
  */
-export const FundingChips: React.FC<{ planned: number; funded: number }> = ({
-  planned,
-  funded,
-}) => {
+export const FundingChips: React.FC<{
+  planned: number;
+  funded: number;
+  /** Planned - Adjusted on complete lines; leave out when none is complete. */
+  unallocated?: number;
+  /** True when Unallocated replaces Unplanned (every line shown is complete). */
+  hideUnplanned?: boolean;
+}> = ({ planned, funded, unallocated = 0, hideUnplanned }) => {
   const unplanned = Math.round((funded - planned) * 100) / 100;
   return (
     <>
@@ -240,11 +245,19 @@ export const FundingChips: React.FC<{ planned: number; funded: number }> = ({
         title={USD_FULL.format(funded)}
         hue={FIGURE_HUES.funded}
       />
-      {unplanned !== 0 && (
+      {!hideUnplanned && unplanned !== 0 && (
         <FigureChip
           label="Unplanned"
           value={moneyShort(unplanned)}
           title={`${USD_FULL.format(unplanned)} (Funded - Planned)`}
+          hue={FIGURE_HUES.unplanned}
+        />
+      )}
+      {unallocated !== 0 && (
+        <FigureChip
+          label="Unallocated"
+          value={moneyShort(unallocated)}
+          title={`${USD_FULL.format(unallocated)} (Planned - Adjusted)`}
           hue={FIGURE_HUES.unplanned}
         />
       )}

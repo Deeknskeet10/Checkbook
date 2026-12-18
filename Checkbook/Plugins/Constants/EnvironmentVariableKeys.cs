@@ -40,6 +40,15 @@ namespace Checkbook.Plugins.Constants
         public const string FreezePlannedSpendPlan = "book_FreezePlannedSpendPlan";
 
         /// <summary>
+        /// Yes/No, "ARNG Checkbook - Lock Spend Plan", default No. Yes = users cannot
+        /// create, edit or delete the FY27 Planned line (Adjusted and Actual are not
+        /// affected). A lock that can be turned on and off, unlike the write-once
+        /// <see cref="FreezePlannedSpendPlan"/> model. Read through
+        /// <see cref="Helpers.SpendPlanPlannedLock"/>; the spend plan grids read it too.
+        /// </summary>
+        public const string LockPlannedSpendPlan = "book_ARNGCheckbookLockSpendPlan";
+
+        /// <summary>
         /// GUID of the A18 holding book_fundcenter. Every system-generated
         /// Distribution routes through it (see <see cref="Helpers.DistributionWriter"/>)
         /// and the GenerateDistributions reconcile nets against it.

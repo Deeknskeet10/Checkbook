@@ -169,6 +169,7 @@ Register the mode plugins only after these `book_spendplan` /
 | `book_LockManualFundedEdits`          | Yes/No | `RequirementFundingFundedAmountLock` + `RequirementDetailFundingFundedAmountLock` + `PrioritizationFundingFundedAmountLock` + `PrioritizationFundedAmountLock` + `ItemizedDetailFundedAmountLock`; written by `ToggleFundedAmountLockPlugin` | See [`../docs/FundedAmountLock-Setup.md`](../docs/FundedAmountLock-Setup.md). Ships default `false`; toggled via the Admin Center button. Blocks manual **reductions** only (RF Funded, RD funding, FY27 junction amount, Prio rolled-up funded, itemized detail funded) — increases stay allowed; RF TDP stays editable down to Funded. |
 | `book_LockSpendPlanEdits`             | Yes/No | `SpendPlanEditLockGuard`; written by `ToggleSpendPlanLockPlugin` | See [`../docs/SpendPlanLock-Setup.md`](../docs/SpendPlanLock-Setup.md). Ships default `false`; toggled via the Admin Center button. Blocks direct user create/update/delete of `book_spendplan`; system writes (roll-ups, cascades) and System Administrators pass. |
 | `book_FreezePlannedSpendPlan`         | Yes/No | `SpendPlanValidator`, `SpendPlanPlannedLockGuard` | **Future Release switch**, default No (a missing variable counts as No). Yes = FY27 Planned becomes write-once: all 12 months required at creation, no edits, no delete or stand-alone deactivate. No = Planned keeps month-by-month entry with the first-day-of-month lock. Flip it only after the business confirms states have finished their plans. See [`2027 Spend Plan.md`](../../2027%20Process/2027%20Spend%20Plan.md). |
+| `book_ARNGCheckbookLockSpendPlan`     | Yes/No | `SpendPlanValidator`, `SpendPlanPlannedLockGuard`, the spend plan grids | "ARNG Checkbook - Lock Spend Plan", default No (a missing variable counts as No). Yes = users cannot create, edit or delete the FY27 Planned line; System Administrators are exempt. No new steps: it uses the validator Create/Update and the guard Delete step. |
 | `book_activeplanningfy`               | Text (integer) | `RequirementSpendPlanModeCascade`, `RequirementFundingLoaCascade`, `SpendPlanImmutabilityGuard`, `FiscalYearHelper` | The open planning FY (calendar year, e.g. `2027`). FYs below it are frozen. **Optional** — when unset, `FiscalYearHelper` falls back to the computed federal FY (Oct-start). |
 
 ---
@@ -643,6 +644,10 @@ the same anchor (and Fund Center for Breakout); on Create it must equal Planned
 month for month; on Update a month is editable until it **ends** (Eastern time,
 `SpendPlanCalendar`), amounts are non-negative, and **Σ Adjusted must equal
 Σ Planned** on every save. Actual is not checked against Adjusted;
+**Breakout plans override (3)** (needs the Yes/No column `book_plannedcompleted`): a new Planned row
+needs all 12 months totalling the PF funded amount, with no month lock; a complete row is locked (System
+Administrators exempt) and flagged; an unfinished older row is editable in every month until complete;
+and Adjusted / Actual amounts cannot change until Planned is complete;
 (5) **Actual month locks** — Actual for passed months from any writer, for unfinished months only for State PM /
 State Approver / State Administrator / Checkbook Administrator / System Administrator (FY resolved per anchor: Prio for Breakout, RF for Central, explicit
 `book_newfiscalyear` for State-Rollup; skipped with a trace when unknown).
@@ -650,13 +655,46 @@ State Approver / State Administrator / Checkbook Administrator / System Administ
 | # | Message | Primary entity   | Stage          | Mode | Filtering attributes | Notes |
 |---|---------|------------------|----------------|------|----------------------|-------|
 | 1 | Create  | `book_spendplan` | Pre-Operation  | Sync | *(none)*             | Validates new FY27 rows; legacy creates return immediately. **Also stamps** `book_prioritization` + `book_lineofaccountingloa` onto Breakout rows from the anchor PF (informational, for State views). |
-| 2 | Update  | `book_spendplan` | Pre-Operation  | Sync | `book_prioritizationfunding, book_requirementfunding, book_state, book_fund, book_sag, book_newfiscalyear, book_fundcenter, book_rowtype, book_fundedamount, book_prioritization, book_newoctober, book_newnovember, book_newdecember, book_newjanuary, book_newfebruary, book_newmarch, book_newapril, book_newmay, book_newjune, book_newjuly, book_newaugust, book_newseptember` | **Requires PreImage** (same attributes plus `statecode`). |
+| 2 | Update  | `book_spendplan` | Pre-Operation  | Sync | `book_prioritizationfunding, book_requirementfunding, book_state, book_fund, book_sag, book_newfiscalyear, book_fundcenter, book_rowtype, book_fundedamount, book_prioritization, book_plannedcompleted, book_newoctober, book_newnovember, book_newdecember, book_newjanuary, book_newfebruary, book_newmarch, book_newapril, book_newmay, book_newjune, book_newjuly, book_newaugust, book_newseptember` | **Requires PreImage** (same attributes plus `statecode`; `book_plannedcompleted` is read live, so the image does not need it). Adding it to the filter stops users setting the flag themselves. |
 
 > **FY27 Prio/LOA stamp** — a Prioritization now has **many** spend plan rows
 > (one per PF × Fund Center × Row Type); the old single-column
 > `book_uniquestatespendplan` alternate key (on `book_prioritization`) must be
 > **deleted** in the Maker Portal. FY27 uniqueness is enforced by rule (2) above.
 > See [`../docs/SpendPlan-Access-and-Stamping.md`](../docs/SpendPlan-Access-and-Stamping.md).
+
+### `Checkbook.Plugins.Validation.FundingLockGuard`
+
+The per-record **Funding Lock** (added 2026-12-18). Needs a Yes/No column `book_fundinglock`
+(display "Funding Lock", default No) on **Requirement** (`book_requirements`) and **Prioritization**.
+Create both columns **before** registering these steps.
+
+While the field is Yes, no funded amount under that record can change, by any user (System
+Administrators included: turn it off first) or any process, Realignment, Turn-In, State Swap and
+Distribution runs included. Those processors are synchronous, so a blocked approval rolls back whole.
+
+- **Locked Requirement:** its Requirement Funding (every fiscal year), Requirement Detail funding, and
+  its Prioritizations' funding rows and Itemized Details.
+- **Locked Prioritization:** its funded amount, funding rows and Itemized Details, including a
+  pull-back out of NPM Review (which strips funding).
+- **Still allowed:** validated amounts, TDP, comments and other fields.
+- Only Checkbook Administrator, Resource Integrator, Budget Executor or System Administrator can turn
+  the field on or off.
+
+Separate from the global `book_LockManualFundedEdits` switch (the Admin Center "Funding Lock" button),
+which only blocks manual reductions.
+
+Register **18 steps**: for each table below, **Create**, **Update** and **Delete**, all Pre-Operation,
+Sync, Rank 4, no images. (If this org still raises `SetState`, add it too.)
+
+| Primary entity | Create / Delete filter | Update filtering attributes | Images |
+|---|---|---|---|
+| `book_requirements` | *(none)* | `book_fundinglock, statecode` | *(none)* |
+| `book_prioritization` | *(none)* | `book_fundinglock, book_newfundedamounttdp, book_requirement, book_requirementfunding, book_approvalstatus, statecode` | *(none)* |
+| `book_prioritizationfunding` | *(none)* | `book_fundedamount, book_prioritization, book_requirementfunding, statecode` | *(none)* |
+| `book_itemizeddetails` | *(none)* | `book_fundedamount, book_prioritization, statecode` | *(none)* |
+| `book_requirementdetailfunding` | *(none)* | `book_fundedamount, book_requirementfunding, book_requirementdetail, statecode` | *(none)* |
+| `book_requirementfunding` | *(none)* | `book_newfundedamount, book_requirement, statecode` | *(none)* |
 
 ### `Checkbook.Plugins.Validation.SpendPlanImmutabilityGuard`
 
@@ -710,8 +748,9 @@ delete-and-recreate or deactivate-and-recreate. **Two tiers:**
 - **Delete** and stand-alone **deactivate** of a Planned row are rejected (same anchor
   exception as above).
 
-With the switch off, Planned rows pass straight through this guard and keep their
-original behavior (the validator's first-day-of-month lock only).
+With the switch off, Planned rows keep their original behavior here, with one exception that is
+independent of the switch: a **complete Breakout** Planned row cannot be deleted or deactivated on its
+own (System Administrators exempt; the inactive-anchor exception applies).
 
 Writes made by server-side automation (any parent context beyond platform wrappers —
 cascade deletes when a PF/RF is removed, the roll-up, `SpendPlanAdjustedSync`) pass.
@@ -731,7 +770,9 @@ Actual rows and FY26 (legacy) rows are out of scope. No images needed (it reads 
 
 ### `Checkbook.Plugins.SpendPlans.SpendPlanAdjustedSync`
 
-Keeps an FY27 Adjusted row paired with its Planned row. (Renamed from the draft name
+Keeps an FY27 Adjusted row paired with its Planned row, and creates the Actual row of each Breakout
+plan (blank months). While a Breakout Planned row is unfinished, a change copies all 12 months into
+Adjusted instead of carrying the difference. (Renamed from the draft name
 `SpendPlanAdjustedCreator` before anything was registered.)
 
 - **Create of a Planned row** — creates the **Adjusted** partner in the same
@@ -743,7 +784,7 @@ Keeps an FY27 Adjusted row paired with its Planned row. (Renamed from the draft 
   (new − old), keeping Σ Adjusted = Σ Planned and any adjustment already made. If that
   would push an Adjusted month below zero the Planned edit is rejected ("Raise the
   Adjusted amount for that month first"). A Planned row with no Adjusted partner yet
-  (before the cutover flow) is left alone.
+  (made before these steps were registered) gets one created from its current months.
 
 Post-Operation / Sync, so a rejected Adjusted write rolls the Planned write back. The
 Adjusted write runs through `SpendPlanValidator` (pairing, month-end lock, balance).

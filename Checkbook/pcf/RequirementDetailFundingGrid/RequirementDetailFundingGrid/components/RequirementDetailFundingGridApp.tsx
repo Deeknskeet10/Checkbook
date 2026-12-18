@@ -15,6 +15,7 @@ import {
   Tooltip,
   Link,
 } from "@fluentui/react-components";
+import { FUNDING_LOCKED_TEXT, useFundingLock } from "./fundingLock";
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
 type Navigation = ComponentFramework.Navigation;
@@ -438,6 +439,14 @@ export const RequirementDetailFundingGridApp: React.FC<RequirementDetailFundingG
     return null;
   }, [rds]);
 
+  // Funding Lock: no allocations added or removed and no Funded edits; Validated still saves.
+  const [lockReload, setLockReload] = React.useState(0);
+  const fundingLocked = useFundingLock(
+    webAPI,
+    { requirementIds: [parentRequirementId] },
+    lockReload
+  ).requirement;
+
   const [rfs, setRfs] = React.useState<RFOption[] | null>(null);
   const [rfsLoading, setRfsLoading] = React.useState<boolean>(false);
 
@@ -688,7 +697,7 @@ export const RequirementDetailFundingGridApp: React.FC<RequirementDetailFundingG
       type="number"
       appearance="filled-lighter"
       className={styles.amountInput}
-      disabled={isDisabled}
+      disabled={isDisabled || (fundingLocked && field === "fundedAmount")}
       value={displayValue(row, field)}
       onChange={(_e, data) => onCellChange(row.id, field, data.value)}
       onBlur={() => commitCell(row, field)}
@@ -712,7 +721,7 @@ export const RequirementDetailFundingGridApp: React.FC<RequirementDetailFundingG
           <Button
             appearance="subtle"
             size="small"
-            disabled={isDisabled}
+            disabled={isDisabled || fundingLocked}
             onClick={() => {
               setAddOpenFor(rd.id);
               ensureRFs();
@@ -762,7 +771,7 @@ export const RequirementDetailFundingGridApp: React.FC<RequirementDetailFundingG
         <Button
           appearance="primary"
           size="small"
-          disabled={isDisabled || !selectedId || adding[rd.id]}
+          disabled={isDisabled || fundingLocked || !selectedId || adding[rd.id]}
           onClick={() => createJunction(rd)}
         >
           {adding[rd.id] ? "Adding…" : "Add"}
@@ -889,7 +898,7 @@ export const RequirementDetailFundingGridApp: React.FC<RequirementDetailFundingG
                         appearance="subtle"
                         size="small"
                         className={styles.deleteButton}
-                        disabled={isDisabled}
+                        disabled={isDisabled || fundingLocked}
                         onClick={() => deleteJunction(j)}
                         icon={<DeleteIcon />}
                         aria-label="Remove allocation"
@@ -961,11 +970,16 @@ export const RequirementDetailFundingGridApp: React.FC<RequirementDetailFundingG
             onClick={() => {
               refresh();
               reloadJunctions(rds.map((r) => r.id));
+              setLockReload((k) => k + 1);
             }}
           >
             Refresh
           </Button>
         </div>
+
+        {fundingLocked && (
+          <div className={styles.empty}>{FUNDING_LOCKED_TEXT}</div>
+        )}
 
         {junctionsError && (
           <div className={`${styles.empty} ${styles.statusError}`}>

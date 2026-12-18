@@ -49,6 +49,7 @@ import {
   PortalRootContext,
   MoneyCard,
 } from "./designSystem";
+import { FUNDING_LOCKED_TEXT, useFundingLock } from "./fundingLock";
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
 type Navigation = ComponentFramework.Navigation;
@@ -819,6 +820,18 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
   const [loadingItems, setLoadingItems] = React.useState(true);
   const [expandedItems, setExpandedItems] = React.useState<Record<string, boolean>>({});
   const [reloadKey, setReloadKey] = React.useState(0);
+
+  // Funding Lock: locked lines keep Validated and comments editable, not Funded.
+  const fundingLock = useFundingLock(
+    webAPI,
+    {
+      prioritizationIds: initialPrioRows.map((p) => p.id),
+      requirementIds: initialPrioRows.map((p) => p.requirementId),
+    },
+    reloadKey
+  );
+  const isFundingLocked = (prioId: string): boolean =>
+    fundingLock.prioritizations.has(prioId.replace(/[{}]/g, "").toLowerCase());
 
   // Reseed the editable rows/baseline from the dataset only when it genuinely
   // changes identity (a real refresh) and never while an edit is in flight.
@@ -1886,6 +1899,11 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
           </div>
         )}
 
+        {visiblePrios.some((p) => isFundingLocked(p.id)) && (
+          <MessageBar intent="warning" className={styles.banner}>
+            <MessageBarBody>{FUNDING_LOCKED_TEXT}</MessageBarBody>
+          </MessageBar>
+        )}
         {overAllocated && totalTDP != null && (
           <MessageBar intent="warning" className={styles.banner}>
             <MessageBarBody>
@@ -1943,6 +1961,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                   // read-only (funding they don't yet legitimately hold would be
                   // invisible to the RF roll-up — see PrioritizationFundingApprovalGuard).
                   const canFund = isFundable(editable);
+                  const locked = isFundingLocked(editable.id);
                   const editCell = editMode && !isItemized && canFund;
                   const isOpen = isItemized && !!expandedItems[editable.id];
                   const unfunded = Math.max(editable.requestedAmount - eff.funded, 0);
@@ -1969,7 +1988,9 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                       : allocBalanced
                         ? `${jList.length} RF · ${formatCurrency(allocSum)}`
                         : `Unbalanced: allocations ${formatCurrency(allocSum)} vs Prio Funded ${formatCurrency(eff.funded)}`;
-                  const allocateTip = !canFund
+                  const allocateTip = locked
+                    ? "Funding is locked on this Prioritization"
+                    : !canFund
                     ? "Allocations open once the Prioritization reaches NPM Review"
                     : editMode
                       ? "Save or cancel your edits first"
@@ -2014,6 +2035,9 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                                 }
                               />
                               <ChipList chips={chips} />
+                              {locked && (
+                                <StatusLabel kind="warning">Funding locked</StatusLabel>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -2045,7 +2069,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                           )}
                         </td>
                         <td className={mergeClasses(styles.td, styles.num)}>
-                          {editCell ? (
+                          {editCell && !locked ? (
                             <MoneyInput
                               live
                               className={styles.moneyBox}
@@ -2090,7 +2114,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                               className={mergeClasses(btn.action, styles.allocateBtn, bordered, btn.minorAction)}
                               icon={<AllocateIcon size={16} color="currentColor" />}
                               title={allocateTip}
-                              disabledFocusable={editMode || !canFund}
+                              disabledFocusable={editMode || !canFund || locked}
                               onClick={() => openAllocate(editable)}
                             >
                               Allocate
@@ -2149,7 +2173,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                                       )}
                                     </td>
                                     <td className={mergeClasses(styles.subTd, styles.num)}>
-                                      {editMode && canFund ? (
+                                      {editMode && canFund && !locked ? (
                                         <MoneyInput
                                           live
                                           className={styles.moneyBox}

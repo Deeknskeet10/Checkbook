@@ -9,6 +9,7 @@ import {
   MessageBar,
   MessageBarBody,
 } from "@fluentui/react-components";
+import { FUNDING_LOCKED_TEXT, useFundingLock } from "./fundingLock";
 
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
@@ -162,6 +163,13 @@ export const ValidateAndFundRequirementDetailsGridApp: React.FC<
   const [tdp, setTdp] = React.useState<number | null>(null);
   const [withhold, setWithhold] = React.useState<number | null>(null);
   const [reloadKey, setReloadKey] = React.useState(0);
+
+  // Funding Lock on the parent Requirement: Validated stays editable, Funded does not.
+  const fundingLock = useFundingLock(
+    webAPI,
+    { requirementFundingIds: [requirementFundingId] },
+    reloadKey
+  );
 
   React.useEffect(() => {
     setRdfRows(initialRdfRows);
@@ -364,6 +372,12 @@ export const ValidateAndFundRequirementDetailsGridApp: React.FC<
           </div>
         )}
 
+        {fundingLock.requirement && (
+          <MessageBar intent="warning" style={{ marginBottom: 10 }}>
+            <MessageBarBody>{FUNDING_LOCKED_TEXT}</MessageBarBody>
+          </MessageBar>
+        )}
+
         {overAllocated && tdp != null && (
           <MessageBar intent="warning" style={{ marginBottom: 10 }}>
             <MessageBarBody>
@@ -469,7 +483,7 @@ export const ValidateAndFundRequirementDetailsGridApp: React.FC<
                       )}
                     </td>
                     <td style={tdNum}>
-                      {editMode ? (
+                      {editMode && !fundingLock.requirement ? (
                         <MoneyInput
                           value={r.funded}
                           onChange={(n) => updateRdfMoney(r.id, "funded", n)}

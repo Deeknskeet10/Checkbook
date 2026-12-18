@@ -39,6 +39,12 @@ namespace Checkbook.Plugins.Validation
     ///     write access; future months only from State PM, State Approver, State
     ///     Administrator, Checkbook Administrator or System Administrator (Actual =
     ///     what the state really spent). Unchanged.
+    /// Breakout (Prioritization) plans replace the Planned month rules above:
+    ///   • A new Planned row must carry all 12 months, totalling the PF funded amount.
+    ///   • A complete Planned row is locked (System Administrators exempt), and the
+    ///     completion is remembered in book_plannedcompleted (see SpendPlanCompletion).
+    ///   • An older, unfinished Planned row stays editable in every month until complete.
+    ///   • Adjusted and Actual cannot be changed until Planned is complete.
     /// Legacy (FY26) rows — no FY27 anchor/marker — pass through untouched.
     /// </summary>
     /// <remarks>
@@ -46,13 +52,19 @@ namespace Checkbook.Plugins.Validation
     ///   1. Create (no filter, no images).
     ///   2. Update, filter: book_prioritizationfunding, book_requirementfunding,
     ///      book_state, book_fund, book_sag, book_newfiscalyear, book_fundcenter,
-    ///      book_rowtype, book_fundedamount, book_prioritization, and the 12
-    ///      book_new* month columns. Pre-image "PreImage": the same attributes
-    ///      plus statecode.
+    ///      book_rowtype, book_fundedamount, book_prioritization,
+    ///      book_plannedcompleted, and the 12 book_new* month columns. Pre-image
+    ///      "PreImage": the same attributes plus statecode.
     /// </remarks>
     public class SpendPlanValidator : PluginBase
     {
         private const decimal Tolerance = 0.005m;
+
+        /// <summary>
+        /// Shared variable for SpendPlanAdjustedSync: true when the Breakout Planned row
+        /// being updated was not yet complete before this write.
+        /// </summary>
+        public const string PlannedWasUnfinished = "book_PlannedWasUnfinished";
 
         private enum Mode { None, Breakout, Central, StateRollup }
 
@@ -89,6 +101,23 @@ namespace Checkbook.Plugins.Validation
             var fcRef = GetEffectiveEntityReference(target, preImage, SpendPlanAttributes.FundCenter);
             var rowType = GetEffectiveOptionSetValue(target, preImage, SpendPlanAttributes.RowType)?.Value
                           ?? SpendPlanRowTypeValues.Planned;
+
+            // Planned lock switch: no user may create or change the Planned line while it
+            // is on. Server-side automation (any non-wrapper parent) passes.
+            var touchesPlanned = rowType == SpendPlanRowTypeValues.Planned ||
+                preImage?.GetAttributeValue<OptionSetValue>(SpendPlanAttributes.RowType)?.Value
+                    == SpendPlanRowTypeValues.Planned;
+            if (touchesPlanned && !HasNonWrapperAncestor(context) &&
+                (context.MessageName == "Create" || PlanContentChanged(target, preImage)) &&
+                SpendPlanPlannedLock.AppliesTo(service, tracing, context.InitiatingUserId))
+            {
+                throw new InvalidPluginExecutionException(SpendPlanPlannedLock.Message);
+            }
+
+            // Only this plugin sets the completion flag; drop a value a user sends.
+            if (context.MessageName == "Update" && target.Contains(SpendPlanAttributes.PlannedCompleted) &&
+                !HasNonWrapperAncestor(context) && !IsSystemAdmin(service, tracing, context))
+                target.Attributes.Remove(SpendPlanAttributes.PlannedCompleted);
 
             // Resolve funded amount + fiscal year + the sibling-anchor filter once.
             var resolved = Resolve(service, mode, target, preImage, pfRef, rfRef, stateRef, fundRef, sagRef);
@@ -128,6 +157,10 @@ namespace Checkbook.Plugins.Validation
             if (!monthsChanged && !anchorsChanged)
                 return;
 
+            // Breakout: Adjusted and Actual stay shut until Planned is complete.
+            if (mode == Mode.Breakout && rowType != SpendPlanRowTypeValues.Planned)
+                EnforcePlannedCompleteFirst(service, tracing, context, target, preImage, resolved, fcRef, rowType);
+
             if (rowType == SpendPlanRowTypeValues.Adjusted)
             {
                 EnforceAdjusted(service, tracing, context, target, preImage, resolved, fcRef,
@@ -137,6 +170,15 @@ namespace Checkbook.Plugins.Validation
 
             if (rowType == SpendPlanRowTypeValues.Planned)
             {
+                // Breakout has its own rules (complete, then locked) and no month lock.
+                if (mode == Mode.Breakout)
+                {
+                    if (!EnforceBreakoutPlanned(service, tracing, context, target, preImage, resolved, isCreate))
+                        return;
+                    EnforcePlannedCap(service, tracing, target, preImage, context, mode, resolved);
+                    return;
+                }
+
                 // Switch off (release behavior): the original rule — Planned is editable
                 // month by month, but a month locks from its FIRST DAY (the current
                 // month and earlier are frozen). Switch on (future release): Planned is
@@ -152,6 +194,132 @@ namespace Checkbook.Plugins.Validation
 
             if (monthsChanged)
                 EnforceMonthLocks(service, tracing, context, target, preImage, resolved, rowType);
+        }
+
+        private static bool IsSystemAdmin(
+            IOrganizationService service, ITracingService tracing, IPluginExecutionContext context)
+        {
+            return UserRoleHelper.HasAnyRole(
+                service, tracing, context.InitiatingUserId, RoleNames.SystemAdministrator);
+        }
+
+        /// <summary>
+        /// Breakout Planned rules. A new row must be complete; a complete row is locked;
+        /// an unfinished one (made before this rule) may be edited until it is complete.
+        /// Returns false when there is nothing further to check (a locked row re-sent
+        /// unchanged, whose total may legitimately exceed a since-reduced funding).
+        /// </summary>
+        private bool EnforceBreakoutPlanned(
+            IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
+            Entity target, Entity preImage, Resolved resolved, bool isCreate)
+        {
+            var userWrite = !HasNonWrapperAncestor(context);
+            object Effective(string attr) =>
+                target.Contains(attr) ? target[attr]
+                : preImage != null && preImage.Contains(attr) ? preImage[attr] : null;
+
+            if (!isCreate)
+            {
+                var stored = service.Retrieve(EntityNames.SpendPlan, target.Id,
+                    new ColumnSet(SpendPlanAttributes.PlannedCompleted));
+                var wasComplete =
+                    stored.GetAttributeValue<bool>(SpendPlanAttributes.PlannedCompleted) ||
+                    SpendPlanCompletion.MonthsComplete(
+                        a => preImage != null && preImage.Contains(a) ? preImage[a] : null,
+                        resolved.Funded);
+                context.SharedVariables[PlannedWasUnfinished] = !wasComplete;
+
+                if (wasComplete && userWrite)
+                {
+                    if (!PlanContentChanged(target, preImage))
+                        return false;
+                    if (!IsSystemAdmin(service, tracing, context))
+                        throw new InvalidPluginExecutionException(
+                            "This Planned spend plan is complete and locked. Record changes on " +
+                            "the Adjusted line.");
+                }
+            }
+            else if (userWrite)
+            {
+                EnforceExplicitMonths(target, "Planned");
+                var total = SpendPlanAttributes.DecimalMonths
+                    .Sum(a => GetEffectiveDecimal(target, preImage, a));
+                if (Math.Abs(total - resolved.Funded) > Tolerance)
+                    throw new InvalidPluginExecutionException(
+                        $"A new Planned spend plan must total the funded amount of {resolved.Funded:C2} " +
+                        $"for {resolved.Label}; the months add up to {total:C2}.");
+            }
+
+            EnforceNonNegative(target, preImage, "Planned");
+
+            if (SpendPlanCompletion.MonthsComplete(Effective, resolved.Funded))
+                target[SpendPlanAttributes.PlannedCompleted] = true;
+            else if (isCreate)
+                target[SpendPlanAttributes.PlannedCompleted] = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Adjusted and Actual amounts of a Breakout plan cannot change until its Planned
+        /// line is complete. Automation passes (it creates and mirrors these rows), and so
+        /// does creating an Adjusted row, which can only be a copy of Planned.
+        /// </summary>
+        private void EnforcePlannedCompleteFirst(
+            IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
+            Entity target, Entity preImage, Resolved resolved, EntityReference fcRef, int rowType)
+        {
+            if (HasNonWrapperAncestor(context))
+                return;
+            if (context.MessageName == "Create" && rowType == SpendPlanRowTypeValues.Adjusted)
+                return;
+
+            var amountsChanged = SpendPlanAttributes.DecimalMonths.Any(m => target.Contains(m) &&
+                NumericHelper.ToDecimal(target[m], 0m) !=
+                NumericHelper.ToDecimal(preImage != null && preImage.Contains(m) ? preImage[m] : null, 0m));
+            if (!amountsChanged)
+                return;
+
+            var planned = FindSibling(service, resolved, fcRef, SpendPlanRowTypeValues.Planned,
+                SpendPlanAttributes.DecimalMonths.Concat(new[] { SpendPlanAttributes.PlannedCompleted }).ToArray());
+            if (planned != null && SpendPlanCompletion.IsComplete(planned, resolved.Funded))
+            {
+                // A plan finished before the flag existed: remember it now that it is in use.
+                if (!planned.GetAttributeValue<bool>(SpendPlanAttributes.PlannedCompleted))
+                {
+                    var stamp = new Entity(EntityNames.SpendPlan, planned.Id);
+                    stamp[SpendPlanAttributes.PlannedCompleted] = true;
+                    service.Update(stamp);
+                }
+                return;
+            }
+
+            if (IsSystemAdmin(service, tracing, context))
+                return;
+
+            throw new InvalidPluginExecutionException(
+                $"Complete the Planned line for {resolved.Label} first: all 12 months, totalling " +
+                $"{resolved.Funded:C2}. Adjusted and Actual are locked until then.");
+        }
+
+        /// <summary>
+        /// True when an Update really changes a month amount, an anchor, the Fund Center,
+        /// Fiscal Year or row type. A re-sent unchanged value (blank = 0) is not a change.
+        /// </summary>
+        private static bool PlanContentChanged(Entity target, Entity preImage)
+        {
+            if (SpendPlanAttributes.DecimalMonths.Any(m => target.Contains(m) &&
+                NumericHelper.ToDecimal(target[m], 0m) !=
+                NumericHelper.ToDecimal(preImage != null && preImage.Contains(m) ? preImage[m] : null, 0m)))
+                return true;
+
+            return new[]
+            {
+                SpendPlanAttributes.PrioritizationFunding, SpendPlanAttributes.RequirementFunding,
+                SpendPlanAttributes.State, SpendPlanAttributes.Fund, SpendPlanAttributes.Sag,
+                SpendPlanAttributes.FundCenter, SpendPlanAttributes.FiscalYear,
+                SpendPlanAttributes.RowType,
+            }.Any(a => target.Contains(a) &&
+                       !Equals(target[a], preImage != null && preImage.Contains(a) ? preImage[a] : null));
         }
 
         private static Mode DetectMode(
@@ -536,7 +704,8 @@ namespace Checkbook.Plugins.Validation
             Entity target, Entity preImage, Resolved resolved, EntityReference fcRef,
             bool isCreate, bool monthsChanged)
         {
-            var planned = FindSibling(service, resolved, fcRef, SpendPlanRowTypeValues.Planned);
+            var planned = FindSibling(service, resolved, fcRef, SpendPlanRowTypeValues.Planned,
+                SpendPlanAttributes.DecimalMonths);
             if (planned == null)
                 throw new InvalidPluginExecutionException(isCreate
                     ? "An Adjusted spend plan row can only be created for an existing Planned row. " +
@@ -568,8 +737,14 @@ namespace Checkbook.Plugins.Validation
             EnforceNonNegative(target, preImage, "Adjusted");
 
             // Month-end lock. Only months whose value actually changes are checked,
-            // so re-sending an unchanged value for a closed month is harmless.
-            if (resolved.FiscalYear == null)
+            // so re-sending an unchanged value for a closed month is harmless. It binds
+            // users: SpendPlanAdjustedSync must be able to carry a permitted Planned
+            // change into a month that has ended.
+            if (HasNonWrapperAncestor(context))
+            {
+                tracing.Trace("Adjusted written by automation; month-end lock not applied.");
+            }
+            else if (resolved.FiscalYear == null)
             {
                 tracing.Trace("Fiscal year unknown; skipping Adjusted month-end lock.");
             }
@@ -618,12 +793,13 @@ namespace Checkbook.Plugins.Validation
         /// Adjusted partner. Null when none exists.
         /// </summary>
         private static Entity FindSibling(
-            IOrganizationService service, Resolved resolved, EntityReference fcRef, int rowType)
+            IOrganizationService service, Resolved resolved, EntityReference fcRef, int rowType,
+            string[] columns)
         {
             var query = new QueryExpression(EntityNames.SpendPlan)
             {
                 TopCount = 1,
-                ColumnSet = new ColumnSet(SpendPlanAttributes.DecimalMonths),
+                ColumnSet = new ColumnSet(columns),
                 NoLock = true,
                 Criteria = new FilterExpression(LogicalOperator.And),
             };

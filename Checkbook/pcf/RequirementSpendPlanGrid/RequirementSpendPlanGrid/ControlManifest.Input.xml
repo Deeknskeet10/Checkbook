@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="ARNGCheckbook" constructor="RequirementSpendPlanGrid" version="0.4.7"
+  <control namespace="ARNGCheckbook" constructor="RequirementSpendPlanGrid" version="0.4.8"
            display-name-key="RequirementSpendPlanGrid"
            description-key="FY27+ Centrally Managed spend plan for a Requirement: one section per Requirement Funding (per fiscal year) with Planned, Actual and Variance bands across the 12 federal fiscal year months (Oct-Sep). Only shown for Centrally Managed (book_national) requirements; the NPM maintains it. Rows are stored on book_spendplan anchored by book_requirementfunding."
            control-type="virtual" >

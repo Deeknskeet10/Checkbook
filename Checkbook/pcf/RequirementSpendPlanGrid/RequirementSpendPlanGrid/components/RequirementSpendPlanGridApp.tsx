@@ -67,6 +67,8 @@ const MONTHS: { label: string; col: string }[] = [
 
 const ROW_TYPE_PLANNED = 0;
 const ROW_TYPE_ACTUAL = 1;
+/** "ARNG Checkbook - Lock Spend Plan": Yes = the Planned line is read-only here. */
+const PLANNED_LOCK_ENV_VAR = "book_ARNGCheckbookLockSpendPlan";
 type RowType = typeof ROW_TYPE_PLANNED | typeof ROW_TYPE_ACTUAL;
 
 /** First fiscal year that uses this grid; earlier FYs keep the legacy page. */
@@ -481,6 +483,35 @@ export const RequirementSpendPlanGridApp: React.FC<
 
   const canEdit = !isDisabled && isNational === true;
 
+  const [plannedLocked, setPlannedLocked] = React.useState(false);
+  React.useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await webAPI.retrieveMultipleRecords(
+          "environmentvariabledefinition",
+          `?$select=defaultvalue&$filter=schemaname eq '${PLANNED_LOCK_ENV_VAR}'` +
+            "&$expand=environmentvariabledefinition_environmentvariablevalue($select=value)"
+        );
+        if (cancelled) return;
+        const def = res.entities[0];
+        const values =
+          (def?.environmentvariabledefinition_environmentvariablevalue as
+            | { value?: string }[]
+            | undefined) ?? [];
+        const raw = values.length ? values[0].value : def?.defaultvalue;
+        const v = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+        setPlannedLocked(v === "true" || v === "yes" || v === "1");
+      } catch {
+        // Advisory in the UI; SpendPlanValidator is the real gate.
+        if (!cancelled) setPlannedLocked(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [webAPI, reloadKey]);
+
   const storedCell = React.useCallback(
     (rfId: string, rowType: RowType, idx: number): number | null =>
       recordMap.get(groupKey(rfId, rowType))?.months[idx] ?? null,
@@ -595,7 +626,7 @@ export const RequirementSpendPlanGridApp: React.FC<
   const cellEditable = (fiscalYear: number, rowType: RowType, idx: number): boolean =>
     canEdit &&
     (rowType === ROW_TYPE_PLANNED
-      ? !monthStarted(fiscalYear, idx)
+      ? !plannedLocked && !monthStarted(fiscalYear, idx)
       : monthPassed(fiscalYear, idx));
 
   const monthCell = (
@@ -613,12 +644,16 @@ export const RequirementSpendPlanGridApp: React.FC<
       const value = effectiveCell(rfId, rowType, idx);
       const locked = isPlanned ? started : !passed;
       // A started month's Planned cell is frozen: show a grey lock to the right of its value.
-      if (isPlanned && started) {
+      if (isPlanned && (started || plannedLocked)) {
         return (
           <MoneyText
             value={value}
             className={styles.lockedCell}
-            title="Locked: Planned locks on the first day of the month"
+            title={
+              plannedLocked
+                ? "Locked: Planned is locked by the Checkbook Administrator"
+                : "Locked: Planned locks on the first day of the month"
+            }
             trailing={
               <>
                 <LockIcon className={styles.lockIcon} />

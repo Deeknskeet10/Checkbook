@@ -10,6 +10,7 @@ import {
   MessageBar,
   MessageBarBody,
 } from "@fluentui/react-components";
+import { FUNDING_LOCKED_TEXT, useFundingLock } from "./fundingLock";
 
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
@@ -197,6 +198,15 @@ export const ValidateAndFundGridApp: React.FC<ValidateAndFundGridProps> = (
   const [withhold, setWithhold] = React.useState<number | null>(null);
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({});
   const [reloadKey, setReloadKey] = React.useState(0);
+
+  // Funding Lock: locked lines keep Validated and comments editable, not Funded.
+  const fundingLock = useFundingLock(
+    webAPI,
+    { prioritizationIds: initialPrioRows.map((p) => p.id) },
+    reloadKey
+  );
+  const isFundingLocked = (prioId: string): boolean =>
+    fundingLock.prioritizations.has(prioId.replace(/[{}]/g, "").toLowerCase());
 
   React.useEffect(() => {
     setPrioRows(initialPrioRows);
@@ -533,6 +543,12 @@ export const ValidateAndFundGridApp: React.FC<ValidateAndFundGridProps> = (
           </div>
         )}
 
+        {prioRows.some((p) => isFundingLocked(p.id)) && (
+          <MessageBar intent="warning" style={{ marginBottom: 10 }}>
+            <MessageBarBody>{FUNDING_LOCKED_TEXT}</MessageBarBody>
+          </MessageBar>
+        )}
+
         {overAllocated && tdp != null && (
           <MessageBar intent="warning" style={{ marginBottom: 10 }}>
             <MessageBarBody>
@@ -643,6 +659,11 @@ export const ValidateAndFundGridApp: React.FC<ValidateAndFundGridProps> = (
                               >
                                 {p.stateName || "—"}
                               </div>
+                              {isFundingLocked(p.id) && (
+                                <div style={{ color: "#8A6100", fontSize: 11, fontWeight: 600 }}>
+                                  Funding locked
+                                </div>
+                              )}
                               {p.statePriority != null && (
                                 <div style={{ color: "#605E5C", fontSize: 11 }}>
                                   Priority #{p.statePriority}
@@ -668,7 +689,7 @@ export const ValidateAndFundGridApp: React.FC<ValidateAndFundGridProps> = (
                           )}
                         </td>
                         <td style={tdNum}>
-                          {editMode && !eff.derived ? (
+                          {editMode && !eff.derived && !isFundingLocked(p.id) ? (
                             <MoneyInput
                               value={p.funded}
                               onChange={(n) =>
@@ -737,7 +758,7 @@ export const ValidateAndFundGridApp: React.FC<ValidateAndFundGridProps> = (
                                       )}
                                     </td>
                                     <td style={tdNum}>
-                                      {editMode ? (
+                                      {editMode && !isFundingLocked(p.id) ? (
                                         <MoneyInput
                                           value={it.funded}
                                           onChange={(n) =>

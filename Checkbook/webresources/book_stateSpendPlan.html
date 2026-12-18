@@ -80,6 +80,7 @@
   var activeFy = null, fy = null;
   var buckets = [];            // {key,fundId,fundName,sagId,sagName,funded}
   var recordMap = {};          // gKey -> {id, months:[]}
+  var plannedLocked = false;   // book_ARNGCheckbookLockSpendPlan
   var edits = {};              // cellKey -> string
   var national = false;        // true for root/HQ users with no single state
   var nationalRows = [];       // [{id,label,funded,planned,actual}]
@@ -373,6 +374,21 @@
     });
   }
 
+  // "ARNG Checkbook - Lock Spend Plan": Yes = the Planned line is read-only here.
+  // Advisory only; SpendPlanValidator is the real gate. A missing variable means No.
+  function loadPlannedLock() {
+    return xrm.WebApi.retrieveMultipleRecords("environmentvariabledefinition",
+      "?$select=defaultvalue&$filter=schemaname eq 'book_ARNGCheckbookLockSpendPlan'" +
+      "&$expand=environmentvariabledefinition_environmentvariablevalue($select=value)"
+    ).then(function (res) {
+      var def = res.entities[0];
+      var values = (def && def.environmentvariabledefinition_environmentvariablevalue) || [];
+      var raw = values.length ? values[0].value : (def && def.defaultvalue);
+      var v = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+      plannedLocked = v === "true" || v === "yes" || v === "1";
+    }, function () { plannedLocked = false; });
+  }
+
   function loadRecords() {
     var monthCols = MONTHS.map(function (m) { return m.col; }).join(",");
     return xrm.WebApi.retrieveMultipleRecords("book_spendplan",
@@ -411,7 +427,7 @@
   function cellEditable(rt, idx) {
     if (!isEditableFy()) return false;
     var passed = monthPassed(fy, idx);
-    return rt === ROW_PLANNED ? !passed : passed;
+    return rt === ROW_PLANNED ? !passed && !plannedLocked : passed;
   }
 
   // ---- render ----
@@ -585,7 +601,7 @@
         '" data-idx="' + idx + '" value="' + (val == null ? "" : val) + '" />';
     }
     var v = effective(bkey, rt, idx);
-    var locked = rt === ROW_PLANNED ? monthPassed(fy, idx) : !monthPassed(fy, idx);
+    var locked = rt === ROW_PLANNED ? plannedLocked || monthPassed(fy, idx) : !monthPassed(fy, idx);
     var text = v == null ? (locked ? "—" : "") : fmt(v);
     return '<span class="' + (locked ? "locked" : "") + '">' + text + "</span>";
   }
@@ -734,7 +750,7 @@
     updateButtons();
     if (national) { reloadNational(); return; }
     if (!stateId) { render(); return; }
-    Promise.all([loadBuckets(), loadRecords()]).then(function (out) {
+    Promise.all([loadBuckets(), loadRecords(), loadPlannedLock()]).then(function (out) {
       var byBucket = out[0], records = out[1];
       recordMap = {};
       records.forEach(function (r) {

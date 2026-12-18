@@ -34,7 +34,11 @@ State users have had ample time to complete their spend plans.
 
 #### Note 1. Funded amount changes after Planned is frozen (NO DECISION YET)
 
-Applies once F1 is on. Planned becomes write-once, but the funded amount it is capped against is not.
+Already applies to complete Prioritization plans, and to all plans once F1 is on. **Prevention (added
+2026-12-18):** turn on **Funding Lock** (`book_fundinglock`) on the Prioritization or Requirement once its
+spend plan is complete, so the funded amount cannot move. It is manual; see `FundingLockGuard` in
+[PLUGIN-REGISTRATION.md](../Markdown/Plugins/PLUGIN-REGISTRATION.md). A change that must happen needs
+the lock off and then the admin correction below. Planned becomes write-once, but the funded amount it is capped against is not.
 Funded can still change after a plan exists:
 
 - A Realignment, Turn-In or State Swap lowers a PF's funded amount below the frozen Planned total.
@@ -114,6 +118,48 @@ Four lines per plan, one value per month (Oct through Sep):
 8. **Adjusted rows are protected.** They cannot be deleted, moved to another plan, or deactivated on
    their own (deactivation is allowed only along with the RF, PF or Prioritization they belong to).
 
+### Prioritization plans: entered once, then locked (added 2026-12-18)
+
+Applies to Prioritization (breakout) plans only, per funding line. Where it differs, it **replaces** rules
+1, 3 and the "blank months allowed" wording above. Requirement (centrally managed) and State plans keep
+the release 1 rules.
+
+1. **No plan yet:** the grid tags the line *Not created yet*. Only Planned is editable, in every month,
+   including months already started. All 12 months must be filled (0 is valid) and total the line's
+   Funded amount. One Save creates Planned; the server creates Adjusted (equal to Planned) and Actual
+   (blank).
+2. **Complete plan:** Planned is locked. It cannot be edited, deleted or deactivated on its own (System
+   Administrators excepted). Adjusted and Actual open, under rules 4 to 8.
+3. **Unfinished plan** (made month by month before this rule): tagged *Planned not complete*. Planned
+   stays editable in every month, in as many saves as needed, never above Funded. **Adjusted and Actual
+   are locked** until it is complete. Meanwhile Adjusted is kept as a copy of Planned.
+4. **Complete means** all 12 months hold an amount and they total the Funded amount. The server records
+   it in the new column `book_plannedcompleted`, so a later turn-in, realignment or swap does **not**
+   reopen a finished plan. A System Administrator can correct Planned if the funding change calls for it
+   (see Note 1).
+
+### Planned lock switch (added 2026-12-18)
+
+Upper management has not decided when Planned gets locked, so the lock is a switch that can be
+flipped either way without a new release:
+
+**"ARNG Checkbook - Lock Spend Plan"** (`book_ARNGCheckbookLockSpendPlan`, Yes/No, default No)
+
+| Value | Planned line |
+|---|---|
+| No (or not created) | Normal rules: Prioritization plans as above; other plans month by month, locking on the first day of the month. |
+| Yes | Users cannot create, edit or delete Planned. Grids show it locked. Adjusted and Actual are unchanged. |
+
+- Enforced by the plugins (`SpendPlanValidator` for create and edit, `SpendPlanPlannedLockGuard` for
+  delete), so the model-driven form and Excel cannot bypass it. System Administrators are exempt.
+- While Yes, a **new** spend plan cannot be started, because starting one creates a Planned row. An
+  unfinished Prioritization plan cannot be completed either, so its Adjusted and Actual stay locked.
+- Before turning it on, run the cutover flow: a Planned row with no Adjusted partner can no longer get
+  one from a Planned edit.
+- Different from the Spend Plan Lock (`book_LockSpendPlanEdits`), which locks every line, and from the
+  Future Release write-once switch (`book_FreezePlannedSpendPlan`), which also forces all 12 months at
+  creation and has no grid support yet.
+
 ### Worked example
 
 Virginia has 12,000 to spend over 12 months. Planned is 1,000 a month. Actual spending runs 1,200 a
@@ -147,6 +193,9 @@ month 3 would show -100 in red (over-executed).
 ## 3. Rollout pieces and order
 
 1. Schema (maker portal): **Adjusted = 2** added to `book_rowtype`. Done 2026-12-18.
+   **Still to do, before the new plugin assembly or grid goes in:** add a column to **Spend Plan**:
+   display name `Planned Completed`, schema name `book_plannedcompleted`, type Yes/No, default No. Leave
+   it off forms.
 2. Optional: create the environment variable `book_FreezePlannedSpendPlan` (Yes/No, default No). It is
    not needed for release 1; a missing variable already counts as No.
 3. Plugins (registration steps in
@@ -154,7 +203,8 @@ month 3 would show -100 in red (over-executed).
    `SpendPlanPlannedLockGuard`, `SpendPlanAdjustedSync`, `SpendPlanCalendar`. Register
    `SpendPlanAdjustedSync` on **both** Create and Update.
 4. Controls and web resource:
-   - `PrioritizationSpendPlanGrid` 0.9.2: new Adjusted row, Variance = Adjusted - Actual (ended months, or any month with an Actual), balance check before Save.
+   - `PrioritizationSpendPlanGrid` 0.9.5: *Not created yet* indicator and the enter-once rules above.
+     Also the new Adjusted row, Variance = Adjusted - Actual (ended months, or any month with an Actual), balance check before Save.
    - `RequirementSpendPlanGrid` 0.4.7 and `book_stateSpendPlan.html`: only a query change so an
      Adjusted row is not read as Planned.
    Import `solutions/ARNGCheckbookExtensions.zip`. Paste the updated `book_stateSpendPlan.html` into its

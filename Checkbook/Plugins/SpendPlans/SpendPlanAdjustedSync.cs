@@ -6,16 +6,22 @@ using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Base;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
+using Checkbook.Plugins.Validation;
 
 namespace Checkbook.Plugins.SpendPlans
 {
     /// <summary>
-    /// Keeps an FY27 Adjusted spend plan row paired with its Planned row.
+    /// Keeps an FY27 Adjusted spend plan row paired with its Planned row, and gives every
+    /// Breakout (Prioritization) plan its Actual row.
     ///
     ///   Create of a Planned row — creates the Adjusted partner in the same transaction:
     ///     same anchor, Fund Center, Fiscal Year, funded amount, owner and 12 months
     ///     (blank Planned months become 0). Idempotent: skipped if an active Adjusted row
-    ///     already exists for the anchor + Fund Center.
+    ///     already exists for the anchor + Fund Center. A Breakout plan also gets an
+    ///     Actual row with blank months, unless one exists.
+    ///
+    ///     While a Breakout Planned row is unfinished its Adjusted line is locked, so a
+    ///     Planned change simply copies all 12 months into Adjusted.
     ///
     ///   Update of a Planned row — while Planned is still editable month by month (the
     ///     release behavior), a change to a Planned month is carried into the same month
@@ -24,7 +30,8 @@ namespace Checkbook.Plugins.SpendPlans
     ///     made. If the carry would push an Adjusted month below zero (the state moved
     ///     that month's money elsewhere), the Planned edit is rejected with a message
     ///     telling the user to raise the Adjusted amount first. A Planned row with no
-    ///     Adjusted partner yet (before the cutover flow has run) is left alone.
+    ///     Adjusted partner yet (made before this plugin was registered) gets one
+    ///     created from its current months.
     ///
     /// Doing this in a plugin (not the grid) means Excel imports, flows and raw Web API
     /// calls cannot create a Planned row without an Adjusted row, or edit Planned and
@@ -86,7 +93,10 @@ namespace Checkbook.Plugins.SpendPlans
             }
 
             if (context.MessageName == "Create")
+            {
                 CreateAdjusted(service, tracing, planned, plannedId);
+                EnsureActual(service, tracing, planned);
+            }
             else
                 CarryPlannedChange(context, service, tracing, target, planned);
         }
@@ -102,37 +112,60 @@ namespace Checkbook.Plugins.SpendPlans
                 return;
             }
 
-            var adjusted = new Entity(EntityNames.SpendPlan);
-            adjusted[SpendPlanAttributes.RowType] = new OptionSetValue(SpendPlanRowTypeValues.Adjusted);
-
-            var plannedName = planned.GetAttributeValue<string>(SpendPlanAttributes.Name);
-            if (!string.IsNullOrEmpty(plannedName))
-                adjusted[SpendPlanAttributes.Name] = plannedName.IndexOf("Planned", StringComparison.Ordinal) >= 0
-                    ? plannedName.Replace("Planned", "Adjusted")
-                    : plannedName + " - Adjusted";
+            var adjusted = NewPartner(planned, SpendPlanRowTypeValues.Adjusted, "Adjusted");
 
             // All 12 months, copied exactly (blank → 0). SpendPlanValidator rejects a mismatch.
             foreach (var month in SpendPlanAttributes.DecimalMonths)
                 adjusted[month] = NumericHelper.ToDecimal(
                     planned.Contains(month) ? planned[month] : null, 0m);
 
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.PrioritizationFunding);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.RequirementFunding);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.State);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.Fund);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.Sag);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.FundCenter);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.FiscalYear);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.FundedAmount);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.Prioritization);
-            CopyIfPresent(planned, adjusted, SpendPlanAttributes.LineOfAccountingLOA);
+            service.Create(adjusted);
+            tracing.Trace($"Created Adjusted row for Planned row {plannedId}.");
+        }
+
+        /// <summary>
+        /// Breakout plans only: the Actual row, with blank months (nothing spent yet).
+        /// Skipped when the plan already has one.
+        /// </summary>
+        private static void EnsureActual(
+            IOrganizationService service, ITracingService tracing, Entity planned)
+        {
+            if (planned.GetAttributeValue<EntityReference>(SpendPlanAttributes.PrioritizationFunding) == null)
+                return;
+            if (FindPartner(service, planned, SpendPlanRowTypeValues.Actual, new ColumnSet(false)) != null)
+                return;
+
+            service.Create(NewPartner(planned, SpendPlanRowTypeValues.Actual, "Actual"));
+            tracing.Trace($"Created Actual row for Planned row {planned.Id}.");
+        }
+
+        /// <summary>A row of another type on the same plan: anchor, name and owner copied.</summary>
+        private static Entity NewPartner(Entity planned, int rowType, string label)
+        {
+            var row = new Entity(EntityNames.SpendPlan);
+            row[SpendPlanAttributes.RowType] = new OptionSetValue(rowType);
+
+            var plannedName = planned.GetAttributeValue<string>(SpendPlanAttributes.Name);
+            if (!string.IsNullOrEmpty(plannedName))
+                row[SpendPlanAttributes.Name] = plannedName.IndexOf("Planned", StringComparison.Ordinal) >= 0
+                    ? plannedName.Replace("Planned", label)
+                    : plannedName + " - " + label;
+
+            CopyIfPresent(planned, row, SpendPlanAttributes.PrioritizationFunding);
+            CopyIfPresent(planned, row, SpendPlanAttributes.RequirementFunding);
+            CopyIfPresent(planned, row, SpendPlanAttributes.State);
+            CopyIfPresent(planned, row, SpendPlanAttributes.Fund);
+            CopyIfPresent(planned, row, SpendPlanAttributes.Sag);
+            CopyIfPresent(planned, row, SpendPlanAttributes.FundCenter);
+            CopyIfPresent(planned, row, SpendPlanAttributes.FiscalYear);
+            CopyIfPresent(planned, row, SpendPlanAttributes.FundedAmount);
+            CopyIfPresent(planned, row, SpendPlanAttributes.Prioritization);
+            CopyIfPresent(planned, row, SpendPlanAttributes.LineOfAccountingLOA);
 
             // Same owner as the Planned row so the same people (and business unit) can
             // edit it. The step runs as an elevated account, which would otherwise own it.
-            CopyIfPresent(planned, adjusted, CommonAttributes.OwnerId);
-
-            service.Create(adjusted);
-            tracing.Trace($"Created Adjusted row for Planned row {plannedId}.");
+            CopyIfPresent(planned, row, CommonAttributes.OwnerId);
+            return row;
         }
 
         // ── Update ───────────────────────────────────────────────────────────
@@ -165,7 +198,26 @@ namespace Checkbook.Plugins.SpendPlans
             var adjusted = FindAdjusted(service, planned, adjustedColumns);
             if (adjusted == null)
             {
-                tracing.Trace("No Adjusted partner yet (cutover flow not run for this row) — skipping.");
+                // A Planned row made before this plugin was registered (or before the
+                // cutover flow ran). `planned` was read back after the write, so the new
+                // partner already includes this change — no delta to carry.
+                tracing.Trace("No Adjusted partner yet — creating it from the current Planned row.");
+                CreateAdjusted(service, tracing, planned, planned.Id);
+                EnsureActual(service, tracing, planned);
+                return;
+            }
+            EnsureActual(service, tracing, planned);
+
+            // An unfinished Breakout plan (set by SpendPlanValidator): Adjusted just mirrors it.
+            if (context.SharedVariables.TryGetValue(SpendPlanValidator.PlannedWasUnfinished, out var unfinished) &&
+                unfinished is bool isUnfinished && isUnfinished)
+            {
+                var mirror = new Entity(EntityNames.SpendPlan, adjusted.Id);
+                foreach (var month in SpendPlanAttributes.DecimalMonths)
+                    mirror[month] = NumericHelper.ToDecimal(
+                        planned.Contains(month) ? planned[month] : null, 0m);
+                service.Update(mirror);
+                tracing.Trace($"Copied the unfinished Planned row into Adjusted row {adjusted.Id}.");
                 return;
             }
 
@@ -199,6 +251,10 @@ namespace Checkbook.Plugins.SpendPlans
 
         /// <summary>The active Adjusted row for the same anchor (+ Fund Center, + FY) as <paramref name="planned"/>.</summary>
         private static Entity FindAdjusted(IOrganizationService service, Entity planned, ColumnSet columns)
+            => FindPartner(service, planned, SpendPlanRowTypeValues.Adjusted, columns);
+
+        private static Entity FindPartner(
+            IOrganizationService service, Entity planned, int rowType, ColumnSet columns)
         {
             var query = new QueryExpression(EntityNames.SpendPlan)
             {
@@ -207,7 +263,7 @@ namespace Checkbook.Plugins.SpendPlans
                 NoLock = true,
                 Criteria = new FilterExpression(LogicalOperator.And),
             };
-            query.Criteria.AddCondition(SpendPlanAttributes.RowType, ConditionOperator.Equal, SpendPlanRowTypeValues.Adjusted);
+            query.Criteria.AddCondition(SpendPlanAttributes.RowType, ConditionOperator.Equal, rowType);
             query.Criteria.AddCondition(SpendPlanAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
             AddRef(query, planned, SpendPlanAttributes.PrioritizationFunding);
             AddRef(query, planned, SpendPlanAttributes.RequirementFunding);

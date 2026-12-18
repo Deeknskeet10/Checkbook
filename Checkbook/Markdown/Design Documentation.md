@@ -1320,12 +1320,15 @@ Controls without a shared `designSystem.tsx` (both approval controls today) run 
   empty table while loading.
 - **Empty:** one muted sentence that names the fixing action ("Use **Add Items**
   to…"). Use a separate message for "No X match your search."
-- **Errors:** inline `colorPaletteRedForeground1` text in dialogs. Banners for
-  component-level problems. Never `alert()`.
-- **Error bar** (`ErrorBar`, SwapBuilder so far; replaces Fluent's
-  `MessageBar intent="error"`): full width, `10px 14px` padding, 6px radius, pale
-  red fill `#fdf3f4`, **3px left rule `#d13438`**, 14px text `#b91c1c` (5.9:1), **no
-  icon**, `role="alert"`. Info and warning banners stay Fluent `MessageBar`s.
+- **Errors:** inline `colorPaletteRedForeground1` text in dialogs. A **Status banner**
+  for component-level problems. Never `alert()`.
+- **Status banner** (formal name of this element; formerly "Error bar". Code:
+  `ErrorBar` in SwapBuilder, `statusBanner` in PrioritizationSpendPlanGrid; replaces
+  Fluent's `MessageBar intent="error"`): full width, `10px 14px` padding, 6px radius,
+  pale red fill `#fdf3f4`, **3px left rule `#d13438`**, 14px text `#b91c1c` (5.9:1),
+  **no icon**, `role="alert"`. When it shares a row with an action button, it sits on
+  the left at its content width and the button stays right. Info and warning banners
+  stay Fluent `MessageBar`s.
 - **Balance status in a Total row:** **Balanced** is `success`; **"$x left to …"** is
   `warning` (incomplete, not wrong); anything **invalid** is `danger`: a total over
   what's required ("$x over"), or any single amount out of range (negative, or above

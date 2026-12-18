@@ -34,6 +34,10 @@ namespace Checkbook.Plugins.Validation
     ///     That keeps the Requirement Funding / Prioritization deactivation flows
     ///     working. Reactivation is always allowed.
     ///
+    /// Independent of the switch: a COMPLETE Breakout Planned row (see SpendPlanCompletion)
+    /// cannot be deleted or deactivated on its own, so it cannot be recreated. System
+    /// Administrators are exempt from that.
+    ///
     /// Writes issued by server-side automation (a parent context beyond platform
     /// wrappers) pass untouched: cascade deletes when a PF or RF is removed, the
     /// roll-up that rewrites book_fundedamount, the Adjusted-row creator. That is the
@@ -118,7 +122,14 @@ namespace Checkbook.Plugins.Validation
             if (rowType == SpendPlanRowTypeValues.Planned &&
                 !EnvironmentVariableHelper.GetOptionalBool(service, EnvironmentVariableKeys.FreezePlannedSpendPlan))
             {
-                tracing.Trace("Planned freeze switch is OFF — Planned row left to the month lock.");
+                // The reversible Planned lock also stops a delete (and so delete-and-
+                // recreate). Create and Update are handled by SpendPlanValidator.
+                if (message == "Delete" &&
+                    SpendPlanPlannedLock.AppliesTo(service, tracing, context.InitiatingUserId))
+                    throw new InvalidPluginExecutionException(SpendPlanPlannedLock.Message);
+
+                GuardCompletedPlan(service, tracing, context, target, row);
+                tracing.Trace("Planned freeze switch is OFF — nothing else to protect on this row.");
                 return;
             }
 
@@ -162,6 +173,44 @@ namespace Checkbook.Plugins.Validation
                         "An Adjusted spend plan row cannot be moved to a different plan. Only its " +
                         "monthly amounts can be changed.");
             }
+        }
+
+        /// <summary>
+        /// Stops a user deleting or deactivating a complete Breakout Planned row and typing
+        /// a new one. Deactivating together with its Prioritization is still allowed.
+        /// </summary>
+        private static void GuardCompletedPlan(
+            IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
+            Entity target, Entity row)
+        {
+            var delete = context.MessageName == "Delete";
+            var newState = delete ? null
+                : target != null
+                    ? target.GetAttributeValue<OptionSetValue>(SpendPlanAttributes.StateCode)
+                    : context.InputParameters.Contains("State")
+                        ? context.InputParameters["State"] as OptionSetValue : null;
+            var deactivate = newState != null && newState.Value == StateCodeValues.Inactive;
+            var pf = row.GetAttributeValue<EntityReference>(SpendPlanAttributes.PrioritizationFunding);
+            if (pf == null || (!delete && !deactivate))
+                return;
+
+            var funded = NumericHelper.ToDecimal(service.Retrieve(EntityNames.PrioritizationFunding, pf.Id,
+                    new ColumnSet(PrioritizationFundingAttributes.FundedAmount))
+                .GetAttributeValue<object>(PrioritizationFundingAttributes.FundedAmount), 0m);
+            var flag = service.Retrieve(EntityNames.SpendPlan, row.Id,
+                    new ColumnSet(SpendPlanAttributes.PlannedCompleted))
+                .GetAttributeValue<bool>(SpendPlanAttributes.PlannedCompleted);
+            if (!flag && !SpendPlanCompletion.MonthsComplete(a => row.Contains(a) ? row[a] : null, funded))
+                return;
+            if (UserRoleHelper.HasAnyRole(
+                    service, tracing, context.InitiatingUserId, RoleNames.SystemAdministrator))
+                return;
+
+            if (delete)
+                throw new InvalidPluginExecutionException(
+                    "A completed Planned spend plan cannot be deleted. Record changes on the " +
+                    "Adjusted line.");
+            GuardDeactivate(service, tracing, row, "Planned");
         }
 
         /// <summary>

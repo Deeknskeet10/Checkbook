@@ -69,6 +69,12 @@ namespace Checkbook.Plugins.Constants
             "book_newseptember",
         };
 
+        /// <summary>
+        /// Yes/No, set by SpendPlanValidator on a Breakout Planned row once it is complete
+        /// (12 months totalling the PF funded amount). See SpendPlanCompletion.
+        /// </summary>
+        public const string PlannedCompleted = "book_plannedcompleted";
+
         public const string StateCode = "statecode";
     }
 
