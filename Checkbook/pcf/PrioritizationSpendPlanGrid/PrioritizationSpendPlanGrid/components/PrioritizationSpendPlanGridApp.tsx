@@ -383,10 +383,11 @@ const useStyles = makeStyles({
     clip: "rect(0 0 0 0)",
     whiteSpace: "nowrap",
   },
+  // Adjusted − Actual below zero: over-executed, red.
   varianceOver: {
     color: CB.error,
   },
-  // Adjusted below Planned (under-planned vs the original): green.
+  // Adjusted − Actual above zero: under-executed, green.
   varianceUnder: {
     color: CB.addText,
   },
@@ -482,6 +483,10 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   PrioritizationSpendPlanGridProps
 > = (props) => {
   const { dataset, webAPI, isDisabled } = props;
+  // Width the form gives this control (px; -1 or 0 when unknown). The table is wider than
+  // most form sections, so the scroll box must be clamped to it: without a clamp a host
+  // that sizes itself to its content lets the table push the box wider instead of scrolling.
+  const hostWidth = props.width > 0 ? Math.floor(props.width) : undefined;
   const styles = useStyles();
   const buttons = useButtonStyles();
   const bordered = borderedClass(buttons);
@@ -1115,7 +1120,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     // locked once the month is over. Actual: editable at any time, but only
     // for State PM / State Approver / State Administrator / Checkbook
     // Administrator (what the state really spent). Everyone else sees Actual
-    // read-only. Variance is always read-only (varianceCell).
+    // read-only. Variance is always read-only (monthVariance).
     const editable = cellEditable(rowType, idx, pfId, fcKey);
     if (!editable) {
       const value = cellValue(pfId, fcKey, rowType, idx);
@@ -1185,31 +1190,38 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     );
   };
 
-  const varianceCell = (
+  /**
+   * Variance = Adjusted − Actual: how the state executed against its working plan.
+   * Adjusted above Actual = under-executed (green); below = over-executed (red).
+   * A month has a variance once it has ended or has an Actual recorded; a month with
+   * neither (no Actual yet) returns null so it does not read as "all under-executed".
+   */
+  const monthVariance = (
     pfId: string,
     fcKey: string,
     idx: number,
     fromRollup: boolean
-  ): React.ReactNode => {
-    // Variance = Adjusted − Planned: how far the working plan has moved from the original
-    // plan. Over the year it nets to zero (Adjusted must total Planned). Above Planned =
-    // red, below Planned = green; blank while the two agree.
-    const planned = fromRollup
-      ? rollupMonth(pfId, ROW_TYPE_PLANNED, idx)
-      : cellValue(pfId, fcKey, ROW_TYPE_PLANNED, idx) ?? 0;
+  ): number | null => {
     const adjusted = fromRollup
       ? rollupMonth(pfId, ROW_TYPE_ADJUSTED, idx)
       : cellValue(pfId, fcKey, ROW_TYPE_ADJUSTED, idx) ?? 0;
-    return varianceValue(round2(adjusted - planned));
+    const actual = fromRollup
+      ? rollupMonth(pfId, ROW_TYPE_ACTUAL, idx)
+      : cellValue(pfId, fcKey, ROW_TYPE_ACTUAL, idx) ?? 0;
+    // A month has a variance once it has ended, or as soon as an Actual has been
+    // recorded for it. A future month with no Actual yet stays blank.
+    if (!monthPassed(idx) && Math.abs(actual) < 0.005) return null;
+    return round2(adjusted - actual);
   };
 
-  /** A variance amount with its colour; blank when zero. */
-  const varianceValue = (variance: number): React.ReactNode => {
-    if (Math.abs(variance) < 0.005) return null;
+  /** A variance with its colour: green above zero, red below, plain 0.00 when exact; blank for null. */
+  const varianceValue = (variance: number | null): React.ReactNode => {
+    if (variance === null) return null;
+    if (Math.abs(variance) < 0.005) return <MoneyText value={0} />;
     return (
       <MoneyText
         value={variance}
-        className={variance > 0 ? styles.varianceOver : styles.varianceUnder}
+        className={variance < 0 ? styles.varianceOver : styles.varianceUnder}
       />
     );
   };
@@ -1251,6 +1263,12 @@ export const PrioritizationSpendPlanGridApp: React.FC<
         </td>
       </tr>
     );
+    const monthVariances = MONTHS.map((_m, idx) =>
+      monthVariance(pfId, fcKey, idx, readOnlyRollup)
+    );
+    const endedVariances = monthVariances.filter(
+      (v): v is number => v !== null
+    );
     return (
       <>
         {numberRow(ROW_TYPE_PLANNED, "Planned")}
@@ -1258,15 +1276,17 @@ export const PrioritizationSpendPlanGridApp: React.FC<
         {numberRow(ROW_TYPE_ACTUAL, "Actual")}
         <tr>
           <td className={labelCls}>Variance</td>
-          {MONTHS.map((_m, idx) => (
+          {monthVariances.map((v, idx) => (
             <td key={idx} className={styles.cell}>
-              {varianceCell(pfId, fcKey, idx, readOnlyRollup)}
+              {varianceValue(v)}
             </td>
           ))}
           <td className={mergeClasses(styles.cell, styles.totalCell)}>
-            {/* Nets to zero once the Adjusted total matches Planned; blank when it does. */}
+            {/* Sum of the months that have a variance; blank when none do. */}
             {varianceValue(
-              round2(bandSum(ROW_TYPE_ADJUSTED) - bandSum(ROW_TYPE_PLANNED))
+              endedVariances.length === 0
+                ? null
+                : round2(endedVariances.reduce((acc, v) => acc + v, 0))
             )}
           </td>
         </tr>
@@ -1300,7 +1320,10 @@ export const PrioritizationSpendPlanGridApp: React.FC<
 
   return (
     <FluentProvider theme={checkbookTheme}>
-      <div className={styles.root}>
+      <div
+        className={styles.root}
+        style={hostWidth !== undefined ? { maxWidth: hostWidth } : undefined}
+      >
         <div className={styles.toolbar}>
           <div className={styles.toolbarTitle}>
             <Text weight="semibold">
@@ -1440,7 +1463,14 @@ export const PrioritizationSpendPlanGridApp: React.FC<
               : "No Requirement Funding has been allocated to this Prioritization yet — allocate funding before building a Spend Plan."}
           </div>
         ) : (
-          <div className={styles.scrollContainer}>
+          <div
+            className={styles.scrollContainer}
+            style={
+              hostWidth !== undefined
+                ? { maxWidth: Math.max(hostWidth - 16, 240) }
+                : undefined
+            }
+          >
             <table className={styles.table} aria-label="Spend Plan">
               <colgroup>
                 <col style={{ width: "72px" }} />

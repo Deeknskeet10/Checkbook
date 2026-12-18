@@ -55,8 +55,10 @@ Decide this before flipping `book_FreezePlannedSpendPlan` to Yes.
 
 #### Note 2. Analytics on plan deviation (not in the pipeline)
 
-Variance (Adjusted minus Planned) shows how far a state's final plan drifted from its original plan,
-so central command could later score how well states stick to their plans. No work is planned. One
+The screen's Variance (Adjusted minus Actual) shows execution against the working plan, so it does not
+show drift from the original plan. The drift is Adjusted minus Planned, per month, and it is not shown
+anywhere in release 1. Central command could later score how well states stick to their plans from
+that figure. No work is planned. One
 cheap step for later: turn on Dataverse auditing for `book_spendplan`. The final Adjusted row only
 shows the end state. The timing of each adjustment (for example repeated month-end tweaks) is only
 recoverable from audit history, and auditing cannot be applied backwards.
@@ -82,7 +84,7 @@ Four lines per plan, one value per month (Oct through Sep):
 | **Planned** | The original plan. | State. Release 1: month by month, until the month starts. Future Release: once, at creation. |
 | **Adjusted** | The working plan. Starts equal to Planned. | State, month by month, until the month ends |
 | **Actual** | What the state really spent. | State (existing rules, unchanged) |
-| **Variance** | Adjusted minus Planned, per month. Computed, never stored. | nobody |
+| **Variance** | Adjusted minus Actual, per month. Computed, never stored. | nobody |
 
 ### Rules in release 1
 
@@ -103,8 +105,11 @@ Four lines per plan, one value per month (Oct through Sep):
 5. **Adjusted lock.** A month's Adjusted amount is editable for the current and future months and locks
    when the month ends (Eastern time). The month's bill usually arrives near month end (for example
    March bills on the 29th), so the state only knows then whether it ran over or under.
-6. **Variance** = Adjusted - Planned. It nets to 0 over the year because of rule 4. Adjusted above
-   Planned shows red, below shows green, and it is blank when they agree.
+6. **Variance** = Adjusted - Actual (corrected 2026-12-18; it was briefly Adjusted - Planned). Adjusted
+   above Actual means under-executed and shows green; below means over-executed and shows red; exact
+   shows a plain 0.00. It is shown for a month once that month has ended, or as soon as an Actual is recorded for it, because a month still in
+   progress with no Actual would read as all under-executed. The total column adds up the months that have a variance. The balance rule
+   (rule 4) still compares Adjusted with Planned, so it is unchanged.
 7. **No negatives on Adjusted.** Adjusted amounts must be zero or more.
 8. **Adjusted rows are protected.** They cannot be deleted, moved to another plan, or deactivated on
    their own (deactivation is allowed only along with the RF, PF or Prioritization they belong to).
@@ -118,10 +123,13 @@ month for the first 10 months.
 |---|---|---|---|---|
 | Planned | 1,000 each | 1,000 | 1,000 | 12,000 |
 | Adjusted | 1,200 each | 0 | 0 | 12,000 |
-| Variance | +200 each | -1,000 | -1,000 | 0 |
+| Actual | 1,200 each | 0 | 0 | 12,000 |
+| Variance (Adjusted - Actual) | 0 each | 0 | 0 | 0 |
 
 The state raises each month's Adjusted to the actual near month end, and must pull the last two months
-down to 0 so the total still equals Planned. Rule 4 is what forces that.
+down to 0 so the total still equals Planned. Rule 4 is what forces that. Variance is 0 because the
+state adjusted to exactly what it spent. If a state spent 1,300 in month 3 but left Adjusted at 1,200,
+month 3 would show -100 in red (over-executed).
 
 ---
 
@@ -131,7 +139,8 @@ down to 0 so the total still equals Planned. Rule 4 is what forces that.
 |---|---|
 | Month cutoff time zone | Eastern, not UTC (`SpendPlanCalendar`) |
 | Grace period after month end | 0 days |
-| Variance colors | Adjusted below Planned = green, above = red |
+| Variance colors | Adjusted above Actual (under-executed) = green, below (over-executed) = red |
+| Variance for months not yet ended | Blank until an Actual is recorded for that month |
 | Fund Center breakout (currently switched off) | If re-enabled, the balance rule applies per (anchor, Fund Center) pair |
 | "No exceptions" and admins (Future Release) | Blocked in code for everyone. Unregistering the plugin step in the Plugin Registration Tool is the audited break-glass |
 
@@ -145,7 +154,7 @@ down to 0 so the total still equals Planned. Rule 4 is what forces that.
    `SpendPlanPlannedLockGuard`, `SpendPlanAdjustedSync`, `SpendPlanCalendar`. Register
    `SpendPlanAdjustedSync` on **both** Create and Update.
 4. Controls and web resource:
-   - `PrioritizationSpendPlanGrid` 0.9.0: new Adjusted row, new Variance, balance check before Save.
+   - `PrioritizationSpendPlanGrid` 0.9.2: new Adjusted row, Variance = Adjusted - Actual (ended months, or any month with an Actual), balance check before Save.
    - `RequirementSpendPlanGrid` 0.4.7 and `book_stateSpendPlan.html`: only a query change so an
      Adjusted row is not read as Planned.
    Import `solutions/ARNGCheckbookExtensions.zip`. Paste the updated `book_stateSpendPlan.html` into its
