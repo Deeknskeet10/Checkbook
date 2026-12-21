@@ -13,9 +13,13 @@ namespace Checkbook.Plugins.Constants
         public const string LineOfAccounting = "book_lineofaccounting";
         public const string Requirement = "book_requirement";
         public const string FundCenter = "book_fundcenter";
+        /// <summary>Lookup → book_mdep.</summary>
+        public const string MDEP = "book_mdep";
         public const string FiscalYear = "book_newfiscalyear";
         public const string FundingValidated = "book_newfundingvalidated";
         public const string Withholding = "book_newwithholding";
+        /// <summary>Formula: Max(0, book_newvalidatedamount − book_newfundedamount). Read-only.</summary>
+        public const string UnfundedAmount = "book_newunfundedamount";
         /// <summary>
         /// Datetime "touch" column — stamped by RequirementUpdatedOnCascade when an
         /// upstream name (Requirement / RF / Prioritization / Requirement Detail)

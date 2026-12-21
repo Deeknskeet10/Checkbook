@@ -11,17 +11,20 @@ namespace Checkbook.Plugins.Naming
     /// <see cref="RequirementUpdatedOnCascade"/> (the parent was renamed), in the
     /// format the UFR generation flows use:
     /// <list type="bullet">
-    ///   <item>State UFR (<c>book_ufrtype</c> = 0) → "UFR-{Prioritization}" via <c>book_staterequirement</c></item>
+    ///   <item>State UFR (<c>book_ufrtype</c> = 0) → "UFR-{Prioritization Funding}" via
+    ///   <c>book_prioritizationfunding</c> (FY27+), else "UFR-{Prioritization}" via the legacy
+    ///   <c>book_staterequirement</c></item>
     ///   <item>OPR UFR (<c>book_ufrtype</c> = 1) → "UFR-{Requirement Funding}" via <c>book_requirementfunding</c></item>
     /// </list>
-    /// A UFR with no type is treated as State when it has a Prioritization, else
-    /// OPR. When the naming parent is missing or unnamed the existing name is
+    /// A UFR with no type is treated as State when it has a Prioritization Funding or
+    /// Prioritization, else OPR. When the naming parent is missing or unnamed the existing name is
     /// left alone. Parent names are always re-read from the database.
     ///
     /// Register (see PLUGIN-REGISTRATION.md → Naming):
     ///   Message=Update, Stage=PreOperation, Mode=Sync, entity book_unfundedrequests
     ///   FilteringAttributes: book_requirementupdatedon
-    ///   PreImage "PreImage": book_ufrtype, book_staterequirement, book_requirementfunding
+    ///   PreImage "PreImage": book_ufrtype, book_prioritizationfunding, book_staterequirement,
+    ///                        book_requirementfunding
     /// </summary>
     public class UnfundedRequestNameSetter : PluginBase
     {
@@ -44,16 +47,19 @@ namespace Checkbook.Plugins.Naming
                 // Fall back to the stored row so a missing image still names correctly.
                 preImage = service.Retrieve(target.LogicalName, target.Id, new ColumnSet(
                     UnfundedRequestsAttributes.UFRType,
+                    UnfundedRequestsAttributes.PrioritizationFunding,
                     UnfundedRequestsAttributes.StateRequirement,
                     UnfundedRequestsAttributes.RequirementFunding));
             }
 
             var type = GetEffectiveOptionSetValue(target, preImage, UnfundedRequestsAttributes.UFRType)?.Value;
+            var pf = GetEffectiveEntityReference(target, preImage, UnfundedRequestsAttributes.PrioritizationFunding);
             var prio = GetEffectiveEntityReference(target, preImage, UnfundedRequestsAttributes.StateRequirement);
             var rf = GetEffectiveEntityReference(target, preImage, UnfundedRequestsAttributes.RequirementFunding);
 
-            var isState = type == UfrTypeValues.State || (type == null && prio != null);
-            var parent = isState ? prio : rf;
+            var stateAnchor = pf ?? prio; // FY27+ PF, else the legacy Prioritization
+            var isState = type == UfrTypeValues.State || (type == null && stateAnchor != null);
+            var parent = isState ? stateAnchor : rf;
 
             var parentName = ReadName(service, parent);
             if (parentName == null)

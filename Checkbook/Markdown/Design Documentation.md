@@ -11,7 +11,7 @@ this document.
 | **Visual + code reference** | [Design/checkbook-design-system.html](Design/checkbook-design-system.html): 8.5in, printable to PDF, has live samples, the HTML CSS kit, and the raw SVG icon library |
 | **UI framework (PCF)** | Fluent UI v9 (`@fluentui/react-components`), `checkbookTheme` (= `webLightTheme` with brand `#046ce4`, §2), `makeStyles` |
 | **UI framework (HTML)** | Plain HTML/CSS using the `checkbook-kit` style block from the reference HTML |
-| **Version** | 1.7 (December 2026): **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
+| **Version** | 1.9 (December 2026): **Page tabs** (§9), **Filter bar**, **Toggle filter** and HTML **Combo box** (§6.3), **Expandable row** (§7), Fund / PG / SAG chip hues (§8), HTML `cb-tag-label` class. First used by the BE Approval Queue mock-up (`Design/be-approval-queue.html`). 1.8: **Status banner** and **Waiting-for-data panel** named (§8), Spend Plan **Unallocated** chip and two Auto Distribute buttons (§7, §8). 1.7: **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
 
 > **About the `Design/` folder**
 > - `checkbook-design-system.html` is the **Checkbook** reference. Open it in a
@@ -102,6 +102,7 @@ shared `const` (see §9) instead of repeating them inline.
 | Chip label / value | `--cb-chip-label` / `--cb-chip-value` | `CB.chipLabel` / `CB.chipValue` | `#4b5563` (7.6:1) / `#111827` (17.7:1) |
 | `+N` border / text | `--cb-chip-more-line` / `--cb-chip-more-text` | `CB.chipMoreLine` / `CB.chipMoreText` | `#6b7280` / `#374151` (10.3:1) |
 | Chip dot hues, in order | `--cb-hue-category` · `-qtytype` · `-class` · `-origin` · `-phase` · `-priority` · `-fundingmode` · `-lin` · `-country` | `CHIP_HUES` map | `#16a34a` · `#2563eb` · `#7c3aed` · `#d97706` · `#0d9488` · `#db2777` · `#4f46e5` · `#0891b2` · `#65a30d` |
+| Chip dot hues, funding attributes (v1.9) | `data-type=fund` · `pg` · `sag` | `CHIP_HUES.fund` / `.pg` / `.sag` | `#2563eb` · `#16a34a` · `#d97706` |
 | Saved / Error badge | `--cb-badge-saved` / `--cb-badge-error` | `CB.badgeSaved` / `CB.badgeError` | `#15803d` (5.0:1) / `#b91c1c` (6.5:1), white text |
 | Label / hyperlink label fill, hover | `--cb-label-bg` / `--cb-label-bg-hover` | `CB.labelBg` / `CB.labelBgHover` | `#e8f2ff` / `#d3e6ff`, text `CB.brandPressed` `#0350a9` |
 | Status success | `--cb-status-success-bg` / `-fg` | `STATUS.success` | `#e2fcdc` / `#14532d` (8.3:1) |
@@ -211,6 +212,9 @@ above when you next touch those files.
 > under $1,000 shows the full amount, negatives as `-$1.25M`, and a value that
 > rounds up to the next unit takes it (`$999,995` → `$1.00M`). Its cards use a white
 > fill with a `colorNeutralStroke2` border, since they carry no success/danger meaning.
+
+**BE Approval Queue amount cells** (mock-up): the abbreviation sits above the full amount
+(`span.money-abbr`: 20px / 600 `monospace`, its own line; full amount 12px / 400). Same rounding rules as SwapBuilder.
 
 **Money abbreviation.** Large amounts are shortened with a unit suffix:
 
@@ -719,6 +723,21 @@ later. Use a `<label>` wrapper, so clicking the prefix focuses the input:
 > keystroke instead of on blur. Without it, a Save button that enables on change can
 > swallow the first click. Per-row autosave grids leave it off. See PrioritizationFundingGrid.
 
+### 6.3 Filter bar, toggle filter & combo box *(v1.9)*
+
+A screen that lists records from several places (a queue, a cross-record view) puts a
+**filter bar** between its page tabs (§9) and its table. **Each page of the screen keeps its own
+filters**: filtering one page never changes another, and switching back restores that page's values.
+
+| Part | Spec |
+|---|---|
+| **Filter bar** | Column of rows, `12px 0` padding, 10px between rows. Each row wraps, `10px 20px` gap. HTML: `div.cb-filters` > `div.cb-filter-row` |
+| **Filter** | A label and its control side by side, 8px gap. Label 12px / 600, `#424242`. Wrap both in a `<label>` (`label.cb-filter` > `span.cb-filter-label`) so clicking the label focuses the control |
+| **Toggle filter** | Joined buttons in one 1px `#d1d1d1` frame, 4px radius, 1px divider between them. Each button is 30px, `0 12px`, 14px `#424242` on white. **Pressed** (`aria-pressed="true"`): fill `#0350a9`, white text at 600. A **white circle is always there**, so pressing never shifts the layout: the check inside is 10px wide with 1px padding (height auto, `viewBox="40 10 560 560"`, stroke width 100). Unpressed, the check is **transparent** and the ring is 1px `#d1d1d1`; pressed, the ring is white and the check brand blue `#046ce4`. The label reserves its bold width (`span[data-text]`). Hover (unpressed) `#f1f6ff` + blue text. **Each button is independent; none pressed = no filter** (all records). A value that doesn't apply to the current page is **disabled** (§5 disabled rule) with a `title` that says why. HTML: `div.cb-toggle[role=group]` > `button[aria-pressed]` |
+| **Combo box** | A long reference list (OPR, Fund, Fund Center). The §6 editable input (`#f7f7f7`, hover white + `#b2c3f4`) with a 12px chevron button on the right. Typing filters the list. The list: white, 1px `#e0e0e0`, 8px radius, dialog shadow, 4px padding, `max-height: 200px`, scrolls; options 14px, `6px 8px`, hover `#f1f6ff`, the chosen one `#0350a9` / 600; option text wraps. First option is **"All <things>"** (clears the filter) and is also the placeholder. "No matches" in muted text. Keys: ↑ ↓ move, Enter picks, Esc closes and restores. Width 180px (220px for Fund Center). PCF: Fluent `Combobox`. HTML: `div.cb-combo` > `input.cb-input[role=combobox]` + `button.cb-combo-btn` + `ul.cb-combo-list[role=listbox]` |
+| **Free-text filter** | The §6 search field (`cb-search`, Search icon), 400px, placeholder naming what it searches ("Search Requirement name or number"). Filters 200ms after typing stops |
+| **Clear Filters** | **Destructive** bordered button with the Close icon: red `#9f151e` border, icon and text, red colored hover; `6px` top and bottom padding. On the **right** of the search row (`div.cb-filter-row.split`, `space-between`). Clears the current page only. **Hidden until a filter is set** |
+
 ---
 
 ## 7. Data grid
@@ -790,6 +809,37 @@ sortDesc:   { "& .down": { stroke: tokens.colorNeutralForeground1 } },
 </TableHeaderCell>
 ```
 
+### Expandable row *(v1.9)*
+
+A standard-grid row that opens a **detail panel** under it, for information that doesn't
+fit a row (lines, items, parts, Itemized Details). The row stays a normal §7 row.
+
+| Part | Spec |
+|---|---|
+| **Expand column** | First column, 44px, header empty (screen-reader text "Expand"). Holds an icon-only button (§5, no border) with the **Chevron right** icon; open, it rotates 90° to point down. `aria-expanded`, `aria-controls` = the detail row, `aria-label` / tooltip "Expand <name>" / "Collapse <name>" |
+| **Click target** | The **whole row** toggles (`cursor: pointer`), except links and buttons inside it. Keyboard users use the chevron button |
+| **Open row** | Keeps its own background; its bottom divider is hidden so row and panel read as one block |
+| **Detail row** | One cell spanning every column. Fill `#fafafa` (`colorNeutralBackground2`), padding `4px 16px 16px 60px` (lines up under the identity column), no hover. Content is a column with 12px gaps |
+| **Meta line** | A wrapping row of label/value pairs (Fiscal Year, Submitted by, Remarks…): 12px, label muted `#616161`, value 600 `#242424`, `6px 28px` gap |
+| **Detail block** | A white card on the grey panel: 1px `#e0e0e0`, 8px radius, `12px 16px` padding, 14px / 600 title with the count in parentheses ("Lines (2)"). Holds a **compact** grid (§7) with its own totals row. Nested header and totals are **not sticky** |
+| **Several open** | Allowed. Open rows stay open through sorting and filtering |
+
+HTML: `tr.cb-expandable[.is-expanded]` + `td.exp` > `button.cb-btn.cb-btn-icon.cb-expand-btn`, then
+`tr.cb-detail-row` > `td[colspan]` > `div.cb-detail` > `dl.cb-detail-meta` + `section.cb-detail-block`.
+PCF: render a second `TableRow` after the open row with one `TableCell colSpan`.
+
+### Row selection & mass Approve / Deny *(v1.9)*
+
+For an approval queue, where one person decides many records at once. First used by the BE Approval Queue mock-up.
+
+| Part | Spec |
+|---|---|
+| **Checkbox column** | First column (`th.sel` / `td.sel`, 44px), §6.1 checkbox. The header box selects every **visible** row and shows mixed when only some are selected. Selected rows `#f5f9ff` (`tr.is-selected`). Clicking the cell never expands the row. Each page keeps its own selection |
+| **Bulk bar** | §9 toolbar above the grid, **always shown** so nothing shifts: "N selected · total amount" left; **BE Approve** (`cb-btn-approve`, green `#107c10`, check-circle icon) and **Deny** (`cb-btn-danger`, X icon) right, 6px top and bottom padding. **Disabled until something is selected** |
+| **Confirm** | Both open a dialog that names the count and lists each record, its amount and the total. **Deny** adds an optional reason (`book_denialreason`) and uses the destructive confirm (§5) |
+| **Safety** | Actions apply only to rows that are selected **and** visible under the current filters |
+| **Result** | Decided records leave the queue; the bulk bar says "N Turn-Ins approved / denied" |
+
 ### Datagrid (table type)
 
 A second table type for grids whose main job is **typing numbers into many
@@ -812,7 +862,9 @@ when a screen is mostly editable cells.
 | **Number columns** | min width **112px** (fits `$ 9,999,999.99` at 13px), right-aligned, `tabular-nums`. The Total column is 124px, 600 weight. |
 | **Section row** | A full-width row with the title and chips. Its content is `position: sticky; left: 8px` so the title stays visible while the months scroll. |
 | **Collapsible section row** | Chevron toggle (`aria-expanded`) + title + chips. **White background, `border-top: 1px solid #ddd`**, padding `4px 8px 8px`. The **whole row is the click target** (the toggle button's own click bubbles to the row, so keyboard use still works), `cursor: pointer`, and **hover tints the whole row light blue** (`#f1f6ff`), not just the title. |
-| **Auto Distribute** | Spend Plan only. A row directly **above a section's month header** (white, no border), content **right-aligned** and pinned to the right edge of the visible area, holding a **blue bordered** button: Split Two icon + "Auto Distribute" (text, icon and border `#046ce4`, tinted hover). Click splits the **Unplanned** amount (Funded − Planned) **equally across the empty, still-editable Planned cells**, in cents, with leftover cents on the last month. The results are unsaved edits (Save / Discard). **Hidden** when Unplanned is 0 or less, or the user can't edit; **disabled** when no empty Planned month is left. A typed 0 counts as filled |
+| **Auto Distribute row** | Spend Plan only. A row directly **above a section's month header** (white, no border), pinned to the visible area. Its **blue bordered** buttons (Split Two icon + text; text, icon and border `#046ce4`, tinted hover) sit on the **right**; a **Status banner** (§8), when there is one, sits on the **left**. Results are unsaved edits (Save / Discard). |
+| **Auto Distribute Planned** | Shown while Planned is **not complete**. Splits **Unplanned** (Funded − Planned) equally across the empty, still-editable Planned cells, in cents, leftover cents on the last month. With Unplanned at 0 it fills them with 0. **Disabled** when no empty month is left, or Planned is over Funded. A typed 0 counts as filled |
+| **Auto Distribute Adjusted** | Shown once Planned is **complete**. Splits **Unallocated** (Planned − sum of Adjusted) equally across the **empty (cleared)** Adjusted cells that have not ended. A typed 0 counts as filled. **Disabled** when no cell is empty or nothing is unallocated |
 | **Toolbar Save / Discard** | Spend Plan grids: **Save** is a **blue outline** button (white fill; text, Save icon and border `#046ce4`). **Discard Changes** is a **red outline** button (destructive colour, Undo icon). Both disabled until there are unsaved edits |
 | **Table width** | `table-layout: fixed` with a `<colgroup>` (72 / 12 × 112 / 124px) and `min-width: 1540px`, so the width comes from the columns and stays the same with every section collapsed. |
 | **Money behavior** | §6.2: unfocused `1,250.50`, focused raw value with all text selected, Enter / blur commits, Esc reverts, empty saves null. |
@@ -862,8 +914,12 @@ no tinted chips, no outlined statuses, no icons on chips. See them live in
   carries the meaning. The dot is `aria-hidden` (HTML: drawn with `::before`).
   Use **one type-to-hue map**, in this order: Category `#16a34a` · Qty Type
   `#2563eb` · Class `#7c3aed` · Origin `#d97706` · Phase `#0d9488` · Priority
-  `#db2777` · Funding Mode `#4f46e5` · LIN `#0891b2` · Country `#65a30d`. New
-  attribute types get the next hue added to the map, never an ad-hoc color.
+  `#db2777` · Funding Mode `#4f46e5` · LIN `#0891b2` · Country `#65a30d` · **Fund blue `#2563eb` ·
+  PG green `#16a34a` · SAG orange `#d97706`** (v1.9). New attribute types get the next hue added to the map,
+  never an ad-hoc color.
+- **Fund / PG / SAG chips** on a record that moves money (Turn-In, Realignment, State Swap): one
+  chip per attribute. Several values are joined (`SAG: 113, 131`); a move that changes the value
+  reads **from → to** (`SAG: 113 → 131`, `PG: G8 → G8, G1`). Always three chips, so no `+N`.
 - Chips sit under the item name and **wrap onto a new line**. Never one chip per line.
 - **At most 3 chips.** With more than 3, show the first 2 plus a **+N**
   button: 24px, dashed 1px `#6b7280` border, white, 12px / 600 `#374151`,
@@ -877,6 +933,10 @@ no tinted chips, no outlined statuses, no icons on chips. See them live in
   is 0** (a negative amount, Planned above Funded, still shows). Values use the §3
   abbreviation (`$22.13M`, `$474.00K`), and the tooltip carries the full amount. PCF:
   `FundingChips` in the Spend Plan grids' `dataGrid.tsx`.
+- **Unallocated** (PrioritizationSpendPlanGrid): **Planned − sum of Adjusted**, same
+  orange dot. It takes Unplanned's place once Planned is complete, and is hidden when 0.
+- **Warning label** ("Not created yet"): a text-only pill, `#fef3c7` / `#78350f`,
+  24px, 11px / 600, no icon. It is not a status label.
 
 ### Label | Value chip with a solid label *(variant, not currently used)*
 
@@ -1334,7 +1394,7 @@ Controls without a shared `designSystem.tsx` (both approval controls today) run 
   what's required ("$x over"), or any single amount out of range (negative, or above
   that row's limit). An out-of-range amount with an otherwise matching total reads
   "Invalid amount".
-- **Waiting for data (disabled control):** when a whole PCF can't work yet because
+- **Waiting-for-data panel** (waiting for data, disabled control): when a whole PCF can't work yet because
   the record is missing data it needs (unsaved record, Fiscal Year or Fund Center
   not set, a record type the control doesn't handle), it renders **one style
   only**: a plain sentence on a soft grey panel. Don't use a `MessageBar`, an
@@ -1359,8 +1419,8 @@ Controls without a shared `designSystem.tsx` (both approval controls today) run 
 
   Use the same panel when there's nothing to do
   on this record (for example "This is a Sweep Turn-In… It has no lines to build.").
-  Real problems are different: a failed load stays an error banner
-  (`MessageBar intent="error"`), and a locked record stays a warning banner.
+  Real problems are different: a failed load is a **Status banner**, and a locked
+  record stays a warning banner.
 
   ```tsx
   awaiting: {
@@ -1378,6 +1438,28 @@ Controls without a shared `designSystem.tsx` (both approval controls today) run 
 **Toolbar order (left → right):** Title (count) · Selected (N) ‖ Search ·
 Destructive · Create · **Refresh** (always last, always shown, even when
 read-only). There is **no color legend**, because chips label themselves (§8). Edit actions are **hidden** when `isDisabled`.
+
+### Page tabs *(v1.9)*
+
+Underline tabs across the top of a screen that holds **several pages of the same kind** (Turn-Ins /
+Realignments / State Swaps). One page shows at a time; the tab says how many records it holds. Tabs have
+**no fill at rest**: the Dataverse background is white, so a white selected tab would not stand out.
+
+![Page tabs: Turn-Ins selected, Realignments and State Swaps unselected](../Design/page-tabs.png)
+
+| Part | Spec |
+|---|---|
+| **Tab bar** | Left-aligned row, **8px** between tabs, scrolls sideways if it runs out of room. **1px `#e0e0e0` line** under the whole row |
+| **Tab** | 40px tall, `0 12px`, no fill at rest, no side or top border, top corners 4px. 16px **icon**, 8px gap, 14px label in Title Case, 8px gap, **count** (tabular figures) |
+| **Unselected** | Text and count `#424242` / **400**, icon `#727272`. Bottom border **1px transparent** |
+| **Selected** | Text and count `#242424` / **600**, icon **brand blue `#046ce4`**, **`border-bottom: 4px solid #046ce4`**, set on the selected tab only, over the grey line. No hover change |
+| **Hover (unselected)** | **Very light grey fill `#f5f5f5`**, text and icon **black `#242424`**, bottom border **1px `#e0e0e0`** (the same grey as the tab bar line), no blue |
+| **Icons** | Turn-Ins: **Turn-In** · Realignments: **Shuffle** · State Swaps: **Transfer / Swap** (§10). All `currentColor` |
+| **Count** | Records on that page **after that page's filters**, so a filter that empties a page shows 0 |
+| **Accessibility** | `role="tablist"` / `tab` (`aria-selected`, roving `tabindex`) / `tabpanel`; ← → move between tabs; focus ring 2px `#046ce4` inset; icons `aria-hidden` |
+
+HTML: `div.cb-tabs[role=tablist]` > `button.cb-tab[role=tab]` > `svg` + label + `span.cb-tab-count`. PCF: Fluent
+`TabList` (its underline indicator), colored to this spec.
 
 **Dialogs:**
 - `DialogSurface` max width `640px`. Scrollable lists capped at `360px`.
@@ -1488,6 +1570,7 @@ Rules:
   actions only** (reload or reset data from the server); never use it to undo edits. The Refresh
   button keeps the Refresh icon.
 - **Exception:** status-label and badge icons use `currentColor`, so they always match their tag's text.
+  Page-tab icons also use `currentColor`; the tab sets grey or brand blue.
 - **Color is baked into the fill/stroke** from §2 (Add green, Delete red,
   neutral grey, Search light grey, Info/Transfer brand blue). Disabled state
   comes from the button's `saturate(0)` filter.
@@ -1505,7 +1588,8 @@ Rules:
 | Collapse all | `#727272` | Toolbar button that closes every collapsible section. SVG Repo `collapse`, Eva Icons, MIT (© Akveo) |
 | Expand all | `#727272` | Toolbar button that opens every collapsible section (the same button, after a Collapse all). SVG Repo `Expand View`, Neuicons, MIT (© Neuicons) |
 | Split Two | `#727272` (takes the button colour on a coloured button) | Auto Distribute: split an amount into equal parts. SVG Repo `Split Two`, Zest Interface Icons, MIT (© zest) |
-| Transfer | `#046ce4` | Realignment, State Swap |
+| Transfer | `#046ce4` | State Swap; State Swaps page tab (grey until selected) |
+| Turn-In | `#727272`, `#046ce4` when selected | Turn-Ins page tab. SVG Repo `turn-in`, **SVG Repo License** |
 | Calendar | `#727272` | Dates, Spend Plan periods |
 | Lock | `#727272` | A locked value, 16px, to the **right** of the value (Spend Plan months that have passed) |
 | Edit, Close, Filter, Download, Open record, Chevrons | `#727272` | As named |
@@ -1515,7 +1599,7 @@ Rules:
 | Badge check · Badge alert | `currentColor` (white) | Saved / Error badge icons, 12px |
 | Save (floppy disk) | `#727272` (takes the button colour on a coloured button) | Save buttons. SVG Repo `Floppy Disk Bold`, Phosphor Bold Icons, **MIT** (© Phosphor Icons). Bold weight so it reads at 16px; replaced the thinner Zest `Floppy Disk` and the old `save-floppy` (license unknown) in **every** control. `SaveIcon` takes an optional `color` (default `#727272`) |
 | Allocate / Split | `#727272` | One amount splitting into two (distributions, allocations). Row action **Allocate to RFs** in PrioritizationFundingGrid. SVG Repo `Alt Split`, Batch Interface Oval Icons, **MIT (© Adam Whitcroft)** |
-| Shuffle | `#727272` | *Reserved, not used yet.* Reassign between targets (realignments, swaps). SVG Repo `Shuffle`, File Management Line Icons, **SVG Repo License** |
+| Shuffle | `#727272` | Realignments page tab (reassign between targets); brand blue when selected. SVG Repo `Shuffle`, File Management Line Icons, **SVG Repo License** |
 | Check | `#107c10` | Approve / validated |
 | Warning | `#8a5c00` | Warnings |
 | Lock | `#727272` | Funding / Spend Plan lock |
@@ -1601,11 +1685,15 @@ HTML web resources can't use Fluent React, so they use the CSS kit instead:
 | Money / quantity | `label.cb-num` > `span.cb-num-adorn` (`$` / `#`) + `input.cb-money` / `input.cb-qty`, plus the `checkbook-numeric` script (§6.2) |
 | Checkbox / radio / switch | `label.cb-checkbox` · `label.cb-radio` (group: `cb-radio-group`, add `.inline` for horizontal) · `label.cb-switch` · `label.cb-switch.goodbad`. Mixed state: set `input.indeterminate = true` in script. |
 | Grid | `cb-table-scroll` > `table.cb-table` (add `.compact` in dialogs). Cells: `num`, `ctx`, `sel`, `act`. Rows: `is-selected`, `cb-loadmore`, `cb-totals`. Sortable header: `th.sortable[aria-sort]` + the Sort icon with class `cb-sort` |
-| Chips | `div.cb-chips` > `span.cb-chip[data-type=category\|qtytype\|class\|origin\|phase]` with `Label: <b>Value</b>`. Overflow: `button.cb-chip-more` + `div.cb-chip-popover` and the `checkbook-chips` script |
+| Chips | `div.cb-chips` > `span.cb-chip[data-type=category\|qtytype\|class\|origin\|phase\|fund\|pg\|sag]` with `Label: <b>Value</b>`. Overflow: `button.cb-chip-more` + `div.cb-chip-popover` and the `checkbook-chips` script |
 | Status label | `span.cb-status.cb-status-success\|warning\|danger\|info\|neutral` with its icon first |
 | Badge | `div.cb-item-name` > name + `span.cb-badge.cb-badge-saved\|error` with its icon first |
-| Feedback | `cb-loading` + `cb-spinner` · `cb-empty` · `cb-banner cb-banner-error\|warn\|success` |
+| Feedback | `cb-loading` + `cb-spinner` · `cb-empty` · `cb-banner cb-banner-error\|warn\|success` (error = Status banner; add `cb-banner-row` beside a button) · `cb-awaiting` |
 | Layout | `cb-toolbar` > `cb-toolbar-left` / `cb-toolbar-right`, `cb-title`, `cb-selected` |
+| Label (no icon) | `span.cb-tag-label` |
+| Page tabs | `div.cb-tabs[role=tablist]` > `button.cb-tab[role=tab][aria-selected]` > `svg` + label + `span.cb-tab-count` |
+| Filter bar | `div.cb-filters` > `div.cb-filter-row` > `label.cb-filter` > `span.cb-filter-label` + control. Toggle filter: `div.cb-toggle` > `button[aria-pressed]`. Combo box: `div.cb-combo` (+ `.is-open`) > `input.cb-input` + `button.cb-combo-btn` + `ul.cb-combo-list` |
+| Expandable row | `tr.cb-expandable` + `td.exp` > `button.cb-expand-btn[aria-expanded]`; `tr.cb-detail-row` > `div.cb-detail` > `dl.cb-detail-meta`, `section.cb-detail-block` > `h3.cb-detail-title` |
 
 Keep `formContext` / `Xrm.WebApi` usage per the review guidelines in
 [CLAUDE.md](CLAUDE.md). This document covers presentation only.
@@ -1633,7 +1721,10 @@ Copy into the PR description for any new or restyled component.
 - [ ] Grid: sticky header, sticky all-record totals, Load more, 560px max height, `tableLayout: auto`. Row actions are Edit · Delete · More.
 - [ ] Tags follow the three tiers (§8). Chips: outlined `Label: Value`, dot, max 3 then 2 + `+N`, wrapping. Status label: tinted, icon, own column. Badge: solid, icon, inline after the name, clears itself (Error has a tooltip). No table legend. All via the shared `Chip` / `ChipList` / `StatusLabel` / `Badge`.
 - [ ] Spinner with label while loading. Guidance empty state plus a separate no-match message.
-- [ ] A control waiting for record data (save first, set the Fiscal Year…) shows the single §8 "Waiting for data" grey panel, not a `MessageBar`.
+- [ ] A control waiting for record data (save first, set the Fiscal Year…) shows the single §8 **Waiting-for-data panel**, not a `MessageBar`.
+- [ ] Component-level errors use a §8 **Status banner**, not an error `MessageBar`.
+- [ ] Page tabs, filter bar, toggle filter and combo box follow §9 / §6.3; tab counts follow the filters.
+- [ ] Expandable rows: whole row toggles, chevron button has `aria-expanded` + label, detail panel per §7.
 - [ ] Destructive actions confirm. Busy dialogs block dismiss.
 - [ ] Icons from §10 (640 viewBox, `aria-hidden`, FA license comment kept).
 - [ ] Visible keyboard focus on all interactive elements.

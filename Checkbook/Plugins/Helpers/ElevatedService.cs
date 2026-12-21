@@ -66,5 +66,17 @@ namespace Checkbook.Plugins.Helpers
         /// </summary>
         public static IOrganizationService ForDerivedFieldSync(IOrganizationService fallback)
             => OrElse(fallback);
+
+        /// <summary>
+        /// SYSTEM-context service for WRITES of system-generated workflow records — today the
+        /// Unfunded Requests that <c>UnfundedRequestGenerator</c> creates or reactivates when a
+        /// funding row's unfunded amount goes above zero. The triggering change (a funding
+        /// amount) was already authorized by the platform; the UFR carries no user-entered
+        /// value and no money (its amount is a formula column). Replaces the generation flows,
+        /// which ran as the flow owner. Never route a user-entered business field through this.
+        /// Same service as <see cref="OrElse"/>; the separate name keeps write sites searchable.
+        /// </summary>
+        public static IOrganizationService ForGeneratedRecords(IOrganizationService fallback)
+            => OrElse(fallback);
     }
 }

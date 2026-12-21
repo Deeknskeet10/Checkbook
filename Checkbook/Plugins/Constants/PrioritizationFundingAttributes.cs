@@ -13,6 +13,8 @@ namespace Checkbook.Plugins.Constants
         public const string RequirementFunding = "book_requirementfunding";
         public const string FundedAmount = "book_fundedamount";
         public const string ValidatedAmount = "book_validatedamount";
+        /// <summary>Formula: Max(0, book_validatedamount − book_fundedamount). Read-only.</summary>
+        public const string UnfundedAmount = "book_unfundedamount";
 
         // ── Spend-plan classification (stamped, plugin-owned, read-only to users) ──
         // Set by PrioritizationFundingSpendPlanStamp on create and kept in sync

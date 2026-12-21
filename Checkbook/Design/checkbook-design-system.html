@@ -61,7 +61,8 @@
     --cb-success-line:    #9fd89f;  /* colorPaletteGreenBackground2 */
     --cb-error:           #d13438;  /* colorPaletteRedBackground3 — "Error" badge */
     --cb-error-text:      #bc2f32;  /* colorPaletteRedForeground1 — inline errors */
-    --cb-error-tint:      #fdf3f4;  /* colorPaletteRedBackground1 — error banner */
+    --cb-error-tint:      #fdf3f4;  /* colorPaletteRedBackground1 — Status banner fill */
+    --cb-banner-error-text: #b91c1c; /* Status banner text  5.9:1 */
     --cb-warn-text:       #8a5c00;
     --cb-warn-tint:       #fff9e6;
 
@@ -150,6 +151,8 @@
 
   /* Destructive: label + icon stay red */
   .cb-btn-danger { color: var(--cb-danger); }
+  /* Approve: green label, icon, border and hover */
+  .cb-btn-approve { color: var(--cb-success); }
 
   /* Icon-only: square, no label — MUST have aria-label + title/tooltip */
   .cb-btn-icon { padding: 6px; min-width: 32px; justify-content: center; }
@@ -320,7 +323,12 @@
   /* Money summary chips (Spend Plan): same hexes as Category / Qty Type / Origin */
   .cb-chip[data-type="planned"]   { --cb-chip-dot: #16a34a; }
   .cb-chip[data-type="funded"]    { --cb-chip-dot: #2563eb; }
-  .cb-chip[data-type="unplanned"] { --cb-chip-dot: #d97706; }
+  .cb-chip[data-type="unplanned"]   { --cb-chip-dot: #d97706; }
+  .cb-chip[data-type="unallocated"] { --cb-chip-dot: #d97706; }
+  /* Warning label — text only, no icon ("Not created yet") */
+  .cb-label-warning { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; box-sizing: border-box;
+    border-radius: 999px; background: var(--cb-status-warning-bg); color: var(--cb-status-warning-fg);
+    font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
   /* Label | Value chip with a solid label (variant, not currently used) */
   .cb-chip-solid { display: inline-flex; align-items: stretch; height: 24px; box-sizing: border-box; overflow: hidden;
     background: #fff; border: 1px solid color-mix(in srgb, var(--cb-brand) 35%, #fff); border-radius: 6px;
@@ -409,9 +417,18 @@
   .cb-empty { padding: 16px; color: var(--cb-text-muted); }
 
   .cb-banner { padding: 8px 12px; border-radius: var(--cb-radius); font-size: var(--cb-fs-300); border-left: 3px solid; }
-  .cb-banner-error   { background: var(--cb-error-tint);   color: var(--cb-error-text);   border-color: var(--cb-error); }
+  /* Status banner: the component-level error message (§9) */
+  .cb-banner-error   { background: var(--cb-error-tint);   color: var(--cb-banner-error-text); border-color: var(--cb-error);
+    padding: 10px 14px; border-radius: 6px; font-size: 14px; line-height: 20px; }
   .cb-banner-success { background: var(--cb-success-tint); color: var(--cb-success-text); border-color: var(--cb-success); }
   .cb-banner-warn    { background: var(--cb-warn-tint);    color: var(--cb-warn-text);    border-color: #e9a100; }
+  .cb-banner-row { display: flex; align-items: center; gap: 12px; }  /* banner left, its button right */
+  .cb-banner-row > .cb-btn { margin-left: auto; flex-shrink: 0; }
+  .cb-btn-brand { color: var(--cb-brand); }
+
+  /* Waiting-for-data panel: the control cannot work yet (§9) */
+  .cb-awaiting { width: 100%; box-sizing: border-box; padding: 12px 16px; background: #fafafa; border-radius: 4px;
+    font-size: 14px; color: var(--cb-text); }
 
   /* ── Toolbar ──────────────────────────────────────────────────────── */
   .cb-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px 8px; flex-wrap: wrap; }
@@ -550,6 +567,99 @@
   .cb-collapsible > summary::after { content: ""; width: 8px; height: 8px; border: solid #727272; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-right: 4px; }
   .cb-collapsible:not([open]) > summary::after { transform: rotate(-45deg); }
   .cb-collapsible > .cb-collapsible-body { padding: 12px 16px 16px; }
+
+  /* Chip hues for funding attributes (v1.9): Fund blue, PG green, SAG orange */
+  .cb-chip[data-type="fund"] { --cb-chip-dot: #2563eb; }
+  .cb-chip[data-type="pg"]   { --cb-chip-dot: #16a34a; }
+  .cb-chip[data-type="sag"]  { --cb-chip-dot: #d97706; }
+
+  /* Label (no icon) — §8 TagLabel: a fixed attribute such as a TDC or a record type */
+  .cb-tag-label { display: inline-flex; align-items: center; height: 24px; max-width: 100%; padding: 0 10px; box-sizing: border-box;
+    border-radius: 999px; background: var(--cb-brand-tint); color: var(--cb-brand-pressed);
+    font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ── Page tabs (v1.9) — underline tabs that switch the pages of one screen ──
+     Markup: <div class="cb-tabs" role="tablist"><button class="cb-tab" role="tab" aria-selected="true"><svg aria-hidden="true">…</svg>Turn-Ins <span class="cb-tab-count">5</span></button>…
+     No fills, so nothing disappears on the white Dataverse background. A grey rule runs under the row;
+     the selected tab covers it with a 4px brand line. Icons use currentColor: grey, brand blue when selected. */
+  .cb-tabs { display: flex; gap: 8px; overflow-x: auto; box-shadow: inset 0 -1px 0 var(--cb-border); }
+  .cb-tab {
+    display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; flex-shrink: 0; box-sizing: border-box;
+    font: inherit; font-size: var(--cb-fs-300); font-weight: 400; color: var(--cb-text-secondary); background: transparent;
+    border: none; border-bottom: 1px solid transparent; border-radius: 4px 4px 0 0; cursor: pointer; white-space: nowrap;
+    transition: color .1s ease, background-color .1s ease;
+  }
+  .cb-tab svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--cb-icon-neutral); }
+  /* Hover (unselected only): very light grey fill, black text and icon, no colored line; the grey rule stays visible */
+  .cb-tab[aria-selected="false"]:hover { color: var(--cb-text); background: var(--cb-hover);border-bottom-color: var(--cb-border);}
+  .cb-tab[aria-selected="false"]:hover svg { color: var(--cb-text); }
+  .cb-tab[aria-selected="true"] { color: var(--cb-text); font-weight: 600; border-bottom: 4px solid var(--cb-brand); cursor: default; }
+  .cb-tab[aria-selected="true"] svg { color: var(--cb-brand); }
+  .cb-tab-count { font-variant-numeric: tabular-nums; }
+  .cb-tab:focus-visible { outline: 2px solid var(--cb-focus); outline-offset: -2px; }
+
+  /* ── Filter bar + toggle filter (v1.9) ─────────────────────────────────
+     Toggle filter: joined buttons, each on/off (aria-pressed). None pressed = no filter. */
+  .cb-filters { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; }
+  .cb-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+  .cb-filter-row.split { justify-content: space-between; min-height: 34px; }  /* search left, Clear Filters right */
+  .cb-filters .cb-btn { padding-top: 6px; padding-bottom: 6px; }
+  .cb-filter { display: inline-flex; align-items: center; gap: 8px; }
+  .cb-filter-label { font-size: var(--cb-fs-200); font-weight: 600; color: var(--cb-text-secondary); }
+  .cb-toggle { display: inline-flex; border: 1px solid var(--cb-border-strong); border-radius: var(--cb-radius); overflow: hidden; }
+  .cb-toggle button {
+    display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+    font: inherit; font-size: var(--cb-fs-300); color: var(--cb-text-secondary); background: #fff;
+    border: none; cursor: pointer; transition: background-color .1s ease, color .1s ease;
+  }
+  .cb-toggle button + button { border-left: 1px solid var(--cb-border-strong); }
+  .cb-toggle button:hover { background: var(--cb-control-hover-bg); color: var(--cb-brand); }
+  /* The circle is always there (check transparent until pressed) and the label reserves its bold width, so nothing shifts */
+  .cb-toggle button svg { box-sizing: content-box; width: 10px; padding: 1px; flex-shrink: 0; color: transparent;
+    background: #fff; border: 1px solid var(--cb-border-strong); border-radius: 100%; }
+  .cb-toggle button span { display: inline-grid; justify-items: center; }
+  .cb-toggle button span::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+  .cb-toggle button[aria-pressed="true"] { background: var(--cb-brand-pressed); color: #fff; font-weight: 600; }
+  .cb-toggle button[aria-pressed="true"] svg { color: var(--cb-brand); border-color: #fff; }
+  .cb-toggle button:disabled { opacity: .7; filter: saturate(0); cursor: not-allowed; background: #fff; color: var(--cb-text-secondary); }
+  .cb-toggle button:focus-visible { outline: 2px solid var(--cb-focus); outline-offset: -2px; }
+
+  /* ── Combo box (v1.9) — type-to-filter pick list, the HTML twin of Fluent Combobox ──
+     Markup: <div class="cb-combo"><input class="cb-input" role="combobox"><button class="cb-combo-btn">▾</button><ul class="cb-combo-list" role="listbox">…</ul></div> */
+  .cb-combo { position: relative; display: inline-block; width: 180px; }
+  .cb-combo .cb-input { width: 100%; padding-right: 28px; }
+  .cb-combo-btn { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center; padding: 0; border: none; border-radius: 4px; background: transparent; cursor: pointer; }
+  .cb-combo-btn:hover { background: var(--cb-hover); }
+  .cb-combo-btn svg { width: 12px; height: 12px; }
+  .cb-combo-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; max-height: 200px; overflow-y: auto;
+    margin: 0; padding: 4px; list-style: none; box-sizing: border-box; display: none;
+    background: #fff; border: 1px solid var(--cb-border); border-radius: 8px;
+    box-shadow: 0 0 2px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.14); }
+  .cb-combo.is-open .cb-combo-list { display: block; }
+  .cb-combo-list li { padding: 6px 8px; border-radius: 4px; cursor: pointer; font-size: var(--cb-fs-300); white-space: normal; }
+  .cb-combo-list li:hover, .cb-combo-list li.is-active { background: var(--cb-control-hover-bg); }
+  .cb-combo-list li[aria-selected="true"] { color: var(--cb-brand-pressed); font-weight: 600; }
+  .cb-combo-list li.cb-combo-none { color: var(--cb-text-muted); cursor: default; background: none; }
+
+  /* ── Expandable row (v1.9) — a grid row that opens a detail panel underneath ──
+     The whole row toggles; the chevron button (aria-expanded) turns right → down. */
+  .cb-table td.exp, .cb-table th.exp { width: 44px; min-width: 44px; padding-left: 12px; padding-right: 0; }
+  .cb-table tr.cb-expandable { cursor: pointer; }
+  .cb-table tr.cb-expandable.is-expanded > td { border-bottom-color: transparent; }
+  .cb-expand-btn svg { transition: transform .15s ease; }
+  .cb-expand-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .cb-table tr.cb-detail-row > td, .cb-table tr.cb-detail-row:hover > td {
+    height: auto; max-width: none; padding: 4px 16px 16px 60px; background: var(--cb-surface-alt); cursor: default; }
+  .cb-detail { display: flex; flex-direction: column; gap: 12px; }
+  .cb-detail-meta { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; padding-top: 8px; font-size: var(--cb-fs-200); }
+  .cb-detail-meta div { display: flex; gap: 6px; }
+  .cb-detail-meta dt { color: var(--cb-text-muted); }
+  .cb-detail-meta dd { margin: 0; font-weight: 600; color: var(--cb-text); }
+  .cb-detail-block { background: #fff; border: 1px solid var(--cb-border); border-radius: 8px; padding: 12px 16px; }
+  .cb-detail-title { font-size: var(--cb-fs-300); font-weight: 600; margin: 0 0 8px; }
+  .cb-detail-row .cb-table th, .cb-detail-row .cb-table tr.cb-totals td { position: static; }
+  .cb-detail-row .cb-table td { max-width: none; }
 </style>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
@@ -694,7 +804,7 @@
 
 <h1>Checkbook Design System</h1>
 <p class="doc-sub">How every HTML Web Resource and PCF component in ARNG Checkbook should look and behave.</p>
-<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.7 · December 2026</p>
+<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.9 · December 2026</p>
 
 <nav class="toc">
   <a href="#principles">1 · Design principles</a>
@@ -1043,6 +1153,26 @@
 </table>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
+<h3>Filter bar, toggle filter &amp; combo box <span style="font-weight:400;font-size:12px;color:var(--cb-text-muted)">(v1.9)</span></h3>
+<div class="stage" style="padding-bottom:170px">
+  <div class="cb-filters" style="padding:0">
+    <div class="cb-filter-row">
+      <div class="cb-toggle" role="group" aria-label="Scope"><button type="button" aria-pressed="true"><svg viewBox="40 10 560 560" aria-hidden="true"><path d="M160 336L272 448L480 208" fill="none" stroke="currentColor" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-text="State">State</span></button><button type="button" aria-pressed="false"><svg viewBox="40 10 560 560" aria-hidden="true"><path d="M160 336L272 448L480 208" fill="none" stroke="currentColor" stroke-width="100" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-text="National">National</span></button></div>
+      <label class="cb-filter"><span class="cb-filter-label">Fund</span>
+        <span class="cb-combo is-open"><input class="cb-input" type="text" role="combobox" aria-expanded="true" value="2060" aria-label="Fund"><button type="button" class="cb-combo-btn" tabindex="-1" aria-label="Show Fund options"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M176 256L320 400L464 256" fill="none" stroke="#727272" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <ul class="cb-combo-list" role="listbox"><li role="option" aria-selected="false" class="is-active">2060D2600</li><li role="option" aria-selected="true">2060D2700</li></ul></span></label>
+      <label class="cb-filter"><span class="cb-filter-label">Fund Center</span><span class="cb-combo"><input class="cb-input" type="text" role="combobox" aria-expanded="false" placeholder="All Fund Centers" aria-label="Fund Center"><button type="button" class="cb-combo-btn" tabindex="-1" aria-label="Show Fund Center options"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M176 256L320 400L464 256" fill="none" stroke="#727272" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></label>
+    </div>
+  </div>
+</div>
+<table class="spec">
+  <tr><th>Part</th><th>Spec</th></tr>
+  <tr><td>Toggle filter</td><td>Joined buttons, 1px <code>#d1d1d1</code> frame. Pressed: <code>#0350a9</code> fill, white 600. A white circle is always shown (check 10px wide, 1px padding, height auto, viewBox <code>40 10 560 560</code>, stroke 100): empty with a 1px <code>#d1d1d1</code> ring until pressed, then a white ring and <code>#046ce4</code> check. Nothing shifts. Independent; none pressed = no filter. Not applicable = disabled with a <code>title</code>.</td></tr>
+  <tr><td>Combo box</td><td>§6 editable input + 12px chevron. List: white, 8px radius, shadow, max 200px, hover <code>#f1f6ff</code>, chosen <code>#0350a9</code> 600. First option "All &lt;things&gt;". ↑ ↓ Enter Esc.</td></tr>
+  <tr><td>Filter label</td><td>12px / 600 <code>#424242</code>, wraps the control in a <code>&lt;label&gt;</code>. Each page of the screen keeps its own filters.</td></tr>
+  <tr><td>Clear Filters</td><td>Destructive bordered button (red border, icon and text, red colored hover), <code>6px</code> top and bottom padding, on the right of the search row.</td></tr>
+</table>
+
 <h2 id="table" class="page-break"><span class="n">07</span>Data grid / table</h2>
 <p>Tables are <b>spacious by default</b>: a soft 40px header band, 56px rows, 16px side padding, and hairline row dividers instead of a heavy grid. Header labels are always <b>small (11px), bold (700) and UPPERCASE</b>. The uppercase comes from CSS, so the source text stays Title Case for screen readers.</p>
 <div class="stage" style="padding:12px">
@@ -1102,6 +1232,25 @@
   <tr><td>Compact</td><td><code>.cb-table.compact</code>: 44px rows, <code>8px 12px</code> padding. <b>Only</b> for dialogs and pick-lists, never a main grid.</td></tr>
 </table>
 
+<h3>Expandable row <span style="font-weight:400;font-size:12px;color:var(--cb-text-muted)">(v1.9)</span></h3>
+<div class="stage">
+  <div class="cb-table-scroll"><table class="cb-table" style="min-width:0">
+    <thead><tr><th class="exp"></th><th>Realignment</th><th class="num">Amount Realigned</th></tr></thead>
+    <tbody>
+      <tr class="cb-expandable"><td class="exp"><button type="button" class="cb-btn cb-btn-icon cb-expand-btn" aria-expanded="false" aria-label="Expand RA-27-GA-0004" title="Expand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M256 176L400 320L256 464" fill="none" stroke="#727272" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+        <td><div class="cb-item-name">RA-27-GA-0004</div><div class="cb-chips"><span class="cb-chip" data-type="fund">Fund: <b>2060D2700 → 2060D2600</b></span><span class="cb-chip" data-type="pg">PG: <b>G8</b></span><span class="cb-chip" data-type="sag">SAG: <b>121</b></span></div></td><td class="num">$48,000.00</td></tr>
+      <tr class="cb-expandable is-expanded"><td class="exp"><button type="button" class="cb-btn cb-btn-icon cb-expand-btn" aria-expanded="true" aria-label="Collapse RA-27-NE-0018" title="Collapse"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><path d="M256 176L400 320L256 464" fill="none" stroke="#727272" stroke-width="64" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
+        <td><div class="cb-item-name">RA-27-NE-0018</div><div class="cb-chips"><span class="cb-chip" data-type="fund">Fund: <b>2060D2700</b></span><span class="cb-chip" data-type="pg">PG: <b>G1</b></span><span class="cb-chip" data-type="sag">SAG: <b>113 → 131</b></span></div></td><td class="num">$210,000.00</td></tr>
+      <tr class="cb-detail-row"><td colspan="3"><div class="cb-detail">
+        <dl class="cb-detail-meta"><div><dt>Fiscal Year</dt><dd>2027</dd></div><div><dt>Submitted by</dt><dd>J. Alvarez</dd></div><div><dt>Remarks</dt><dd>Emergency barracks repair.</dd></div></dl>
+        <section class="cb-detail-block"><h3 class="cb-detail-title" style="margin-top:0">Items (1)</h3>
+          <table class="cb-table compact"><thead><tr><th>From</th><th>To</th><th>SAG</th><th class="num">Amount</th></tr></thead>
+            <tbody><tr><td>PRI-NE-27-041</td><td>PRI-NE-27-058</td><td>113 → 131</td><td class="num">$210,000.00</td></tr></tbody></table></section>
+      </div></td></tr>
+    </tbody></table></div>
+</div>
+<p>The whole row toggles; the chevron button carries <code>aria-expanded</code>. Detail panel: <code>#fafafa</code>, <code>4px 16px 16px 60px</code>, white 8px-radius blocks holding compact grids. Nested headers and totals are not sticky.</p>
+
 <h3>Datagrid (table type)</h3>
 <p>A second table type for grids whose main job is <b>typing numbers into many cells</b>, such as the Spend Plan. It reads like a spreadsheet: compact, no row dividers, and the grey input <i>is</i> the cell. Standard grids stay spacious; use a Datagrid only when a screen is mostly editable cells. First used by PrioritizationSpendPlanGrid and RequirementSpendPlanGrid.</p>
 <div class="stage" style="padding:12px">
@@ -1131,10 +1280,20 @@
   <tr><td>Empty cells</td><td><b>Blank</b>, never an em dash (no <code>$</code> either). Editable empty cells show the muted <code>0.00</code> placeholder.</td></tr>
   <tr><td>Column header</td><td>One block of rows: a normal header band. A table of <b>sections</b>: no table-wide header; each section repeats its headings as the first row under its section row, <b>no background</b>, <b>empty first cell</b>.</td></tr>
   <tr><td>Collapsible section row</td><td>Chevron + title + chips. <b>White, <code>border-top: 1px solid #ddd</code></b>, padding <code>4px 8px 8px</code>. The <b>whole row is the click target</b>; hover tints the whole row <code>#f1f6ff</code>. Title stays visible while the months scroll (<code>position: sticky</code>). Toolbar <b>Collapse all / Expand all</b> button (§13 icons).</td></tr>
-  <tr><td>Auto Distribute</td><td>Spend Plan only. A white, borderless row directly above a section's month header with a <b>blue bordered</b> button (Split Two icon + "Auto Distribute"). Splits <b>Unplanned</b> equally across the empty, still-editable Planned months (cents; leftover cents on the last month) as unsaved edits. Hidden when Unplanned ≤ 0; disabled when no empty Planned month is left.</td></tr>
+  <tr><td>Auto Distribute row</td><td>Spend Plan only. A white, borderless row directly above a section's month header. Its <b>blue bordered</b> buttons (Split Two icon + text) sit on the right; a <b>Status banner</b> (§9), when there is one, sits on the left of the same row. Results are unsaved edits.</td></tr>
+  <tr><td>Auto Distribute Planned</td><td>Shown while Planned is <b>not complete</b>. Splits <b>Unplanned</b> equally across the empty, still-editable Planned months (cents; leftover cents on the last month). With Unplanned at 0 it fills them with 0. Disabled when no empty month is left, or Planned is over Funded.</td></tr>
+  <tr><td>Auto Distribute Adjusted</td><td>Shown once Planned is <b>complete</b>. Splits <b>Unallocated</b> equally across the empty (cleared) Adjusted months that have not ended. A typed 0 counts as filled. Disabled when no month is empty or nothing is unallocated.</td></tr>
 </table>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
+<h3>Row selection &amp; mass Approve / Deny</h3>
+<table class="spec">
+  <tr><th>Part</th><th>Spec</th></tr>
+  <tr><td>Checkbox column</td><td>First column (<code>.sel</code>). Header box selects every visible row; mixed when only some are. Selected row <code>#f5f9ff</code>. Clicking it never expands the row. Selection is per page.</td></tr>
+  <tr><td>Bulk bar</td><td>Toolbar above the grid, always shown: "N selected · total" left; <b>BE Approve</b> (<code>.cb-btn-approve</code>, <code>#107c10</code>) and <b>Deny</b> (<code>.cb-btn-danger</code>) right, disabled until something is selected.</td></tr>
+  <tr><td>Confirm</td><td>Both open a dialog listing each record, its amount and the total. Deny adds an optional reason and uses the destructive confirm. Only selected rows that are visible are acted on.</td></tr>
+</table>
+
 <h2 id="chips"><span class="n">08</span>Chips, badges &amp; status</h2>
 <p>Three kinds of tag, one system. Each tier has its own look, so a glance tells you which kind you're reading. <b>Never mix the tiers</b>: no tinted chips, no outlined statuses, no icons on chips.</p>
 <table class="spec">
@@ -1163,6 +1322,14 @@
   <tr><td>No legend</td><td>Chips label themselves, so tables <b>don't</b> carry a color legend.</td></tr>
 </table>
 
+<h3>Fund / PG / SAG chips <span style="font-weight:400;font-size:12px;color:var(--cb-text-muted)">(v1.9)</span></h3>
+<div class="stage">
+  <div class="row"><span class="lbl">One value</span><div class="cb-chips" style="margin:0"><span class="cb-chip" data-type="fund">Fund: <b>2060D2700</b></span><span class="cb-chip" data-type="pg">PG: <b>G1</b></span><span class="cb-chip" data-type="sag">SAG: <b>113, 131</b></span></div></div>
+  <div class="row"><span class="lbl">Changes (from → to)</span><div class="cb-chips" style="margin:0"><span class="cb-chip" data-type="fund">Fund: <b>2060D2700</b></span><span class="cb-chip" data-type="pg">PG: <b>G8 → G8, G1</b></span><span class="cb-chip" data-type="sag">SAG: <b>121 → 121, 113</b></span></div></div>
+  <div class="row"><span class="lbl">Label (no icon)</span><span class="cb-tag-label">State</span><span class="cb-tag-label">National</span></div>
+</div>
+<p>Funding hues: Fund blue <code>#2563eb</code> · PG green <code>#16a34a</code> · SAG orange <code>#d97706</code>. Always three chips on a money-moving record, so no <code>+N</code>.</p>
+
 <h3>Money summary chips (Spend Plan)</h3>
 <div class="stage">
   <div class="row"><span class="lbl">Under-planned</span>
@@ -1172,14 +1339,22 @@
     <span class="cb-chip" data-type="planned">Planned: <b>$568.00K</b></span><span class="cb-chip" data-type="funded">Funded: <b>$568.00K</b></span>
     <span style="font-size:11px;color:var(--cb-text-muted)">Unplanned = 0, so it's hidden</span>
   </div>
+  <div class="row"><span class="lbl">Planned complete</span>
+    <span class="cb-chip" data-type="planned">Planned: <b>$474.00K</b></span><span class="cb-chip" data-type="funded">Funded: <b>$474.00K</b></span><span class="cb-chip" data-type="unallocated" title="$12,500.00 (Planned - Adjusted)">Unallocated: <b>$12.50K</b></span>
+  </div>
+  <div class="row"><span class="lbl">No records yet</span>
+    <span class="cb-label-warning" title="No Spend Plan records exist for this funding line yet">Not created yet</span>
+  </div>
   <div class="row"><span class="lbl">Over-planned</span>
     <span class="cb-chip" data-type="planned">Planned: <b>$2.00M</b></span><span class="cb-chip" data-type="funded">Funded: <b>$474.00K</b></span><span class="cb-chip" data-type="unplanned">Unplanned: <b>-$1.53M</b></span>
   </div>
 </div>
 <table class="spec">
   <tr><th>Part</th><th>Spec</th></tr>
-  <tr><td>Chips</td><td>Standard chips (dot + <b>Label: Value</b>). Dot: <b>Planned</b> green <code>#16a34a</code> · <b>Funded</b> blue <code>#2563eb</code> · <b>Unplanned</b> orange <code>#d97706</code> (the same hexes as Category, Qty Type, Origin).</td></tr>
-  <tr><td>Unplanned</td><td><b>Funded − Planned</b>. Hidden when it is 0; a negative amount still shows.</td></tr>
+  <tr><td>Chips</td><td>Standard chips (dot + <b>Label: Value</b>). Dot: <b>Planned</b> green <code>#16a34a</code> · <b>Funded</b> blue <code>#2563eb</code> · <b>Unplanned</b> and <b>Unallocated</b> orange <code>#d97706</code> (the same hexes as Category, Qty Type, Origin).</td></tr>
+  <tr><td>Unplanned</td><td><b>Funded − Planned</b>, while Planned is not complete. Hidden when it is 0; a negative amount still shows.</td></tr>
+  <tr><td>Unallocated</td><td><b>Planned − sum of Adjusted</b>. Takes Unplanned's place once Planned is complete. Hidden when it is 0; a negative amount still shows.</td></tr>
+  <tr><td>Warning label</td><td><b>Not created yet</b>: a text-only pill in the warning yellow (<code>#fef3c7</code> / <code>#78350f</code>), 24px, 11px / 600, no icon. It is not a status label.</td></tr>
   <tr><td>Values</td><td>§3 abbreviation (<code>T</code> / <code>B</code> / <code>M</code> / <code>K</code>, two decimals, under $1,000 in full). The tooltip carries the full amount.</td></tr>
 </table>
 
@@ -1296,16 +1471,24 @@
   <div class="cb-empty" style="border-top:1px dashed var(--cb-border)">No Itemized Details yet. Use <b>Add Items</b> to select which of the Requirement's Details to itemize on this Prioritization.</div>
   <div class="cb-empty" style="border-top:1px dashed var(--cb-border)">No Itemized Details match your search.</div>
   <div style="display:grid;gap:6px;margin-top:8px">
-    <div class="cb-banner cb-banner-error">Could not load Fund Centers. Refresh to try again.</div>
+    <div class="cb-banner cb-banner-error" role="alert">Could not load Fund Centers. Refresh to try again.</div>
+    <div class="cb-banner-row"><div class="cb-banner cb-banner-error" role="alert">Please allocate remaining amount needed adjustment.</div><button type="button" class="cb-btn cb-btn-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Split Two" · Zest Interface Icons · MIT License, Copyright (c) zest · 24-unit path scaled ×26.667 --><g transform="scale(26.6667)" fill="#727272"><path fill-rule="evenodd" clip-rule="evenodd" d="M6 4C4.34315 4 3 5.34315 3 7V17C3 18.6569 4.34315 20 6 20H18C19.6569 20 21 18.6569 21 17V7C21 5.34315 19.6569 4 18 4H6ZM5 7C5 6.44772 5.44772 6 6 6H11V18H6C5.44772 18 5 17.5523 5 17V7ZM13 18H18C18.5523 18 19 17.5523 19 17V7C19 6.44772 18.5523 6 18 6H13V18Z"/></g></svg>Auto Distribute Adjusted</button></div>
     <div class="cb-banner cb-banner-warn">3 items have no Fund Center and will roll up to State level.</div>
     <div class="cb-banner cb-banner-success">12 items added.</div>
+    <div class="cb-awaiting">Save the Turn-In first to see the approval process.</div>
   </div>
 </div>
-<ul>
-  <li><b>Loading:</b> Fluent <code>&lt;Spinner label="Loading X…" /&gt;</code> in place of the grid. Never show an empty table while loading.</li>
-  <li><b>Empty:</b> one sentence in muted text that names the action that fixes it. Use a separate message for "no search matches".</li>
-  <li><b>Errors:</b> inline in dialogs as <code>colorPaletteRedForeground1</code> text. Component-level errors use a banner. Never use <code>alert()</code>.</li>
-</ul>
+<table class="spec">
+  <tr><th>Element name</th><th>HTML</th><th>PCF</th><th>Rule</th></tr>
+  <tr><td><b>Loading spinner</b></td><td><code>cb-loading</code> + <code>cb-spinner</code></td><td><code>&lt;Spinner label="Loading X…" /&gt;</code></td><td>Replaces the grid. Never show an empty table while loading. Remove it when the load fails.</td></tr>
+  <tr><td><b>Empty state</b></td><td><code>cb-empty</code></td><td>Muted <code>Text</code></td><td>One sentence that names the fixing action. A separate message for "no search matches".</td></tr>
+  <tr><td><b>Inline error</b></td><td><code>--cb-error-text</code></td><td><code>colorPaletteRedForeground1</code></td><td>Errors inside dialogs.</td></tr>
+  <tr><td><b>Status banner</b></td><td><code>cb-banner cb-banner-error</code></td><td><code>statusBanner</code> (Spend Plan), <code>ErrorBar</code> (SwapBuilder)</td><td>Component-level problems. <code>10px 14px</code> padding, 6px radius, fill <code>#fdf3f4</code>, 3px left rule <code>#d13438</code>, 14px <code>#b91c1c</code> text, no icon, <code>role="alert"</code>. Full width; beside a button it takes its content width on the left (<code>cb-banner-row</code>).</td></tr>
+  <tr><td><b>Warning banner</b></td><td><code>cb-banner cb-banner-warn</code></td><td><code>MessageBar intent="warning"</code></td><td>Something needs attention, such as a locked record.</td></tr>
+  <tr><td><b>Success banner</b></td><td><code>cb-banner cb-banner-success</code></td><td><code>MessageBar intent="success"</code></td><td>Confirms a finished action.</td></tr>
+  <tr><td><b>Waiting-for-data panel</b></td><td><code>cb-awaiting</code></td><td><code>awaiting</code> style</td><td>The whole control cannot work yet (unsaved record, missing Fiscal Year). <code>12px 16px</code>, fill <code>#fafafa</code>, 4px radius, one sentence, no icon or border.</td></tr>
+</table>
+<p>Never use <code>alert()</code>.</p>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
 <h2 id="toolbar"><span class="n">10</span>Toolbar</h2>
@@ -1324,6 +1507,22 @@
 <p><b>Order, left → right:</b> Title (count) · Selection indicator ‖ Search · Destructive · Create · Refresh. There is <b>no color legend</b>, because chips label themselves. Refresh is always last and always available, even when the control is read-only.</p>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
+<h3>Page tabs <span style="font-weight:400;font-size:12px;color:var(--cb-text-muted)">(v1.9)</span></h3>
+<div class="stage" style="background:#fff">
+  <div class="cb-tabs" role="tablist" aria-label="Sample tabs">
+    <button type="button" class="cb-tab" role="tab" aria-selected="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><!-- SVG Repo "turn-in" · SVG Repo License --><path d="M2.33938 14.5896C1.44846 11.2534 2.31164 7.54623 4.92893 4.92893C8.83418 1.02369 15.1658 1.02369 19.0711 4.92893C22.9763 8.83418 22.9763 15.1658 19.0711 19.0711C16.4538 21.6884 12.7466 22.5515 9.41045 21.6606M15.0001 15.0001V9.0001M15.0001 9.0001H9.00014M15.0001 9.0001L4.99995 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Turn-Ins <span class="cb-tab-count">5</span></button>
+    <button type="button" class="cb-tab" role="tab" aria-selected="false" tabindex="-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><!-- SVG Repo "Shuffle" · File Management Line Icons · SVG Repo License · 32-unit path scaled ×20 --><path fill="currentColor" transform="scale(20)" d="M26.885 18.115c-0.226-0.226-0.539-0.366-0.884-0.366-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884l1.865 1.865h-6.68l-1.695-2.459c-0.228-0.328-0.604-0.54-1.029-0.54-0.69 0-1.249 0.559-1.249 1.249 0 0.265 0.083 0.511 0.223 0.713l-0.003-0.004 2.067 3c0.229 0.328 0.604 0.541 1.029 0.541h7.336l-1.865 1.865c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.345 0 0.658-0.14 0.884-0.366l4-4c0.225-0.227 0.365-0.54 0.365-0.885s-0.139-0.658-0.365-0.885l0 0zM2 10.249l7.343 0.001 1.694 2.459c0.228 0.329 0.604 0.541 1.029 0.541 0.69 0 1.25-0.56 1.25-1.25 0-0.265-0.082-0.511-0.223-0.713l0.003 0.004-2.066-3c-0.228-0.329-0.604-0.541-1.029-0.541-0 0-0 0-0 0l-8-0.001c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0zM26.981 10.25l-1.866 1.866c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.346 0 0.658-0.14 0.885-0.367v0l4-4c0.025-0.025 0.034-0.059 0.057-0.086 0.183-0.19 0.296-0.449 0.296-0.735 0-0.001 0-0.003 0-0.004v0c0.001-0.021 0.012-0.038 0.012-0.059s-0.011-0.038-0.012-0.059c0-0.001 0-0.003 0-0.005 0-0.285-0.113-0.543-0.296-0.733l0 0c-0.023-0.027-0.032-0.062-0.058-0.088l-4-4c-0.226-0.227-0.539-0.367-0.885-0.367-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884v0l1.866 1.866h-6.981c-0 0-0 0-0 0-0.418 0-0.788 0.205-1.015 0.52l-0.003 0.004-9.626 13.477h-7.356c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0h8c0.418-0 0.788-0.205 1.015-0.52l0.003-0.004 9.625-13.477z"/></svg>Realignments <span class="cb-tab-count">4</span></button>
+    <button type="button" class="cb-tab" role="tab" aria-selected="false" tabindex="-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true"><!--!Font Awesome Free 7.0.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M566.6 214.6L470.6 310.6C461.4 319.8 447.7 322.5 435.7 317.5C423.7 312.5 416 300.9 416 288L416 224L96 224C78.3 224 64 209.7 64 192C64 174.3 78.3 160 96 160L416 160L416 96C416 83.1 423.8 71.4 435.8 66.4C447.8 61.4 461.5 64.2 470.7 73.3L566.7 169.3C579.2 181.8 579.2 202.1 566.7 214.6zM169.3 566.6L73.3 470.6C60.8 458.1 60.8 437.8 73.3 425.3L169.3 329.3C178.5 320.1 192.2 317.4 204.2 322.4C216.2 327.4 224 339.1 224 352L224 416L544 416C561.7 416 576 430.3 576 448C576 465.7 561.7 480 544 480L224 480L224 544C224 556.9 216.2 568.6 204.2 573.6C192.2 578.6 178.5 575.8 169.3 566.7z"/></svg>State Swaps <span class="cb-tab-count">3</span></button>
+  </div>
+</div>
+<table class="spec">
+  <tr><th>State</th><th>Text / count</th><th>Icon</th><th>Bottom line</th></tr>
+  <tr><td>Unselected</td><td><code>#424242</code> 400</td><td><code>#727272</code></td><td>1px transparent</td></tr>
+  <tr><td>Selected</td><td><code>#242424</code> 600</td><td><code>#046ce4</code></td><td>4px <code>#046ce4</code></td></tr>
+  <tr><td>Hover (unselected)</td><td><code>#242424</code> on <code>#f5f5f5</code> fill</td><td><code>#242424</code></td><td>1px <code>#e0e0e0</code></td></tr>
+  <tr><td>Shape</td><td colspan="3">No fill at rest. 40px tall, <code>0 12px</code>, 8px between tabs, 16px icon + 8px gap. 1px <code>#e0e0e0</code> line under the whole row. Count = records after filters. <code>role=tablist/tab/tabpanel</code>, ← → keys.</td></tr>
+</table>
+
 <h2 id="dialog"><span class="n">11</span>Dialogs</h2>
 <div class="stage" style="background:#f0f0f0">
   <div class="cb-dialog" style="margin:0 auto">
@@ -1366,7 +1565,7 @@
   <tr><td>Text input</td><td>Editable fill <code>#f7f7f7</code>, 4 rows, full width, labelled; placeholder says whether it is required.</td></tr>
   <tr><td>Footer</td><td>Right-aligned, 8px gap: Cancel (secondary), then the confirm button.</td></tr>
   <tr><td>Destructive confirm</td><td><code>#9f151e</code> (hover <code>#861219</code>, pressed <code>#6e0f15</code>), white label and icon. Name the action; never "OK" or "Yes".</td></tr>
-  <tr><td>Saving</td><td>Disable both buttons and block dismiss. On failure keep the typed text and show an error banner.</td></tr>
+  <tr><td>Saving</td><td>Disable both buttons and block dismiss. On failure keep the typed text and show a Status banner.</td></tr>
 </table>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
@@ -1462,7 +1661,7 @@
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.0.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#046ce4" d="M566.6 214.6L470.6 310.6C461.4 319.8 447.7 322.5 435.7 317.5C423.7 312.5 416 300.9 416 288L416 224L96 224C78.3 224 64 209.7 64 192C64 174.3 78.3 160 96 160L416 160L416 96C416 83.1 423.8 71.4 435.8 66.4C447.8 61.4 461.5 64.2 470.7 73.3L566.7 169.3C579.2 181.8 579.2 202.1 566.7 214.6zM169.3 566.6L73.3 470.6C60.8 458.1 60.8 437.8 73.3 425.3L169.3 329.3C178.5 320.1 192.2 317.4 204.2 322.4C216.2 327.4 224 339.1 224 352L224 416L544 416C561.7 416 576 430.3 576 448C576 465.7 561.7 480 544 480L224 480L224 544C224 556.9 216.2 568.6 204.2 573.6C192.2 578.6 178.5 575.8 169.3 566.7z"/></svg>
-    </div><div><div class="icon-name">Transfer / Swap</div><div class="icon-use">Realignment, State Swap · <code>--cb-brand</code></div><div class="icon-src">Font Awesome Free 7 · right-left (book_rightleftsolidfull)</div></div></div><pre></pre></div>
+    </div><div><div class="icon-name">Transfer / Swap</div><div class="icon-use">State Swap, State Swaps page tab · <code>--cb-brand</code></div><div class="icon-src">Font Awesome Free 7 · right-left (book_rightleftsolidfull)</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!--!Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.--><path fill="#727272" d="M224 64C241.7 64 256 78.3 256 96L256 128L384 128L384 96C384 78.3 398.3 64 416 64C433.7 64 448 78.3 448 96L448 128L480 128C515.3 128 544 156.7 544 192L544 480C544 515.3 515.3 544 480 544L160 544C124.7 544 96 515.3 96 480L96 192C96 156.7 124.7 128 160 128L192 128L192 96C192 78.3 206.3 64 224 64zM224 320C206.3 320 192 334.3 192 352L192 416C192 433.7 206.3 448 224 448L416 448C433.7 448 448 433.7 448 416L448 352C448 334.3 433.7 320 416 320L224 320z"/></svg>
@@ -1554,8 +1753,12 @@
     </div><div><div class="icon-name">Allocate / Split</div><div class="icon-use">One amount splitting into two: distributions, allocations, funding splits · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · Alt Split · MIT © Adam Whitcroft · Allocate to RFs</div></div></div><pre></pre></div>
 
   <div class="icon-card"><div class="icon-head"><div class="icon-prev">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true" style="color:#727272"><!-- SVG Repo "turn-in" · SVG Repo License · 24-unit path scaled ×26.6667 --><g transform="scale(26.6667)"><path d="M2.33938 14.5896C1.44846 11.2534 2.31164 7.54623 4.92893 4.92893C8.83418 1.02369 15.1658 1.02369 19.0711 4.92893C22.9763 8.83418 22.9763 15.1658 19.0711 19.0711C16.4538 21.6884 12.7466 22.5515 9.41045 21.6606M15.0001 15.0001V9.0001M15.0001 9.0001H9.00014M15.0001 9.0001L4.99995 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    </div><div><div class="icon-name">Turn-In</div><div class="icon-use">Turn-Ins page tab · <code>--cb-icon-neutral</code>, brand blue when the tab is selected (<code>currentColor</code>)</div><div class="icon-src">SVG Repo · turn-in · SVG Repo License</div></div></div><pre></pre></div>
+
+  <div class="icon-card"><div class="icon-head"><div class="icon-prev">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="20" height="20" aria-hidden="true"><!-- SVG Repo "Shuffle" · File Management Line Icons · SVG Repo License · 32-unit path scaled ×20 --><path fill="#727272" transform="scale(20)" d="M26.885 18.115c-0.226-0.226-0.539-0.366-0.884-0.366-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884l1.865 1.865h-6.68l-1.695-2.459c-0.228-0.328-0.604-0.54-1.029-0.54-0.69 0-1.249 0.559-1.249 1.249 0 0.265 0.083 0.511 0.223 0.713l-0.003-0.004 2.067 3c0.229 0.328 0.604 0.541 1.029 0.541h7.336l-1.865 1.865c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.345 0 0.658-0.14 0.884-0.366l4-4c0.225-0.227 0.365-0.54 0.365-0.885s-0.139-0.658-0.365-0.885l0 0zM2 10.249l7.343 0.001 1.694 2.459c0.228 0.329 0.604 0.541 1.029 0.541 0.69 0 1.25-0.56 1.25-1.25 0-0.265-0.082-0.511-0.223-0.713l0.003 0.004-2.066-3c-0.228-0.329-0.604-0.541-1.029-0.541-0 0-0 0-0 0l-8-0.001c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0zM26.981 10.25l-1.866 1.866c-0.226 0.226-0.366 0.539-0.366 0.884 0 0.691 0.56 1.251 1.251 1.251 0.346 0 0.658-0.14 0.885-0.367v0l4-4c0.025-0.025 0.034-0.059 0.057-0.086 0.183-0.19 0.296-0.449 0.296-0.735 0-0.001 0-0.003 0-0.004v0c0.001-0.021 0.012-0.038 0.012-0.059s-0.011-0.038-0.012-0.059c0-0.001 0-0.003 0-0.005 0-0.285-0.113-0.543-0.296-0.733l0 0c-0.023-0.027-0.032-0.062-0.058-0.088l-4-4c-0.226-0.227-0.539-0.367-0.885-0.367-0.691 0-1.251 0.56-1.251 1.251 0 0.345 0.14 0.658 0.366 0.884v0l1.866 1.866h-6.981c-0 0-0 0-0 0-0.418 0-0.788 0.205-1.015 0.52l-0.003 0.004-9.626 13.477h-7.356c-0.69 0-1.25 0.56-1.25 1.25s0.56 1.25 1.25 1.25v0h8c0.418-0 0.788-0.205 1.015-0.52l0.003-0.004 9.625-13.477z"/></svg>
-    </div><div><div class="icon-name">Shuffle</div><div class="icon-use">Reassign / reorder between targets: realignments, swaps · <code>--cb-icon-neutral</code></div><div class="icon-src">SVG Repo · Shuffle · SVG Repo License · reserved</div></div></div><pre></pre></div>
+    </div><div><div class="icon-name">Shuffle</div><div class="icon-use">Realignments page tab: reassign between targets · <code>--cb-icon-neutral</code>, brand blue when the tab is selected</div><div class="icon-src">SVG Repo · Shuffle · SVG Repo License</div></div></div><pre></pre></div>
 </div>
 
 <!-- ─────────────────────────────────────────────────────────────────────── -->
@@ -1576,6 +1779,8 @@
   <li>Grid has a sticky header, a sticky all-record totals row, Load more for paging, and a 560px max height. Row actions are Edit · Delete · More.</li>
   <li>Save status is pinned to the cell corner with no layout shift. The Error badge has a tooltip.</li>
   <li>Loading uses a spinner with a label. Empty states give guidance, with a separate "no matches" message.</li>
+  <li>Component-level errors use a <b>Status banner</b> (§9), not a Fluent error <code>MessageBar</code>.</li>
+  <li>A control waiting for record data shows the <b>Waiting-for-data panel</b> (§9).</li>
   <li>Destructive actions confirm in a dialog. Busy dialogs block dismiss.</li>
   <li>Icons come from §13 (640 viewBox). License comment kept for FA and MIT icons; no GPL or unknown-license icons. Discard uses <b>Undo</b>, never Reset.</li>
   <li>An input on a grey card or cell is white with a 1px <code>#ddd</code> border. No zebra tables.</li>
@@ -1584,7 +1789,7 @@
   <li>Tags follow the three tiers (§8): chips are outlined <b>Label: Value</b> with a dot (max 3, then 2 + <b>+N</b>); the status label is tinted with an icon in its own column; badges are solid with an icon, inline after the name, and clear themselves. No legend.</li>
 </ul>
 
-<div class="footer">ARNG Checkbook · Design System v1.7 · Source of truth for tokens and rules: <code>Design Documentation.md</code> · Visual and code reference: <code>Design/checkbook-design-system.html</code></div>
+<div class="footer">ARNG Checkbook · Design System v1.8 · Source of truth for tokens and rules: <code>Design Documentation.md</code> · Visual and code reference: <code>Design/checkbook-design-system.html</code></div>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
      CHECKBOOK KIT — Money ($) and quantity (#) inputs. Copy this <script> together

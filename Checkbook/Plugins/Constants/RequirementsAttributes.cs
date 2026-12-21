@@ -11,6 +11,9 @@ namespace Checkbook.Plugins.Constants
         public const string Type = "book_type";
         public const string National = "book_national";
 
+        /// <summary>Boolean — the Requirement is approved. The legacy UFR flows only generated for approved Requirements.</summary>
+        public const string RequirementApproved = "book_requirementapproved";
+
         /// <summary>
         /// Boolean — "child Prioritizations get individual (breakout) spend
         /// plans." Only meaningful for Distributed (non-<see cref="National"/>)

@@ -1,0 +1,97 @@
+FY2027 UFR - PRODUCTION DEPLOYMENT NOTE
+=======================================
+Prepared 2026-12-20. Full background: "2027 UFR.md" (same folder).
+Runbook + counter meanings: devtools/ufr-backfill/README.md
+
+WHAT THIS DEPLOYS
+-----------------
+1. Updated UFR generator plugin (UnfundedRequestGenerator): no longer reactivates a UFR
+   that was closed by a decision (State removed / NPM or RI denied). No step changes.
+2. New Custom API book_GenerateUnfundedRequests: one-time backfill that creates the
+   missing FY27 OPR / State UFRs and links old-flow FY27 State UFRs to their PF.
+FY26 and earlier are not touched.
+
+BRING TO THE PRODUCTION MACHINE
+-------------------------------
+- Checkbook_Plugins.dll  (Plugins\bin\Debug\net462\, built 2026-12-20 or later)
+- The DLL currently registered in Production (for rollback)
+- devtools\ufr-backfill\create-api-parameters.js
+- devtools\ufr-backfill\ufr-backfill-console.js
+Nothing needs Python or PowerShell. Scripts run in the browser console (F12).
+Sign in as System Administrator or Book - Checkbook Administrator.
+
+BEFORE YOU START - CONFIRM IN PRODUCTION
+----------------------------------------
+[ ] book_unfundedrequests has lookup book_prioritizationfunding
+[ ] Alternate key (PF + UFR Type) on book_unfundedrequests exists and is ACTIVE
+[ ] book_unfundedamount formula reads the PF for FY27 State UFRs
+[ ] "UFR - Generate Request" / "UFR - Generate All Requests" do not create FY27 UFRs
+    (limit to FY26 and earlier; do NOT simply turn off unless the FY26 UFR cycle is done)
+[ ] UnfundedRequestGenerator's 3 async steps are registered
+If any of these is missing, STOP - the backfill will fail or create duplicates.
+
+STEP 1 - PLUGIN (Plugin Registration Tool)
+------------------------------------------
+- Update assembly Checkbook_Plugins with the new DLL.
+- Check that plugin GenerateUnfundedRequestsPlugin appears under the assembly.
+- Do NOT add a step for it by hand.
+
+STEP 2 - CUSTOM API (maker portal > solution > New > More > Other > Custom API)
+------------------------------------------------------------------------------
+  Unique name ............ book_GenerateUnfundedRequests
+  Name / Display name .... Generate Unfunded Requests
+  Binding type ........... Global
+  Is Function ............ No
+  Is Private ............. No
+  Allowed custom step .... None (or Async Only)
+  Plugin Type ............ search "*GenerateUnfundedRequests" (leading * required)
+Save. Refresh PRT: "(Step) CustomApi 'book_GenerateUnfundedRequests' implementation"
+must appear under GenerateUnfundedRequestsPlugin.
+
+STEP 3 - PARAMETERS (browser console)
+-------------------------------------
+- Open the Checkbook app, F12 > Console (type "allow pasting" if asked).
+- Paste create-api-parameters.js, Enter. Expect 6 request + 2 response rows:
+    request: Mode, DryRun, RecordId, FiscalYear, PageSize, NextToken
+    response: Summary, NextToken
+- RELOAD THE TAB before Step 4.
+- If a create fails because the name already exists, stop and report it
+  (response properties cannot be deleted cleanly).
+
+STEP 4 - DRY RUNS (no changes)
+------------------------------
+In ufr-backfill-console.js set DryRun: true, then run each Mode in order:
+    AdoptLegacy  ->  CreateOpr  ->  CreateState
+After each: run ufrBackfillDownloadCsv() and keep the CSV.
+Send the totals for review before writing. Watch: SkippedInactiveUfr,
+SkippedParentInactive, Review*, WithNoLoa.
+
+STEP 5 - WRITES (only after the dry runs are reviewed)
+------------------------------------------------------
+For each Mode, in the same order (AdoptLegacy, CreateOpr, CreateState):
+  a) DryRun: false, MaxWrites: 5   -> confirm the prompt; check the 5 records in the app
+  b) DryRun: false, MaxWrites: null -> confirm; writes the rest
+  c) DryRun: true                   -> WouldCreate / WouldAdopt should be 0
+                                       (or equal to the failures listed)
+Keep the CSV from every run. Failed records are listed with their error; do not
+retry more than once - report them.
+
+VERIFY
+------
+- Open a few new UFRs: name UFR-..., owner, LOA, priority, State, parent (Higher
+  Level UFR) for State UFRs, amount matches the PF / RF.
+- CreateState dry run: ParentOprMissing = 0.
+
+ROLLBACK
+--------
+- Created UFRs: created by SYSTEM during the run window (filter on Created On).
+  Deactivate or delete them.
+- Adopted UFRs: clear "Prioritization Funding" on State UFRs modified during the run
+  that have both Prioritization Funding and the legacy State Requirement set.
+- Plugin: re-register the previous DLL from PRT if the generator misbehaves.
+
+KNOWN OPEN ITEM (not blocking)
+------------------------------
+"UFR - Remove State UFR" and the NPM Accept step write to the Prioritization, which
+FY27 UFRs do not link. State removal of an FY27 UFR may not work - test once after
+deploy and report. See "2027 UFR.md", Note 3.

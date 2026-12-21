@@ -11,6 +11,22 @@ and the changes landed since the last merge (`d75d195`).
 > assembly **and all plugin steps** plus the FY27 schema/forms; the runbook covers
 > the remaining manual work (stale steps, roles, flows, env vars).
 
+> 🆕 **Update (2026-12-18) — FY27 UFR generation.** Before registering the rebuilt DLL:
+> add lookup `book_prioritizationfunding` and the alternate key (PF + UFR Type) on
+> `book_unfundedrequests`, and point its `book_unfundedamount` formula at the PF. Then
+> register `UnfundedRequestGenerator` (3 async steps) and add `book_prioritizationfunding`
+> to the `UnfundedRequestNameSetter` PreImage — see PLUGIN-REGISTRATION.md → Unfunded
+> Requests. Turn off (or limit to legacy FYs) *UFR - Generate Request* and *UFR - Generate
+> All Requests*.
+
+> 🆕 **Update (2026-12-20) — FY27 UFR backfill.** New Custom API
+> `book_GenerateUnfundedRequests` → `GenerateUnfundedRequestsPlugin`. Create it in the
+> maker portal (Global, allowed custom processing step type None, Plugin Type set), then
+> run `devtools/ufr-backfill/create-api-parameters.js` in the browser console (request
+> `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`,
+> `NextToken`). Run the backfill with `ufr-backfill-console.js` — see
+> `devtools/ufr-backfill/README.md`.
+
 > 🆕 **Update (2026-12-10) — Turn-In National chain (RI / CSOR).** In PRT, edit the
 > `TurnInValidator` step (Update · `book_turnin` · Pre-Operation): add
 > `book_ridecision, book_csordecision` to the **filtering attributes**. Then register the
