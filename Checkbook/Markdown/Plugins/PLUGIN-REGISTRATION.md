@@ -1289,6 +1289,35 @@ alternate-key error and reuses the winner's row.
   to legacy fiscal years. Left on, they create Prioritization-anchored State UFRs
   for FY27 RFs.
 
+### `Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup` / `PrioritizationFundingUfrRollup`
+
+Keep two UFR columns correct (FY27+; both only act on State UFRs that have a PF):
+
+- `book_validatedamount` — **formula**, State UFR only: the PF's validated amount; empty
+  when the UFR has no PF (OPR UFRs, FY26 State UFRs). Suggested:
+  `If(IsBlank(book_PrioritizationFunding), Blank(), book_PrioritizationFunding.book_validatedamount)`
+- `book_totalvalidatedamount` — **plain floating-point (double)** column, written by these plugins
+  on the **OPR UFR**: Σ the PF validated amount of every child State UFR
+  (`book_higherlevelufr` = the OPR UFR) that is **active** — a deactivated (denied / removed)
+  State UFR drops out, a reactivated one is added back. Shown on OPR UFRs only.
+
+A formula column fires no event, so the total is recomputed from the events that can change it.
+The sum is a server-side aggregate (State UFR → PF inner join), read and written as SYSTEM
+(`ElevatedService.ForDerivedFieldSync`) — a State user cannot see other states' child UFRs. An
+unchanged total is not written again. No depth guard: the plugins write only the total column,
+which is in neither step's filter.
+
+| # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
+|---|--------|---------|----------------|-------|------|----------------------|-------|
+| 1 | `UnfundedRequestRollup` | Create | `book_unfundedrequests` | Post-Operation | Sync | (none) | No images. |
+| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_prioritizationfunding, book_higherlevelufr, statecode` | **Requires PreImage** `PreImage` (`book_prioritizationfunding, book_higherlevelufr`) — the old parent is refreshed too. |
+| 3 | `UnfundedRequestRollup` | Delete | `book_unfundedrequests` | Post-Operation | Sync | — | **Requires PreImage** `PreImage` (`book_prioritizationfunding, book_higherlevelufr`). |
+| 4 | `PrioritizationFundingUfrRollup` | Update | `book_prioritizationfunding` | Post-Operation | Sync | `book_validatedamount` | No images. |
+
+Existing State UFRs that were linked before the steps were registered need one refresh:
+`devtools/ufr-backfill/ufr-rollup-console.js` (re-writes each State UFR's own PF lookup so step 2 fires).
+Not covered: deleting a PF (the UFR's PF lookup is cleared by the platform without an Update event).
+
 ### `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Custom API)
 
 One-time FY27+ backfill for funding rows that were unfunded before
@@ -2299,6 +2328,13 @@ to sort the right pane by **Message** then by **Primary Entity**.
   - [ ] Update of `book_prioritizationfunding` — Post-Op **Async**, filter `book_validatedamount, book_fundedamount, statecode`
   - [ ] Update of `book_requirementfunding` — Post-Op **Async**, filter `book_newvalidatedamount, book_newfundedamount, statecode`
   - [ ] UFR lookup `book_prioritizationfunding` + alternate key (PF + UFR Type) exist; UFR `book_unfundedamount` formula reads the PF; FY27 generation flows off
+- [ ] `Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup`
+  - [ ] Create of `book_unfundedrequests` — Post-Op Sync, no images
+  - [ ] Update of `book_unfundedrequests` — Post-Op Sync, filter `book_prioritizationfunding, book_higherlevelufr, statecode`, PreImage `PreImage` (`book_prioritizationfunding, book_higherlevelufr`)
+  - [ ] Delete of `book_unfundedrequests` — Post-Op Sync, PreImage `PreImage` (same two columns)
+- [ ] `Checkbook.Plugins.UnfundedRequests.PrioritizationFundingUfrRollup`
+  - [ ] Update of `book_prioritizationfunding` — Post-Op Sync, filter `book_validatedamount`, no images
+  - [ ] UFR columns `book_validatedamount` (formula, reads the PF) and `book_totalvalidatedamount` (floating-point) exist; then run `devtools/ufr-backfill/ufr-rollup-console.js` once
 - [ ] Custom API `book_GenerateUnfundedRequests` → `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Global, allowed step type None; request `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`, `NextToken`) — see `devtools/ufr-backfill/README.md`
 - [ ] *LIN Request - Create Name* workflow trigger attributes include `book_requirementupdatedon` (maker portal)
 - [ ] `Checkbook.Plugins.Items.RequirementFundCenterCascade`

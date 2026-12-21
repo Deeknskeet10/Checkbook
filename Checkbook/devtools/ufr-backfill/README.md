@@ -12,6 +12,7 @@ are identical to live ones.
 | File | Use |
 |---|---|
 | [`ufr-backfill-console.js`](ufr-backfill-console.js) | Runner — dry run, then (optionally) write. Browser console |
+| [`ufr-rollup-console.js`](ufr-rollup-console.js) | One-time refresh of `book_totalvalidatedamount` on existing OPR UFRs (run after the backfill writes). Browser console |
 | [`create-api-parameters.js`](create-api-parameters.js) | Creates the Custom API's request parameters + response properties. Browser console |
 
 ### Two call shapes

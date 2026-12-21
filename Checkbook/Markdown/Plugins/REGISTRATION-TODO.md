@@ -27,6 +27,15 @@ and the changes landed since the last merge (`d75d195`).
 > `NextToken`). Run the backfill with `ufr-backfill-console.js` — see
 > `devtools/ufr-backfill/README.md`.
 
+> 🆕 **Update (2026-12-21) — UFR validated-amount rollups.** Add two columns on
+> `book_unfundedrequests`: `book_validatedamount` (formula: the PF's validated amount, empty
+> without a PF) and `book_totalvalidatedamount` (floating-point). Then register
+> `UnfundedRequestRollup` (Create, Update + PreImage, Delete + PreImage on
+> `book_unfundedrequests`) and `PrioritizationFundingUfrRollup` (Update on
+> `book_prioritizationfunding`, filter `book_validatedamount`) — all Post-Op Sync, see
+> PLUGIN-REGISTRATION.md → Unfunded Requests. Run `devtools/ufr-backfill/ufr-rollup-console.js`
+> once after the backfill writes.
+
 > 🆕 **Update (2026-12-10) — Turn-In National chain (RI / CSOR).** In PRT, edit the
 > `TurnInValidator` step (Update · `book_turnin` · Pre-Operation): add
 > `book_ridecision, book_csordecision` to the **filtering attributes**. Then register the

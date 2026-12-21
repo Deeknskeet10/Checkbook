@@ -55,6 +55,22 @@ namespace Checkbook.Plugins.Constants
         /// </summary>
         public const string RequirementUpdatedOn = "book_requirementupdatedon";
 
+        /// <summary>
+        /// Formula (decimal) — FY27+ State UFRs only: the Prioritization Funding's
+        /// <c>book_validatedamount</c>; empty when the UFR has no PF (OPR UFRs and FY26 State UFRs).
+        /// Read-only; never written by plugins. Its parent-side total is
+        /// <see cref="TotalValidatedAmount"/>.
+        /// </summary>
+        public const string ValidatedAmount = "book_validatedamount";
+
+        /// <summary>
+        /// Plain floating-point (double) column, written by <c>UnfundedRequestRollup</c> /
+        /// <c>PrioritizationFundingUfrRollup</c> on OPR UFRs: Σ <see cref="ValidatedAmount"/> (the PF's
+        /// validated amount) of every ACTIVE child State UFR (<see cref="HigherLevelUFR"/> = this UFR);
+        /// deactivated (denied / removed) children are left out. ⚠ Logical name assumed — confirm against the column created in Dev.
+        /// </summary>
+        public const string TotalValidatedAmount = "book_totalvalidatedamount";
+
         public const string StateCode = "statecode";
 
         // ── Decision fields (see UfrRules.IsClosedByDecision) ──
