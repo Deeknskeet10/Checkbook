@@ -1296,7 +1296,7 @@ Keep two UFR columns correct (FY27+; both only act on State UFRs that have a PF)
 - `book_validatedamount` — **formula**, State UFR only: the PF's validated amount; empty
   when the UFR has no PF (OPR UFRs, FY26 State UFRs). Suggested:
   `If(IsBlank(book_PrioritizationFunding), Blank(), book_PrioritizationFunding.book_validatedamount)`
-- `book_totalvalidatedamount` — **plain floating-point (double)** column, written by these plugins
+- `book_totalvalidatedamount` — **plain decimal** column (the plugin also accepts a double or currency column), written by these plugins
   on the **OPR UFR**: Σ the PF validated amount of every child State UFR
   (`book_higherlevelufr` = the OPR UFR) that is **active** — a deactivated (denied / removed)
   State UFR drops out, a reactivated one is added back. Shown on OPR UFRs only.
@@ -2334,7 +2334,7 @@ to sort the right pane by **Message** then by **Primary Entity**.
   - [ ] Delete of `book_unfundedrequests` — Post-Op Sync, PreImage `PreImage` (same two columns)
 - [ ] `Checkbook.Plugins.UnfundedRequests.PrioritizationFundingUfrRollup`
   - [ ] Update of `book_prioritizationfunding` — Post-Op Sync, filter `book_validatedamount`, no images
-  - [ ] UFR columns `book_validatedamount` (formula, reads the PF) and `book_totalvalidatedamount` (floating-point) exist; then run `devtools/ufr-backfill/ufr-rollup-console.js` once
+  - [ ] UFR columns `book_validatedamount` (formula, reads the PF) and `book_totalvalidatedamount` (decimal) exist; then run `devtools/ufr-backfill/ufr-rollup-console.js` once
 - [ ] Custom API `book_GenerateUnfundedRequests` → `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Global, allowed step type None; request `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`, `NextToken`) — see `devtools/ufr-backfill/README.md`
 - [ ] *LIN Request - Create Name* workflow trigger attributes include `book_requirementupdatedon` (maker portal)
 - [ ] `Checkbook.Plugins.Items.RequirementFundCenterCascade`

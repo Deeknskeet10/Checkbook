@@ -29,7 +29,7 @@ and the changes landed since the last merge (`d75d195`).
 
 > 🆕 **Update (2026-12-21) — UFR validated-amount rollups.** Add two columns on
 > `book_unfundedrequests`: `book_validatedamount` (formula: the PF's validated amount, empty
-> without a PF) and `book_totalvalidatedamount` (floating-point). Then register
+> without a PF) and `book_totalvalidatedamount` (decimal). Then register
 > `UnfundedRequestRollup` (Create, Update + PreImage, Delete + PreImage on
 > `book_unfundedrequests`) and `PrioritizationFundingUfrRollup` (Update on
 > `book_prioritizationfunding`, filter `book_validatedamount`) — all Post-Op Sync, see

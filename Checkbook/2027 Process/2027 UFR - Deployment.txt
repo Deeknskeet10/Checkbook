@@ -50,8 +50,8 @@ Maker portal > Tables > Unfunded Requests > Columns:
       Formula: If(IsBlank(book_PrioritizationFunding), Blank(),
                   book_PrioritizationFunding.book_validatedamount)
       Shows a value on State UFRs with a PF only; empty on OPR UFRs and FY26 State UFRs.
-  Total Validated Amount .. logical name book_totalvalidatedamount, plain FLOATING POINT
-      NUMBER (double), not a formula, not a rollup column. A plugin writes it on OPR UFRs.
+  Total Validated Amount .. logical name book_totalvalidatedamount, plain DECIMAL
+      (2 places), not a formula, not a rollup column. A plugin writes it on OPR UFRs.
   Add both to the UFR form / views (Validated Amount on State views, Total on OPR views).
 Plugin Registration Tool, assembly Checkbook_Plugins - add 4 steps (all Post-Operation, Sync):
   UnfundedRequestRollup  Create  book_unfundedrequests   no filter, no image

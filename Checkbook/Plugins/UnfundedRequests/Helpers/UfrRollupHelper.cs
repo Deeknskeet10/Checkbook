@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
@@ -61,23 +63,52 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             }
 
             var total = SumChildValidated(service, oprUfrId);
-            var current = parents[0].GetAttributeValue<double?>(UnfundedRequestsAttributes.TotalValidatedAmount);
+
+            // The column is a plain decimal; a double or currency column also works. Read it as whatever
+            // it holds, write it in the column's own type.
+            var raw = parents[0].Contains(UnfundedRequestsAttributes.TotalValidatedAmount)
+                ? parents[0][UnfundedRequestsAttributes.TotalValidatedAmount]
+                : null;
+            decimal? current = raw == null ? (decimal?)null : NumericHelper.ToDecimal(raw);
 
             // Skip identical writes: no modifiedon / audit churn, and no needless step firing.
-            if (current.HasValue && Math.Abs(current.Value - total) < 0.005)
+            if (current.HasValue && Math.Abs(current.Value - total) < 0.005m)
             {
                 tracing.Trace($"UFR {oprUfrId} total validated already {total} — no write.");
                 return;
             }
 
             var update = new Entity(EntityNames.UnfundedRequests, oprUfrId);
-            update[UnfundedRequestsAttributes.TotalValidatedAmount] = total;
+            update[UnfundedRequestsAttributes.TotalValidatedAmount] = ToColumnValue(service, total, tracing);
             service.Update(update);
             tracing.Trace($"UFR {oprUfrId} total validated {(current.HasValue ? current.Value.ToString() : "(empty)")} → {total}.");
         }
 
+        /// <summary>Converts <paramref name="total"/> to the CLR type the total column expects.</summary>
+        private static object ToColumnValue(IOrganizationService service, decimal total, ITracingService tracing)
+        {
+            var response = (RetrieveAttributeResponse)service.Execute(new RetrieveAttributeRequest
+            {
+                EntityLogicalName = EntityNames.UnfundedRequests,
+                LogicalName = UnfundedRequestsAttributes.TotalValidatedAmount,
+                RetrieveAsIfPublished = false,
+            });
+
+            var type = response.AttributeMetadata.AttributeType;
+            tracing.Trace($"{UnfundedRequestsAttributes.TotalValidatedAmount} column type: {type}.");
+            switch (type)
+            {
+                case AttributeTypeCode.Double: return (double)total;
+                case AttributeTypeCode.Money: return new Money(total);
+                case AttributeTypeCode.Decimal: return total;
+                default:
+                    throw new InvalidPluginExecutionException(
+                        $"{UnfundedRequestsAttributes.TotalValidatedAmount} must be a decimal, floating-point or currency column (found {type}).");
+            }
+        }
+
         /// <summary>Σ PF validated amount over the OPR UFR's active State UFR children (server-side aggregate).</summary>
-        private static double SumChildValidated(IOrganizationService service, Guid oprUfrId)
+        private static decimal SumChildValidated(IOrganizationService service, Guid oprUfrId)
         {
             var fetch = $@"
                 <fetch aggregate='true'>
@@ -94,8 +125,8 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 </fetch>";
 
             var rows = service.RetrieveMultiple(new FetchExpression(fetch)).Entities;
-            if (rows.Count == 0) return 0d;
-            return (double)Math.Round(AliasedValueHelper.GetDecimal(rows[0], "total_validated"), 2);
+            if (rows.Count == 0) return 0m;
+            return Math.Round(AliasedValueHelper.GetDecimal(rows[0], "total_validated"), 2);
         }
     }
 }

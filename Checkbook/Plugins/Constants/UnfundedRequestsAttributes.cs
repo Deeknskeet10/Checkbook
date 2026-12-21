@@ -64,7 +64,7 @@ namespace Checkbook.Plugins.Constants
         public const string ValidatedAmount = "book_validatedamount";
 
         /// <summary>
-        /// Plain floating-point (double) column, written by <c>UnfundedRequestRollup</c> /
+        /// Plain decimal column (a double or currency column also works), written by <c>UnfundedRequestRollup</c> /
         /// <c>PrioritizationFundingUfrRollup</c> on OPR UFRs: Σ <see cref="ValidatedAmount"/> (the PF's
         /// validated amount) of every ACTIVE child State UFR (<see cref="HigherLevelUFR"/> = this UFR);
         /// deactivated (denied / removed) children are left out. ⚠ Logical name assumed — confirm against the column created in Dev.
