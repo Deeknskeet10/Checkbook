@@ -218,14 +218,14 @@ const FigureChip: React.FC<{
 
 /**
  * Planned (green) and Funded (blue) chips, plus **Unplanned** (orange) = Funded - Planned.
- * Once a plan is complete, **Unallocated** (Funded - sum of Adjusted Planned) takes Unplanned's
+ * Once a plan is complete, **Unallocated** (Funded - sum of Planned Adjustments) takes Unplanned's
  * place. Either is hidden when it is 0. Values are abbreviated (`moneyShort`); the tooltip
  * carries the full amount.
  */
 export const FundingChips: React.FC<{
   planned: number;
   funded: number;
-  /** Funded - Adjusted Planned on complete lines; leave out when none is complete. */
+  /** Funded - Planned Adjustments on complete lines; leave out when none is complete. */
   unallocated?: number;
   /** True when Unallocated replaces Unplanned (every line shown is complete). */
   hideUnplanned?: boolean;
@@ -257,7 +257,7 @@ export const FundingChips: React.FC<{
         <FigureChip
           label="Unallocated"
           value={moneyShort(unallocated)}
-          title={`${USD_FULL.format(unallocated)} (Funded - Adjusted Planned)`}
+          title={`${USD_FULL.format(unallocated)} (Funded - Planned Adjustments)`}
           hue={FIGURE_HUES.unplanned}
         />
       )}
@@ -308,7 +308,9 @@ export const MoneyText: React.FC<{
 // ─── Datagrid cell input ────────────────────────────────────────────────────
 
 const useCellStyles = makeStyles({
-  wrap: { position: "relative", display: "block" },
+  // `isolation: isolate` keeps the prefix / focused-input z-indexes inside this cell, so
+  // they cannot paint over the sticky (z-index 1) band label when the months scroll under it.
+  wrap: { position: "relative", display: "block", isolation: "isolate" },
   // The §6.2 "$" prefix, drawn over the left of the cell. Clicks pass through to the input.
   prefix: {
     position: "absolute",

@@ -755,9 +755,9 @@ namespace Checkbook.Plugins.Validation
             var difference = adjustedTotal - resolved.Funded;
             if (Math.Abs(difference) > Tolerance)
                 throw new InvalidPluginExecutionException(
-                    $"Adjusted Planned spend for {resolved.Label} would total {adjustedTotal:C2}, but the " +
-                    $"Funded amount is {resolved.Funded:C2} (difference {difference:C2}). The Adjusted " +
-                    "Planned total must equal the Funded amount.");
+                    $"Planned Adjustments for {resolved.Label} would total {adjustedTotal:C2}, but the " +
+                    $"Funded amount is {resolved.Funded:C2} (difference {difference:C2}). The Planned " +
+                    "Adjustments total must equal the Funded amount.");
 
             tracing.Trace($"Adjusted balance OK: {adjustedTotal} == {resolved.Funded}.");
         }
