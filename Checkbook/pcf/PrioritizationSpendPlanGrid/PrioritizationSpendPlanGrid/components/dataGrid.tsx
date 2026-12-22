@@ -333,7 +333,7 @@ const useCellStyles = makeStyles({
   input: {
     display: "block",
     width: "100%",
-    height: "32px",
+    height: "36px", // fills the 36px Spend Plan band row
     boxSizing: "border-box",
     margin: 0,
     ...shorthands.padding("0", "6px", "0", "18px"),
@@ -373,6 +373,7 @@ export const GridMoneyInput = ({
   value,
   onCommit,
   live,
+  placeholder = "0.00",
   "aria-label": ariaLabel,
 }: {
   value: number | null;
@@ -380,6 +381,8 @@ export const GridMoneyInput = ({
   onCommit: (value: number | null) => void;
   /** Also commit every valid keystroke (Esc still restores the value the cell had on focus). */
   live?: boolean;
+  /** Shown while empty. Pass "" where an empty cell must look empty (it is not a 0). */
+  placeholder?: string;
   "aria-label"?: string;
 }): JSX.Element => {
   const s = useCellStyles();
@@ -401,7 +404,7 @@ export const GridMoneyInput = ({
       className={invalid ? `${s.input} ${s.invalid}` : s.input}
       aria-label={ariaLabel}
       aria-invalid={invalid || undefined}
-      placeholder="0.00"
+      placeholder={placeholder}
       value={focused ? draft : formatInBox("money", value, 2)}
       onFocus={(e) => {
         const el = e.currentTarget;

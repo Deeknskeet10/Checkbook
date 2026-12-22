@@ -111,3 +111,23 @@ exclusivity check was relaxed to permit `book_prioritization` on FY27 rows
 Add `book_prioritization` and `book_lineofaccountingloa` to the Spend Plan
 views / forms the states use, so they can filter and pull LOA off the row
 without walking the Prioritization Funding.
+
+---
+
+## 3. Owning business unit follows the Prioritization
+
+**Problem:** a spend plan row landed in the **creator's** business unit. When someone from another
+BU started a plan, the state users of the Prioritization's BU, who can edit the Prioritization and
+its Prioritization Funding, could not edit the spend plan.
+
+**Fix (plugin, no maker step):** on **Create** of a Breakout (Prioritization) row,
+`SpendPlanValidator` sets `owningbusinessunit` to the **Prioritization's** owning BU, falling back
+to the PF's when the PF has no Prioritization. The owner stays the creating user. This covers rows
+saved by the grid and the Planned Adjustments rows that `SpendPlanAdjustedSync` creates, because
+both go through the same Create step. Existing step registration is unchanged; redeploy
+`Checkbook_Plugins.dll`.
+
+- Requires **Record ownership across business units** to be on in the environment (already relied
+  on by `LOANameSetter` and the junction BU stamps).
+- **Rows created before this change keep their old BU.** Move them by updating `owningbusinessunit`
+  on each FY27 `book_spendplan` row to its Prioritization's owning BU.

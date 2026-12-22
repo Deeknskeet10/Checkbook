@@ -124,10 +124,15 @@ namespace Checkbook.Plugins.Validation
             var resolved = Resolve(service, mode, target, preImage, pfRef, rfRef, stateRef, fundRef, sagRef);
 
             // Stamp the Prioritization + LOA onto Breakout rows so State views can
-            // read them straight off the spend plan row (no PF walk). Done on
-            // Create only; the values are immutable for the anchor after that.
+            // read them straight off the spend plan row (no PF walk), and put the row
+            // in the Prioritization's business unit so whoever can reach the
+            // Prioritization / PF can also edit its spend plan, whichever BU the
+            // creator sits in. Done on Create only; the anchor is immutable after that.
             if (context.MessageName == "Create" && mode == Mode.Breakout)
+            {
                 StampBreakoutContext(tracing, target, resolved);
+                StampBusinessUnit(tracing, target, resolved);
+            }
 
             var anchorAttrs = AnchorAttrs(mode).Concat(new[] { SpendPlanAttributes.FundCenter, SpendPlanAttributes.RowType });
             var anchorsChanged = context.MessageName == "Create" ||
@@ -381,6 +386,7 @@ namespace Checkbook.Plugins.Validation
             public List<ConditionExpression> AnchorConditions; // identifies sibling rows of the same anchor
             public EntityReference PrioRef;                    // Breakout: the PF's Prioritization (informational stamp)
             public EntityReference LoaRef;                     // Breakout: the PF's Line of Accounting (informational stamp)
+            public EntityReference BusinessUnitRef;            // Breakout: the Prioritization's (else the PF's) owning BU
         }
 
         private Resolved Resolve(
@@ -396,13 +402,15 @@ namespace Checkbook.Plugins.Validation
                         PrioritizationFundingAttributes.FundedAmount,
                         PrioritizationFundingAttributes.Prioritization,
                         PrioritizationFundingAttributes.LineOfAccounting,
-                        PrioritizationFundingAttributes.Name));
+                        PrioritizationFundingAttributes.Name,
+                        CommonAttributes.OwningBusinessUnit));
                     var prioRef = e.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.Prioritization);
+                    var prio = RetrievePrio(service, prioRef);
                     return new Resolved
                     {
                         Mode = mode,
                         Funded = NumericHelper.ToDecimal(e.GetAttributeValue<object>(PrioritizationFundingAttributes.FundedAmount), 0m),
-                        FiscalYear = ResolveFyViaPrio(service, prioRef),
+                        FiscalYear = FyOf(prio),
                         Label = e.GetAttributeValue<string>(PrioritizationFundingAttributes.Name) ?? "this Prioritization Funding row",
                         AnchorConditions = new List<ConditionExpression>
                         {
@@ -410,6 +418,11 @@ namespace Checkbook.Plugins.Validation
                         },
                         PrioRef = prioRef,
                         LoaRef = e.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.LineOfAccounting),
+                        // The Prioritization is the state's record of truth; older PF junctions
+                        // may still sit in the national BU (created by NPM before ownership was
+                        // stamped), so the PF's BU is only the fallback.
+                        BusinessUnitRef = prio?.GetAttributeValue<EntityReference>(CommonAttributes.OwningBusinessUnit)
+                                          ?? e.GetAttributeValue<EntityReference>(CommonAttributes.OwningBusinessUnit),
                     };
                 }
                 case Mode.Central:
@@ -494,6 +507,26 @@ namespace Checkbook.Plugins.Validation
             tracing.Trace(
                 $"Stamped Breakout context: prio={resolved.PrioRef?.Id} (written={prioStamped}), " +
                 $"loa={resolved.LoaRef?.Id} (written={loaStamped}).");
+        }
+
+        /// <summary>
+        /// Puts a new Breakout spend plan row in the business unit of its Prioritization
+        /// (PreOperation Create — writes into Target). Without this the row lands in the
+        /// creator's BU, and a state user of the Prioritization's BU, who can edit the
+        /// Prioritization and its PF, cannot edit a plan someone from another BU started.
+        /// Always overrides the caller's value; the owner stays the creating user.
+        /// Needs "Record ownership across business units" on in the environment (already
+        /// relied on by LOANameSetter and the junction BU stamps).
+        /// </summary>
+        private static void StampBusinessUnit(ITracingService tracing, Entity target, Resolved resolved)
+        {
+            if (resolved.BusinessUnitRef == null)
+            {
+                tracing.Trace("Prioritization/PF has no owning BU; leaving the spend plan BU to the Dataverse default.");
+                return;
+            }
+            target[CommonAttributes.OwningBusinessUnit] = resolved.BusinessUnitRef;
+            tracing.Trace($"Spend plan BU set to {resolved.BusinessUnitRef.Id} (from the Prioritization/PF).");
         }
 
         /// <summary>True only when the attribute is present AND carries a non-null value.</summary>
@@ -793,12 +826,17 @@ namespace Checkbook.Plugins.Validation
 
         // ── Fiscal-year helpers ──────────────────────────────────────────────
 
-        private static int? ResolveFyViaPrio(IOrganizationService service, EntityReference prioRef)
+        /// <summary>The PF's Prioritization (fiscal year + owning BU), or null when the PF has none.</summary>
+        private static Entity RetrievePrio(IOrganizationService service, EntityReference prioRef)
         {
             if (prioRef == null) return null;
-            var prio = service.Retrieve(EntityNames.Prioritization, prioRef.Id,
-                new ColumnSet(PrioritizationAttributes.FiscalYear));
-            var fy = prio.GetAttributeValue<OptionSetValue>(PrioritizationAttributes.FiscalYear)?.Value;
+            return service.Retrieve(EntityNames.Prioritization, prioRef.Id,
+                new ColumnSet(PrioritizationAttributes.FiscalYear, CommonAttributes.OwningBusinessUnit));
+        }
+
+        private static int? FyOf(Entity prio)
+        {
+            var fy = prio?.GetAttributeValue<OptionSetValue>(PrioritizationAttributes.FiscalYear)?.Value;
             return fy != null && fy >= 1990 && fy <= 2200 ? fy : null;
         }
 
