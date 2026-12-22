@@ -30,11 +30,12 @@ namespace Checkbook.Plugins.Validation
     ///           blank not), none negative, no month lock on creation so a late plan
     ///           still covers the whole year; frozen afterwards by
     ///           SpendPlanPlannedLockGuard.
-    ///   • Adjusted — the working plan (book_rowtype = 2). Created equal to Planned
-    ///     (by SpendPlanAdjustedSync); afterwards a month is editable until it
-    ///     ends (Eastern time, see SpendPlanCalendar), amounts are not negative, and
-    ///     Σ Adjusted must equal Σ Planned on every save. Actual is not checked
-    ///     against it — the rule constrains the plan, not the spending.
+    ///   • Adjusted (Adjusted Planned) — the working plan (book_rowtype = 2). Created
+    ///     equal to Planned (by SpendPlanAdjustedSync); afterwards every month is
+    ///     editable with no month lock, amounts are not negative, and Σ Adjusted must
+    ///     equal the FUNDED amount on every save (not Planned: Funded can change after
+    ///     the plan is created, and the state then adjusts to it). Actual is not
+    ///     checked against it — the rule constrains the plan, not the spending.
     ///   • Actual month locks — Actual cells accept passed months from anyone with
     ///     write access; future months only from State PM, State Approver, State
     ///     Administrator, Checkbook Administrator or System Administrator (Actual =
@@ -694,10 +695,10 @@ namespace Checkbook.Plugins.Validation
         ///   Create  — must pair with an active Planned row and start equal to it,
         ///             month for month (the creator plugin and the cutover flow both
         ///             copy Planned exactly).
-        ///   Update  — a month is editable until it ends (Eastern time); amounts are
-        ///             not negative; and the 12 Adjusted months must total exactly
-        ///             what Planned totals. Actual is deliberately NOT checked here:
-        ///             the rule constrains the plan, not the spending.
+        ///   Update  — any month is editable (no month-end lock); amounts are not
+        ///             negative; and the 12 Adjusted months must total exactly the
+        ///             Funded amount of the anchor. Actual is deliberately NOT checked
+        ///             here: the rule constrains the plan, not the spending.
         /// </summary>
         private void EnforceAdjusted(
             IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
@@ -736,55 +737,29 @@ namespace Checkbook.Plugins.Validation
 
             EnforceNonNegative(target, preImage, "Adjusted");
 
-            // Month-end lock. Only months whose value actually changes are checked,
-            // so re-sending an unchanged value for a closed month is harmless. It binds
-            // users: SpendPlanAdjustedSync must be able to carry a permitted Planned
-            // change into a month that has ended.
+            // Balance: Σ Adjusted == Funded. (Planned is not the yardstick: when the Funded
+            // amount changes after the plan exists, Planned stays put and the state
+            // adjusts down or up to the new Funded amount.) Automation is exempt: the
+            // Planned→Adjusted carry in SpendPlanAdjustedSync copies Planned, which may
+            // legitimately differ from a since-changed Funded amount.
+            decimal adjustedTotal = 0m;
+            foreach (var attr in SpendPlanAttributes.DecimalMonths)
+                adjustedTotal += GetEffectiveDecimal(target, preImage, attr);
+
             if (HasNonWrapperAncestor(context))
             {
-                tracing.Trace("Adjusted written by automation; month-end lock not applied.");
-            }
-            else if (resolved.FiscalYear == null)
-            {
-                tracing.Trace("Fiscal year unknown; skipping Adjusted month-end lock.");
-            }
-            else
-            {
-                for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
-                {
-                    var attr = SpendPlanAttributes.DecimalMonths[idx];
-                    if (!HasAttributeChanged(target, attr))
-                        continue;
-
-                    var newValue = NumericHelper.ToDecimal(target[attr], 0m);
-                    var oldValue = preImage.Contains(attr) ? NumericHelper.ToDecimal(preImage[attr], 0m) : 0m;
-                    if (Math.Abs(newValue - oldValue) < Tolerance)
-                        continue;
-
-                    if (SpendPlanCalendar.MonthHasEnded(resolved.FiscalYear.Value, idx))
-                        throw new InvalidPluginExecutionException(
-                            $"{MonthLabel(idx)} has already ended for FY {resolved.FiscalYear} — its " +
-                            "Adjusted amount is locked. Change the current month or a later month instead.");
-                }
+                tracing.Trace("Adjusted written by automation; Funded balance not applied.");
+                return;
             }
 
-            // Balance: Σ Adjusted == Σ Planned.
-            decimal adjustedTotal = 0m, plannedTotal = 0m;
-            foreach (var attr in SpendPlanAttributes.DecimalMonths)
-            {
-                adjustedTotal += GetEffectiveDecimal(target, preImage, attr);
-                plannedTotal += NumericHelper.ToDecimal(planned.Contains(attr) ? planned[attr] : null, 0m);
-            }
-
-            var difference = adjustedTotal - plannedTotal;
+            var difference = adjustedTotal - resolved.Funded;
             if (Math.Abs(difference) > Tolerance)
                 throw new InvalidPluginExecutionException(
-                    $"Adjusted spend for {resolved.Label} would total {adjustedTotal:C2}, but the " +
-                    $"Planned total is {plannedTotal:C2} (difference {difference:C2}). The Adjusted " +
-                    "total must equal the Planned total — move the difference to another month " +
-                    "that has not ended.");
+                    $"Adjusted Planned spend for {resolved.Label} would total {adjustedTotal:C2}, but the " +
+                    $"Funded amount is {resolved.Funded:C2} (difference {difference:C2}). The Adjusted " +
+                    "Planned total must equal the Funded amount.");
 
-            tracing.Trace($"Adjusted balance OK: {adjustedTotal} == {plannedTotal}.");
+            tracing.Trace($"Adjusted balance OK: {adjustedTotal} == {resolved.Funded}.");
         }
 
         /// <summary>

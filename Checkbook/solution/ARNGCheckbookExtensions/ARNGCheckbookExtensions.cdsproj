@@ -54,6 +54,8 @@
     <ProjectReference Include="../../pcf/RequirementDetailsRank/RequirementDetailsRank.pcfproj" />
     <ProjectReference Include="../../pcf/PrioritizationsForRequirement/PrioritizationsForRequirement.pcfproj" />
     <ProjectReference Include="../../pcf/PrioritizationFundingGrid/PrioritizationFundingGrid.pcfproj" />
+    <ProjectReference Include="../../pcf/RelatedPrioritizationFundingsGrid/RelatedPrioritizationFundingsGrid.pcfproj" />
+    <ProjectReference Include="../../pcf/StateUnfundedRequestsGrid/StateUnfundedRequestsGrid.pcfproj" />
     <ProjectReference Include="../../pcf/PrioritizationSpendPlanGrid/PrioritizationSpendPlanGrid.pcfproj" />
     <ProjectReference Include="../../pcf/RequirementSpendPlanGrid/RequirementSpendPlanGrid.pcfproj" />
     <ProjectReference Include="../../pcf/StateSpendPlanGrid/StateSpendPlanGrid.pcfproj" />
