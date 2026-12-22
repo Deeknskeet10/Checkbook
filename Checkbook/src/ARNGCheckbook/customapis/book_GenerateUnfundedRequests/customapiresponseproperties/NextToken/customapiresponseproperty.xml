@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="NextToken">
+  <description default="NextToken">
+    <label description="NextToken" languagecode="1033" />
+  </description>
+  <displayname default="NextToken">
+    <label description="NextToken" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>NextToken</name>
+  <type>10</type>
+</customapiresponseproperty>

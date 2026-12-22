@@ -6,7 +6,7 @@
   <PrimaryEntity>book_realignmentitem</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <FilteringAttributes>book_newamount,book_creditprioritizationfunding,book_creditrequirementfunding,book_debitprioritizationfunding,book_debitrequirementdetailfunding,book_debitrequirementfunding</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

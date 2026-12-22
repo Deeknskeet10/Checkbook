@@ -7,7 +7,7 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Recalc parent(s) — also the old parent on reparent.</Description>
   <FilteringAttributes>book_prioritization,statecode,book_turnin</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

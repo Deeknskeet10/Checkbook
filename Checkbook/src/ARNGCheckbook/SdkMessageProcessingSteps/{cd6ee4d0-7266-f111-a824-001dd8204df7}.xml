@@ -7,7 +7,7 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Checkbook.Plugins.TurnIns.TurnInAmountCalculator: Update of book_turnin</Description>
   <FilteringAttributes>book_afpoverridden,book_allotmentoverridden,book_newamount,book_fund,book_fundcenter,book_origin,book_pg</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
   <InvocationSource>0</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

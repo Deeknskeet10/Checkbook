@@ -6,7 +6,7 @@
   <PrimaryEntity>book_turninitems</PrimaryEntity>
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <FilteringAttributes>book_newturninamount,book_prioritizationfunding,book_requirementfunding,book_turnin,book_afpoverridden,book_allotmentoverridden</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

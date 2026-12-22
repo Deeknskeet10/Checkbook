@@ -26,6 +26,6 @@
   <IntroducedVersion>1.0</IntroducedVersion>
   <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_unfundedrequests"},{"componenttype":1,"logicalname":"book_requirements"},{"componenttype":1,"logicalname":"book_prioritization"}]}</CdsDependencies>
   <IsCustomizable>1</IsCustomizable>
-  <BackgroundImageUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli80679_BackgroundImageUri</BackgroundImageUri>
-  <DocumentUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli41943_DocumentUri.msapp</DocumentUri>
+  <BackgroundImageUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli23162_BackgroundImageUri</BackgroundImageUri>
+  <DocumentUri>/CanvasApps/book_arngcheckbookadmincenterdefaultcommandli80260_DocumentUri.msapp</DocumentUri>
 </CanvasApp>

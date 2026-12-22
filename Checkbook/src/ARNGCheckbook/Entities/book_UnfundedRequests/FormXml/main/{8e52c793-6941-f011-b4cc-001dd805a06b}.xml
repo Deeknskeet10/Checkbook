@@ -35,18 +35,27 @@
                       </cell>
                     </row>
                     <row>
-                      <cell locklevel="0" id="{c3b2e865-5294-4318-ac92-fd3a782f446d}">
-                        <labels>
-                          <label description="" languagecode="1033" />
-                        </labels>
-                      </cell>
-                    </row>
-                    <row>
                       <cell id="{f675b72a-117f-4662-b6c2-1ceb735fcaba}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
                           <label description="Unfunded Amount" languagecode="1033" />
                         </labels>
                         <control id="book_unfundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_unfundedamount" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e6e091c6-faee-47e3-85ad-d1e77d6d24af}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Validated Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_validatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_validatedamount" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0b1070ff-9648-463e-add4-66e2457a6a56}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Total Validated Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_totalvalidatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_totalvalidatedamount" disabled="true" />
                       </cell>
                     </row>
                     <row>

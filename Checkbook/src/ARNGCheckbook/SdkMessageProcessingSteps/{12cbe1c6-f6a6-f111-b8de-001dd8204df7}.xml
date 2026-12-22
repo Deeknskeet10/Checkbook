@@ -7,7 +7,7 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Blocks planning edits on closed-FY rows</Description>
   <FilteringAttributes>book_newapril,book_newaugust,book_newdecember,book_newfebruary,book_newfiscalyear,book_fund,book_fundcenter,book_fundedamount,book_newjanuary,book_newjuly,book_newjune,book_newmarch,book_newmay,book_newnovember,book_newoctober,book_prioritizationfunding,book_requirementfunding,book_rowtype,book_sag,book_newseptember,book_state</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>

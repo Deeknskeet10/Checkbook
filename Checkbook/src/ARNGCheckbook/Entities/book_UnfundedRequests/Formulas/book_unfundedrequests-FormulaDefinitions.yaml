@@ -6,3 +6,4 @@ book_newrisk: |-
 book_oprunfundedamount: =If(book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp <= 0, 0, book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp)
 book_ufrstatusstate: =If(!IsBlank(book_stateaction), "State Actioned", If(!IsBlank(book_fundcenterreview) && IsBlank(book_stateaction), "Awaiting State Approval", If(IsBlank(book_fundcenterreview) && !IsBlank(book_staterecommendation), "Fund Center Review", If(IsBlank(book_staterecommendation), "State Input"))))
 book_unfundedamount: =If(IsBlank(book_State), book_RequirementFunding.book_newunfundedamount, book_StateRequirement.book_unfundedamount)
+book_validatedamount: =If(IsBlank(book_PrioritizationFunding), 0.0, book_PrioritizationFunding.book_validatedamount)

@@ -14,6 +14,7 @@
           <cell name="a_bae92e31f4064ac9a8754269fa0d1f8a.book_name" width="191" />
           <cell name="book_dropdeaddate" width="132" />
           <cell name="book_unfundedamount" width="146" />
+          <cell name="book_validatedamount" width="143" />
           <cell name="book_newriskstatement" width="126" />
           <cell name="book_justification" width="109" />
           <cell name="book_outcome" width="100" />
@@ -34,12 +35,14 @@
           <order attribute="book_dropdeaddate" descending="false" />
           <filter type="and">
             <condition attribute="book_higherlevelufr" operator="not-null" />
+            <condition attribute="statecode" operator="eq" value="0" />
           </filter>
           <link-entity alias="a_bae92e31f4064ac9a8754269fa0d1f8a" name="book_prioritization" to="book_staterequirement" from="book_prioritizationid" link-type="outer" visible="false">
             <attribute name="book_name" />
           </link-entity>
           <attribute name="book_newriskstatement" />
           <attribute name="book_unfundedamount" />
+          <attribute name="book_validatedamount" />
         </entity>
       </fetch>
     </fetchxml>

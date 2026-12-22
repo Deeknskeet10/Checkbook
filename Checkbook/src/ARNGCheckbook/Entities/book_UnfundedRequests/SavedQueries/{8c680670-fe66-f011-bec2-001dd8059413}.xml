@@ -13,6 +13,7 @@
           <cell name="book_requirementfunding" width="163" />
           <cell name="book_dropdeaddate" width="132" />
           <cell name="book_unfundedamount" width="146" />
+          <cell name="book_totalvalidatedamount" width="175" />
           <cell name="book_newriskstatement" width="126" />
           <cell name="book_justification" width="109" />
           <cell name="book_outcome" width="100" />
@@ -28,14 +29,16 @@
           <attribute name="book_outcome" />
           <attribute name="book_outcomenarrative" />
           <attribute name="book_justification" />
-          <filter type="and">
-            <condition attribute="book_higherlevelufr" operator="null" />
-          </filter>
           <attribute name="book_dropdeaddate" />
           <order attribute="book_dropdeaddate" descending="false" />
           <attribute name="book_requirementfunding" />
           <attribute name="book_newriskstatement" />
           <attribute name="book_unfundedamount" />
+          <attribute name="book_totalvalidatedamount" />
+          <filter type="and">
+            <condition attribute="book_higherlevelufr" operator="null" />
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
         </entity>
       </fetch>
     </fetchxml>

@@ -7,7 +7,7 @@
   <AsyncAutoDelete>0</AsyncAutoDelete>
   <Description>Checkbook.Plugins.Naming.UnfundedRequestNameSetter: Update of book_unfundedrequests</Description>
   <FilteringAttributes>book_requirementupdatedon</FilteringAttributes>
-  <ImpersonatingUserIdName>Microsoft Flow CDS Integration Service DoD</ImpersonatingUserIdName>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
   <InvocationSource>1</InvocationSource>
   <Mode>0</Mode>
   <Rank>1</Rank>
@@ -20,7 +20,7 @@
   <SdkMessageProcessingStepImages>
     <SdkMessageProcessingStepImage Name="PreImage">
       <SdkMessageProcessingStepImageId>{e9507bc8-04f3-f111-84eb-0022482abfc8}</SdkMessageProcessingStepImageId>
-      <Attributes>book_staterequirement,book_requirementfunding,book_ufrtype</Attributes>
+      <Attributes>book_staterequirement,book_prioritizationfunding,book_requirementfunding,book_ufrtype</Attributes>
       <EntityAlias>PreImage</EntityAlias>
       <ImageType>0</ImageType>
       <MessagePropertyName>Target</MessagePropertyName>

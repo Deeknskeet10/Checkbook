@@ -193,6 +193,7 @@
   <EntityRelationship Name="book_unfundedrequests_HigherLevelUFR_book_unfundedrequests" />
   <EntityRelationship Name="book_unfundedrequests_KeyColumnRequirementFunding_book_requirementfunding" />
   <EntityRelationship Name="book_unfundedrequests_LineofAccounting_book_fundingline" />
+  <EntityRelationship Name="book_unfundedrequests_PrioritizationFunding_book_prioritizationfunding" />
   <EntityRelationship Name="book_unfundedrequests_Requirement_book_requirements" />
   <EntityRelationship Name="book_unfundedrequests_RequirementFunding_book_requirementfunding" />
   <EntityRelationship Name="book_unfundedrequests_RWGPriorityBIN_book_prioritybin" />

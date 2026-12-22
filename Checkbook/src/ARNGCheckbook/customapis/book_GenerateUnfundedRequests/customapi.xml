@@ -1,0 +1,18 @@
+<customapi uniquename="book_GenerateUnfundedRequests">
+  <allowedcustomprocessingsteptype>0</allowedcustomprocessingsteptype>
+  <bindingtype>0</bindingtype>
+  <description default="Generate Unfunded Requests on Demand">
+    <label description="Generate Unfunded Requests on Demand" languagecode="1033" />
+  </description>
+  <displayname default="Generate Unfunded Requests">
+    <label description="Generate Unfunded Requests" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isfunction>0</isfunction>
+  <isprivate>0</isprivate>
+  <name>Generate Unfunded Requests</name>
+  <plugintypeid>
+    <plugintypeexportkey>cd074da5-7bd3-488b-8848-6b2e9b245dbd</plugintypeexportkey>
+  </plugintypeid>
+  <workflowsdkstepenabled>0</workflowsdkstepenabled>
+</customapi>
