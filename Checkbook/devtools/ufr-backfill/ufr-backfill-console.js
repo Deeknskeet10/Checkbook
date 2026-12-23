@@ -15,13 +15,13 @@
  *         One record per call because each API call is one database transaction — a failure
  *         rolls back only that record.
  *
- * Run one Mode at a time, in order: AdoptLegacy → CreateOpr → CreateState.
+ * Run one Mode at a time, in order: CreateState → CreateOpr.
  * Safe to re-run: rows that already got a UFR are skipped by the next dry run.
  */
 (async () => {
   // ───────────────────────────── CONFIG ─────────────────────────────
   const CONFIG = {
-    Mode: "CreateOpr",   // "AdoptLegacy" | "CreateOpr" | "CreateState"
+    Mode: "CreateState",     // "CreateState" | "CreateOpr"
     DryRun: true,        // false = write (asks for confirmation with the exact count first)
     FiscalYear: null,    // e.g. 2027 to limit the run to one FY; null = all FY27+ rows
     PageSize: 500,       // dry-run page size, 50–1000 (the API pages internally, ~90 s per call)
@@ -156,13 +156,12 @@
 
   if (!CONFIG.DryRun) {
     attempted = CONFIG.MaxWrites ? actionIds.slice(0, CONFIG.MaxWrites) : actionIds.slice();
-    const verb = CONFIG.Mode === "AdoptLegacy" ? "link" : "create";
-    const what = { AdoptLegacy: "old-flow State UFRs to their PF", CreateOpr: "OPR UFRs",
-                   CreateState: "State UFRs (plus missing parent OPR UFRs)" }[CONFIG.Mode];
+    const what = { CreateState: "State UFRs (plus missing parent OPR UFRs)",
+                   CreateOpr: "OPR UFRs for directly funded Requirements" }[CONFIG.Mode];
 
     if (attempted.length === 0) {
       console.log("Step 2: nothing to write.");
-    } else if (!confirm(`${host}\n\n${CONFIG.Mode}: ${verb} ${attempted.length} ${what}` +
+    } else if (!confirm(`${host}\n\n${CONFIG.Mode}: create ${attempted.length} ${what}` +
                         (CONFIG.MaxWrites ? ` (trial: first ${attempted.length} of ${actionIds.length})` : "") +
                         `.\n\nThis WRITES to Dataverse. Continue?`)) {
       console.log("Write cancelled.");
@@ -218,7 +217,7 @@
       } else {
         console.log("No failures.");
       }
-      console.log("Re-run this mode as a dry run: WouldCreate / WouldAdopt should now be 0 " +
+      console.log("Re-run this mode as a dry run: WouldCreate should now be 0 " +
                   "(or equal to the failures).");
     }
   } else if (actionIds.length) {

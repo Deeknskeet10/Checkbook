@@ -1,7 +1,7 @@
 using System;
+using System.Globalization;
 using System.ServiceModel;
 using Microsoft.Xrm.Sdk;
-using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Constants;
 
 namespace Checkbook.Plugins.UnfundedRequests.Helpers
@@ -10,31 +10,44 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
     /// Builds new FY27+ UFR rows. Shared by <see cref="UnfundedRequestGenerator"/> (live) and
     /// <see cref="GenerateUnfundedRequestsPlugin"/> (backfill) so both create identical rows.
     /// The returned entities are not saved — the caller creates them.
+    ///
+    /// No LOA, no Requirement Funding: an OPR UFR spans every RF of its Requirement, and nothing
+    /// reads a UFR's LOA (decision 2026-12-22). State UFRs leave <c>book_requirement</c> empty — the
+    /// OPR alternate key (FY + Requirement + type) depends on it.
     /// </summary>
     internal static class UfrFactory
     {
         public const string NamePrefix = "UFR-";
 
+        // Requirement columns not in RequirementsAttributes (read for the OPR UFR only).
+        public const string RequirementPriority = "book_priority";
+        public const string RequirementJustification = "book_statutoryjustification";
+
         // Alternate-key / duplicate violations, raised when two writers race to create the same UFR.
         private const int DuplicateRecordError = unchecked((int)0x80040237);
         private const int DuplicateKeyError = unchecked((int)0x80060892);
 
-        /// <summary>Columns <see cref="NewOprUfr"/> reads from the Requirement Funding row.</summary>
-        public static readonly string[] RequirementFundingColumns =
+        /// <summary>Requirement columns <see cref="NewOprUfr"/> reads (plus statecode for the callers' checks).</summary>
+        public static readonly string[] RequirementColumns =
         {
-            RequirementFundingAttributes.Name,
-            RequirementFundingAttributes.Requirement,
-            RequirementFundingAttributes.LineOfAccounting,
+            RequirementsAttributes.Name,
+            RequirementsAttributes.RequirementApproved,
+            RequirementPriority,
+            RequirementJustification,
             CommonAttributes.OwnerId,
+            CommonAttributes.StateCode,
         };
 
-        /// <summary>Columns <see cref="NewStateUfr"/> reads from the Prioritization Funding row.</summary>
-        public static readonly string[] PrioritizationFundingColumns =
+        /// <summary>Prioritization columns <see cref="NewStateUfr"/> reads.</summary>
+        public static readonly string[] PrioritizationColumns =
         {
-            PrioritizationFundingAttributes.Name,
-            PrioritizationFundingAttributes.Prioritization,
-            PrioritizationFundingAttributes.LineOfAccounting,
+            PrioritizationAttributes.Name,
+            PrioritizationAttributes.State,
+            PrioritizationAttributes.StatePriority,
+            PrioritizationAttributes.Requirement,
+            PrioritizationAttributes.FiscalYear,
             CommonAttributes.OwnerId,
+            CommonAttributes.StateCode,
         };
 
         /// <summary>True for the alternate-key / duplicate-record faults.</summary>
@@ -44,64 +57,54 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                    (ex.Detail.ErrorCode == DuplicateKeyError || ex.Detail.ErrorCode == DuplicateRecordError);
         }
 
+        /// <summary>"UFR-FY2027-{Requirement}" — also rebuilt by UnfundedRequestNameSetter.</summary>
+        public static string OprName(string requirementName, int fiscalYear)
+        {
+            return NamePrefix + "FY" + fiscalYear.ToString(CultureInfo.InvariantCulture) + "-" + requirementName;
+        }
+
         /// <summary>
-        /// New OPR UFR (<c>book_ufrtype</c> = 1) for <paramref name="rf"/>: anchored on
-        /// <c>book_requirementfunding</c> + <c>book_keycolumnrequirementfunding</c>; owner and LOA from
-        /// the RF; priority + justification from the RF's Requirement (read only — not linked).
+        /// New FY27+ OPR UFR (<c>book_ufrtype</c> = 1) for <paramref name="requirement"/> in
+        /// <paramref name="fiscalYear"/>: anchored on <c>book_requirement</c> + <c>book_fiscalyear</c>;
+        /// owner, priority and justification from the Requirement. Its amount
+        /// (<c>book_unfundedamountopr</c>) is written by <see cref="UfrRollupHelper"/>.
         /// </summary>
-        public static Entity NewOprUfr(IOrganizationService service, Entity rf)
+        public static Entity NewOprUfr(Entity requirement, int fiscalYear)
         {
             var ufr = new Entity(EntityNames.UnfundedRequests)
             {
                 [UnfundedRequestsAttributes.UFRType] = new OptionSetValue(UfrTypeValues.OPR),
-                [UnfundedRequestsAttributes.Name] = NamePrefix + rf.GetAttributeValue<string>(RequirementFundingAttributes.Name),
-                [UnfundedRequestsAttributes.RequirementFunding] = rf.ToEntityReference(),
-                [UnfundedRequestsAttributes.KeyColumnRequirementFunding] = rf.ToEntityReference(),
+                [UnfundedRequestsAttributes.Name] =
+                    OprName(requirement.GetAttributeValue<string>(RequirementsAttributes.Name), fiscalYear),
+                [UnfundedRequestsAttributes.Requirement] = requirement.ToEntityReference(),
+                [UnfundedRequestsAttributes.FiscalYear] = new OptionSetValue(fiscalYear),
                 [UnfundedRequestsAttributes.SpendPlanGenerated] = false,
             };
-            CopyIfSet(rf, RequirementFundingAttributes.LineOfAccounting, ufr, UnfundedRequestsAttributes.LineOfAccounting);
-            CopyIfSet(rf, CommonAttributes.OwnerId, ufr, CommonAttributes.OwnerId);
-
-            var reqRef = rf.GetAttributeValue<EntityReference>(RequirementFundingAttributes.Requirement);
-            if (reqRef != null)
-            {
-                var req = service.Retrieve(EntityNames.Requirements, reqRef.Id,
-                    new ColumnSet("book_priority", "book_statutoryjustification"));
-                CopyIfSet(req, "book_priority", ufr, UnfundedRequestsAttributes.Priority);
-                CopyIfSet(req, "book_statutoryjustification", ufr, UnfundedRequestsAttributes.Justification);
-            }
+            CopyIfSet(requirement, CommonAttributes.OwnerId, ufr, CommonAttributes.OwnerId);
+            CopyIfSet(requirement, RequirementPriority, ufr, UnfundedRequestsAttributes.Priority);
+            CopyIfSet(requirement, RequirementJustification, ufr, UnfundedRequestsAttributes.Justification);
             return ufr;
         }
 
         /// <summary>
-        /// New State UFR (<c>book_ufrtype</c> = 0) for <paramref name="pf"/>: anchored on
-        /// <c>book_prioritizationfunding</c>, with the PF's RF and the parent OPR UFR
-        /// (<c>book_higherlevelufr</c>); owner and LOA from the PF; State + priority from the PF's
-        /// Prioritization.
+        /// New FY27+ State UFR (<c>book_ufrtype</c> = 0) for <paramref name="prio"/>: anchored on
+        /// <c>book_staterequirement</c>, with the fiscal year and the parent OPR UFR
+        /// (<c>book_higherlevelufr</c>); owner, State and priority from the Prioritization.
         /// </summary>
-        public static Entity NewStateUfr(IOrganizationService service, Entity pf, EntityReference rfRef, Guid oprId)
+        public static Entity NewStateUfr(Entity prio, Guid oprId)
         {
             var ufr = new Entity(EntityNames.UnfundedRequests)
             {
                 [UnfundedRequestsAttributes.UFRType] = new OptionSetValue(UfrTypeValues.State),
-                [UnfundedRequestsAttributes.Name] = NamePrefix + pf.GetAttributeValue<string>(PrioritizationFundingAttributes.Name),
-                [UnfundedRequestsAttributes.PrioritizationFunding] = pf.ToEntityReference(),
-                [UnfundedRequestsAttributes.RequirementFunding] = rfRef,
+                [UnfundedRequestsAttributes.Name] = NamePrefix + prio.GetAttributeValue<string>(PrioritizationAttributes.Name),
+                [UnfundedRequestsAttributes.StateRequirement] = prio.ToEntityReference(),
                 [UnfundedRequestsAttributes.HigherLevelUFR] = new EntityReference(EntityNames.UnfundedRequests, oprId),
                 [UnfundedRequestsAttributes.SpendPlanGenerated] = false,
             };
-            CopyIfSet(pf, PrioritizationFundingAttributes.LineOfAccounting, ufr, UnfundedRequestsAttributes.LineOfAccounting);
-            CopyIfSet(pf, CommonAttributes.OwnerId, ufr, CommonAttributes.OwnerId);
-
-            var prioRef = pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.Prioritization);
-            if (prioRef != null)
-            {
-                var prio = service.Retrieve(EntityNames.Prioritization, prioRef.Id, new ColumnSet(
-                    PrioritizationAttributes.State,
-                    PrioritizationAttributes.StatePriority));
-                CopyIfSet(prio, PrioritizationAttributes.State, ufr, UnfundedRequestsAttributes.State);
-                CopyIfSet(prio, PrioritizationAttributes.StatePriority, ufr, UnfundedRequestsAttributes.Priority);
-            }
+            CopyIfSet(prio, PrioritizationAttributes.FiscalYear, ufr, UnfundedRequestsAttributes.FiscalYear);
+            CopyIfSet(prio, CommonAttributes.OwnerId, ufr, CommonAttributes.OwnerId);
+            CopyIfSet(prio, PrioritizationAttributes.State, ufr, UnfundedRequestsAttributes.State);
+            CopyIfSet(prio, PrioritizationAttributes.StatePriority, ufr, UnfundedRequestsAttributes.Priority);
             return ufr;
         }
 

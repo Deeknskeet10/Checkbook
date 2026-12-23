@@ -13,48 +13,42 @@ using Checkbook.Plugins.UnfundedRequests.Helpers;
 namespace Checkbook.Plugins.UnfundedRequests
 {
     /// <summary>
-    /// Custom API handler for <c>book_GenerateUnfundedRequests</c> — the one-time FY27+ UFR
-    /// backfill for funding rows that were already unfunded before
-    /// <see cref="UnfundedRequestGenerator"/> was registered (it only reacts to changes).
+    /// Custom API handler for <c>book_GenerateUnfundedRequests</c> — the one-time FY27+ UFR backfill
+    /// for rows that were already unfunded before <see cref="UnfundedRequestGenerator"/> was
+    /// registered (it only reacts to changes).
     ///
     /// Modes (run in this order):
     /// <list type="number">
-    ///   <item><c>AdoptLegacy</c> — FY27+ State UFRs made by the old flows: anchored on the
-    ///   Prioritization (<c>book_staterequirement</c>), PF lookup empty. Each one is matched to
-    ///   the active PF with the same Prioritization + Requirement Funding. Exactly one match →
-    ///   adopt (set <c>book_prioritizationfunding</c>). None / several / PF already has a State
-    ///   UFR → listed for review. Without this, the State pass would duplicate them.</item>
-    ///   <item><c>CreateOpr</c> — active FY27+ Requirement Fundings with an unfunded amount and
-    ///   no OPR UFR (any state) → create the OPR UFR.</item>
-    ///   <item><c>CreateState</c> — active PFs on an active FY27+ RF, with an unfunded amount, no
-    ///   State UFR on the PF (any state) and no old-flow State UFR on its Prioritization + RF →
-    ///   create the State UFR (and its parent OPR UFR when the RF has none).</item>
+    ///   <item><c>CreateState</c> — active FY27+ Prioritizations (any approval status) on an active Requirement,
+    ///   unfunded amount above 0, no State UFR (any status) → create the State UFR, and the parent OPR
+    ///   UFR for the Requirement + FY when there is none.</item>
+    ///   <item><c>CreateOpr</c> — directly funded Requirements (no active Prioritization in the FY) whose
+    ///   active RFs in that FY add up to an unfunded amount above 0, no OPR UFR (any status) → create the
+    ///   OPR UFR and write its amount. Rows are RFs; an RF stands for its (Requirement, FY) pair.</item>
     /// </list>
     ///
     /// Two call shapes:
     /// <list type="bullet">
-    ///   <item><b>Dry run</b> (<c>DryRun</c> true or missing): pages through the mode's rows,
-    ///   returns counters, sample ids and <c>actionIds</c> — every row the write would act on.
-    ///   Loop on <c>NextToken</c>.</item>
-    ///   <item><b>Write</b> (<c>DryRun</c> false): <c>RecordId</c> is required — one row per call.
-    ///   The row is checked again with the same rules, then created / adopted. One row per call
-    ///   because a Custom API runs in one database transaction: a failed write rolls back the
-    ///   whole call and cannot be caught and skipped, so batching would let one bad row undo or
-    ///   block the rest. A failed row returns an error and changes nothing.</item>
+    ///   <item><b>Dry run</b> (<c>DryRun</c> true or missing): pages through the mode's rows, returns
+    ///   counters, sample ids and <c>actionIds</c> — every row the write would act on. Loop on
+    ///   <c>NextToken</c>.</item>
+    ///   <item><b>Write</b> (<c>DryRun</c> false): <c>RecordId</c> is required — one row per call. The row
+    ///   is checked again with the same rules, then acted on. One row per call because a Custom API runs
+    ///   in one database transaction: a failed write rolls back the whole call and cannot be caught and
+    ///   skipped, so batching would let one bad row undo or block the rest.</item>
     /// </list>
     ///
-    /// Create-only, unlike the live generator: an inactive UFR is never reactivated (the State
-    /// "remove" and NPM "deny" workflows deactivate UFRs on purpose). PFs whose parent OPR UFR is
-    /// inactive are skipped and reported. Same unfunded / legacy-FY rules (<see cref="UfrRules"/>)
-    /// and the same new-row shape (<see cref="UfrFactory"/>) as the live generator; the old
-    /// flows' exclusions (unapproved Requirement, MDEP RISK, no LOA, State ≤ $10) are not
+    /// Create-only for UFRs, unlike the live generator: an inactive UFR is never reactivated.
+    /// Prioritizations whose parent OPR UFR is inactive are skipped and reported. Same rules
+    /// (<see cref="UfrRules"/>) and the same new-row shape (<see cref="UfrFactory"/>) as the live
+    /// generator; the old flows' exclusions (unapproved Requirement, MDEP RISK, State ≤ $10) are not
     /// applied, only counted.
     ///
-    /// Inputs: <c>Mode</c> (string, required), <c>DryRun</c> (bool, default true),
-    /// <c>RecordId</c> (string GUID — required when DryRun is false), <c>FiscalYear</c> (int,
-    /// optional — the book_newfiscalyear value, e.g. 2027), <c>PageSize</c> (int, optional,
-    /// 50–1000, default 500), <c>NextToken</c> (string, optional).
-    /// Outputs: <c>Summary</c> (string — JSON), <c>NextToken</c> (string — empty when done).
+    /// Inputs: <c>Mode</c> (string, required), <c>DryRun</c> (bool, default true), <c>RecordId</c>
+    /// (string GUID — required when DryRun is false), <c>FiscalYear</c> (int, optional — the
+    /// fiscal-year value, e.g. 2027), <c>PageSize</c> (int, optional, 50–1000, default 500),
+    /// <c>NextToken</c> (string, optional). Outputs: <c>Summary</c> (string — JSON), <c>NextToken</c>
+    /// (string — empty when done).
     ///
     /// Reads run as SYSTEM (rows belong to every state's business unit); writes go through
     /// <see cref="ElevatedService.ForGeneratedRecords"/> like the live generator. Only a System
@@ -64,9 +58,10 @@ namespace Checkbook.Plugins.UnfundedRequests
     {
         private const string MessageName = "book_GenerateUnfundedRequests";
 
-        public const string ModeAdoptLegacy = "AdoptLegacy";
-        public const string ModeCreateOpr = "CreateOpr";
         public const string ModeCreateState = "CreateState";
+        public const string ModeCreateOpr = "CreateOpr";
+
+        private static readonly string[] Modes = { ModeCreateState, ModeCreateOpr };
 
         // Sandbox kill is 120s; stop starting new pages after 90s (one page is a handful of queries).
         private static readonly TimeSpan TimeBudget = TimeSpan.FromSeconds(90);
@@ -79,9 +74,7 @@ namespace Checkbook.Plugins.UnfundedRequests
         private const decimal OldFlowStateMinimum = 10m;
         private const string RiskMdepName = "RISK";
 
-        private const string ReqAlias = "req";
         private const string MdepAlias = "mdep";
-        private const string RfAlias = "rf";
         private const string MdepId = "book_mdepid";
         private const string MdepName = "book_name";
 
@@ -89,25 +82,21 @@ namespace Checkbook.Plugins.UnfundedRequests
         private const string Scanned = "Scanned";
         private const string Candidates = "Candidates";
         private const string SkippedLegacyFy = "SkippedLegacyFy";
+        private const string SkippedNoRequirement = "SkippedNoRequirement";
+        private const string SkippedRequirementInactive = "SkippedRequirementInactive";
+        private const string SkippedPrioritized = "SkippedPrioritized";             // CreateOpr: CreateState handles it
+        private const string SkippedSamePair = "SkippedSamePair";                   // CreateOpr: pair already seen in this call
         private const string NoUnfundedAmount = "NoUnfundedAmount";
         private const string AlreadyHasUfr = "AlreadyHasUfr";
         private const string SkippedInactiveUfr = "SkippedInactiveUfr";             // inactive, no decision — the live generator would reactivate it
         private const string SkippedClosedByDecision = "SkippedClosedByDecision";   // inactive, State removed / NPM denied — stays closed
         private const string SkippedParentClosedByDecision = "SkippedParentClosedByDecision";
-        private const string SkippedNoRequirementFunding = "SkippedNoRequirementFunding";
-        private const string SkippedRfMissingOrInactive = "SkippedRfMissingOrInactive";
-        private const string SkippedLegacyAnchor = "SkippedLegacyAnchor";
         private const string SkippedParentInactive = "SkippedParentInactive";
         private const string ParentOprMissing = "ParentOprMissing";
         private const string CreatedParentOpr = "CreatedParentOpr";
         private const string WithUnapprovedRequirement = "WithUnapprovedRequirement";
         private const string WithRiskMdep = "WithRiskMdep";
-        private const string WithNoLoa = "WithNoLoa";
         private const string WithAmountUpTo10 = "WithAmountUpTo10";
-        private const string AdoptInactiveUfr = "AdoptInactiveUfr";
-        private const string ReviewNoMatchingPf = "ReviewNoMatchingPf";
-        private const string ReviewSeveralMatchingPfs = "ReviewSeveralMatchingPfs";
-        private const string ReviewPfAlreadyHasUfr = "ReviewPfAlreadyHasUfr";
         private const string NotFound = "NotFound";
 
         private enum UfrPresence { None = 0, InactiveOnly = 1, Active = 2 }
@@ -128,11 +117,10 @@ namespace Checkbook.Plugins.UnfundedRequests
             public ITracingService Tracing;
             public UfrBackfillReport Report;
             public bool DryRun;
-            public readonly HashSet<Guid> ClaimedPfs = new HashSet<Guid>(); // AdoptLegacy: matched in this call
-            public readonly List<Guid> ActionIds = new List<Guid>();         // dry run: rows the write would act on
+            public readonly HashSet<string> SeenPairs = new HashSet<string>(); // CreateOpr
+            public readonly List<Guid> ActionIds = new List<Guid>();          // dry run: rows the write would act on
 
             public string CreateCounter => DryRun ? "WouldCreate" : "Created";
-            public string AdoptCounter => DryRun ? "WouldAdopt" : "Adopted";
         }
 
         protected override void ExecutePlugin(
@@ -235,7 +223,7 @@ namespace Checkbook.Plugins.UnfundedRequests
             run.Report.Pages = 1;
             if (rows.Count == 0)
             {
-                // Inactive, deleted, outside the FY filter, or (AdoptLegacy) already adopted.
+                // Inactive, deleted, or outside the FY filter.
                 run.Report.Count(NotFound, recordId);
             }
             else
@@ -269,9 +257,8 @@ namespace Checkbook.Plugins.UnfundedRequests
         {
             switch (mode)
             {
-                case ModeCreateOpr: ProcessOprPage(run, rows); break;
                 case ModeCreateState: ProcessStatePage(run, rows); break;
-                case ModeAdoptLegacy: ProcessAdoptPage(run, rows); break;
+                case ModeCreateOpr: ProcessOprPage(run, rows); break;
             }
         }
 
@@ -283,50 +270,33 @@ namespace Checkbook.Plugins.UnfundedRequests
             QueryExpression query;
             switch (mode)
             {
+                case ModeCreateState:
+                {
+                    var columns = new ColumnSet(UfrFactory.PrioritizationColumns);
+                    columns.AddColumns(UfrRules.PrioritizationAmountColumns);
+                    query = new QueryExpression(EntityNames.Prioritization) { ColumnSet = columns };
+                    query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
+                    if (fiscalYear.HasValue)
+                        query.Criteria.AddCondition(PrioritizationAttributes.FiscalYear, ConditionOperator.Equal, fiscalYear.Value);
+                    AddMdepLink(query, PrioritizationAttributes.MDEP);
+                    break;
+                }
+
                 case ModeCreateOpr:
-                    query = new QueryExpression(EntityNames.RequirementFunding) { ColumnSet = RequirementFundingColumns() };
+                {
+                    query = new QueryExpression(EntityNames.RequirementFunding)
+                    {
+                        ColumnSet = new ColumnSet(
+                            RequirementFundingAttributes.Requirement,
+                            RequirementFundingAttributes.FiscalYear,
+                            CommonAttributes.StateCode),
+                    };
                     query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
                     if (fiscalYear.HasValue)
                         query.Criteria.AddCondition(RequirementFundingAttributes.FiscalYear, ConditionOperator.Equal, fiscalYear.Value);
-                    AddRequirementFundingFlagLinks(query);
+                    AddMdepLink(query, RequirementFundingAttributes.MDEP);
                     break;
-
-                case ModeCreateState:
-                    var pfColumns = new ColumnSet(UfrFactory.PrioritizationFundingColumns);
-                    pfColumns.AddColumns(
-                        PrioritizationFundingAttributes.ValidatedAmount,
-                        PrioritizationFundingAttributes.FundedAmount,
-                        PrioritizationFundingAttributes.RequirementFunding,
-                        CommonAttributes.StateCode);
-                    query = new QueryExpression(EntityNames.PrioritizationFunding) { ColumnSet = pfColumns };
-                    query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
-                    if (fiscalYear.HasValue)
-                    {
-                        var rf = query.AddLink(EntityNames.RequirementFunding,
-                            PrioritizationFundingAttributes.RequirementFunding, RequirementFundingAttributes.Id, JoinOperator.Inner);
-                        rf.LinkCriteria.AddCondition(RequirementFundingAttributes.FiscalYear, ConditionOperator.Equal, fiscalYear.Value);
-                    }
-                    break;
-
-                case ModeAdoptLegacy:
-                    query = new QueryExpression(EntityNames.UnfundedRequests)
-                    {
-                        ColumnSet = new ColumnSet(
-                            UnfundedRequestsAttributes.StateRequirement,
-                            UnfundedRequestsAttributes.RequirementFunding,
-                            CommonAttributes.StateCode),
-                    };
-                    query.Criteria.AddCondition(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State);
-                    query.Criteria.AddCondition(UnfundedRequestsAttributes.PrioritizationFunding, ConditionOperator.Null);
-                    query.Criteria.AddCondition(UnfundedRequestsAttributes.StateRequirement, ConditionOperator.NotNull);
-                    var link = query.AddLink(EntityNames.RequirementFunding,
-                        UnfundedRequestsAttributes.RequirementFunding, RequirementFundingAttributes.Id,
-                        fiscalYear.HasValue ? JoinOperator.Inner : JoinOperator.LeftOuter);
-                    link.EntityAlias = RfAlias;
-                    link.Columns = new ColumnSet(RequirementFundingAttributes.FiscalYear);
-                    if (fiscalYear.HasValue)
-                        link.LinkCriteria.AddCondition(RequirementFundingAttributes.FiscalYear, ConditionOperator.Equal, fiscalYear.Value);
-                    break;
+                }
 
                 default:
                     throw new InvalidPluginExecutionException($"Unknown mode {mode}.");
@@ -339,30 +309,134 @@ namespace Checkbook.Plugins.UnfundedRequests
             return query;
         }
 
-        // ── CreateOpr ────────────────────────────────────────────────────────
+        /// <summary>Outer link for the old-flow "MDEP RISK" count.</summary>
+        private static void AddMdepLink(QueryExpression query, string mdepLookup)
+        {
+            var mdep = query.AddLink(EntityNames.MDEP, mdepLookup, MdepId, JoinOperator.LeftOuter);
+            mdep.EntityAlias = MdepAlias;
+            mdep.Columns = new ColumnSet(MdepName);
+        }
+
+        // ── CreateState ──────────────────────────────────────────────────────
+
+        private static void ProcessStatePage(Run run, IList<Entity> prios)
+        {
+            var report = run.Report;
+            var reqIds = DistinctIds(prios, PrioritizationAttributes.Requirement);
+
+            var requirements = LoadRequirements(run.Reader, reqIds);
+            var opr = LoadOprHits(run.Reader, reqIds);
+            var state = LoadUfrHits(run.Reader, UfrTypeValues.State, UnfundedRequestsAttributes.StateRequirement,
+                prios.Select(p => p.Id).ToList());
+
+            foreach (var prio in prios)
+            {
+                report.Count(Scanned);
+
+                if (UfrRules.IsLegacyPrioritization(prio)) { report.Count(SkippedLegacyFy); continue; }
+
+                var reqRef = prio.GetAttributeValue<EntityReference>(PrioritizationAttributes.Requirement);
+                if (reqRef == null) { report.Count(SkippedNoRequirement, prio.Id); continue; }
+                if (!requirements.TryGetValue(reqRef.Id, out var requirement) || !UfrRules.IsActive(requirement))
+                {
+                    report.Count(SkippedRequirementInactive, prio.Id);
+                    continue;
+                }
+
+                var unfunded = UfrRules.PrioritizationUnfunded(prio);
+                if (unfunded <= 0m) { report.Count(NoUnfundedAmount); continue; }
+
+                report.Count(Candidates);
+
+                var presence = Presence(state, prio.Id);
+                if (presence == UfrPresence.Active) { report.Count(AlreadyHasUfr); continue; }
+                if (presence == UfrPresence.InactiveOnly)
+                {
+                    report.Count(state[prio.Id].ClosedByDecision ? SkippedClosedByDecision : SkippedInactiveUfr, prio.Id);
+                    continue;
+                }
+
+                var fy = UfrRules.FiscalYearOf(prio, PrioritizationAttributes.FiscalYear).Value; // not legacy ⇒ set
+                var pair = PairKey(reqRef.Id, fy);
+                var parent = Presence(opr, pair);
+                if (parent == UfrPresence.InactiveOnly)
+                {
+                    report.Count(opr[pair].ClosedByDecision ? SkippedParentClosedByDecision : SkippedParentInactive, prio.Id);
+                    continue;
+                }
+                if (parent == UfrPresence.None) report.Count(ParentOprMissing, prio.Id);
+
+                if (run.DryRun)
+                {
+                    run.ActionIds.Add(prio.Id);
+                }
+                else
+                {
+                    Guid oprId;
+                    if (parent == UfrPresence.Active)
+                    {
+                        oprId = opr[pair].ActiveId;
+                    }
+                    else
+                    {
+                        oprId = run.Writer.Create(UfrFactory.NewOprUfr(requirement, fy));
+                        opr[pair] = new UfrHit { Presence = UfrPresence.Active, ActiveId = oprId };
+                        report.Count(CreatedParentOpr, reqRef.Id);
+                        run.Tracing.Trace($"Created parent OPR UFR {oprId} for Requirement {reqRef.Id} FY{fy}.");
+                    }
+
+                    // UnfundedRequestRollup (Create step) refreshes the parent's amounts.
+                    var id = run.Writer.Create(UfrFactory.NewStateUfr(prio, oprId));
+                    run.Tracing.Trace($"Created State UFR {id} for Prioritization {prio.Id} (parent {oprId}).");
+                }
+                report.Count(run.CreateCounter, prio.Id);
+                CountOldFlowExclusions(report, requirement, prio, unfunded);
+            }
+        }
+
+        // ── CreateOpr (directly funded Requirements) ─────────────────────────
 
         private static void ProcessOprPage(Run run, IList<Entity> rfs)
         {
             var report = run.Report;
-            var opr = LoadUfrHits(run.Reader, UfrTypeValues.OPR,
-                UnfundedRequestsAttributes.KeyColumnRequirementFunding, rfs.Select(r => r.Id).ToList());
+            var reqIds = DistinctIds(rfs, RequirementFundingAttributes.Requirement);
+
+            var requirements = LoadRequirements(run.Reader, reqIds);
+            var prioritized = LoadPrioritizedPairs(run.Reader, reqIds);
+            var directTotals = LoadDirectTotals(run.Reader, reqIds);
+            var opr = LoadOprHits(run.Reader, reqIds);
 
             foreach (var rf in rfs)
             {
                 report.Count(Scanned);
+
                 if (UfrRules.IsLegacy(rf)) { report.Count(SkippedLegacyFy); continue; }
 
-                var unfunded = UfrRules.RequirementFundingUnfunded(rf);
+                var reqRef = rf.GetAttributeValue<EntityReference>(RequirementFundingAttributes.Requirement);
+                if (reqRef == null) { report.Count(SkippedNoRequirement, rf.Id); continue; }
+                if (!requirements.TryGetValue(reqRef.Id, out var requirement) || !UfrRules.IsActive(requirement))
+                {
+                    report.Count(SkippedRequirementInactive, rf.Id);
+                    continue;
+                }
+
+                var fy = UfrRules.FiscalYearOf(rf, RequirementFundingAttributes.FiscalYear).Value; // not legacy ⇒ set
+                var pair = PairKey(reqRef.Id, fy);
+                if (!run.SeenPairs.Add(pair)) { report.Count(SkippedSamePair); continue; }
+                if (prioritized.Contains(pair)) { report.Count(SkippedPrioritized); continue; }
+
+                var unfunded = directTotals.TryGetValue(pair, out var total) ? total : 0m;
                 if (unfunded <= 0m) { report.Count(NoUnfundedAmount); continue; }
 
                 report.Count(Candidates);
-                switch (Presence(opr, rf.Id))
+
+                switch (Presence(opr, pair))
                 {
                     case UfrPresence.Active:
                         report.Count(AlreadyHasUfr);
                         break;
                     case UfrPresence.InactiveOnly:
-                        report.Count(opr[rf.Id].ClosedByDecision ? SkippedClosedByDecision : SkippedInactiveUfr, rf.Id);
+                        report.Count(opr[pair].ClosedByDecision ? SkippedClosedByDecision : SkippedInactiveUfr, rf.Id);
                         break;
                     default:
                         if (run.DryRun)
@@ -371,194 +445,52 @@ namespace Checkbook.Plugins.UnfundedRequests
                         }
                         else
                         {
-                            var id = run.Writer.Create(UfrFactory.NewOprUfr(run.Reader, rf));
-                            run.Tracing.Trace($"Created OPR UFR {id} for RF {rf.Id}.");
+                            var id = run.Writer.Create(UfrFactory.NewOprUfr(requirement, fy));
+                            UfrRollupHelper.Recalculate(run.Writer, new[] { id }, run.Tracing);
+                            run.Tracing.Trace($"Created OPR UFR {id} for directly funded Requirement {reqRef.Id} FY{fy}.");
                         }
                         report.Count(run.CreateCounter, rf.Id);
-                        CountOldFlowExclusions(report, rf, null);
+                        CountOldFlowExclusions(report, requirement, rf, null);
                         break;
                 }
             }
         }
 
-        // ── CreateState ──────────────────────────────────────────────────────
-
-        private static void ProcessStatePage(Run run, IList<Entity> pfs)
-        {
-            var report = run.Report;
-            var rfIds = DistinctIds(pfs, PrioritizationFundingAttributes.RequirementFunding);
-            var prioIds = DistinctIds(pfs, PrioritizationFundingAttributes.Prioritization);
-
-            var rfs = LoadRequirementFundings(run.Reader, rfIds);
-            var opr = LoadUfrHits(run.Reader, UfrTypeValues.OPR, UnfundedRequestsAttributes.KeyColumnRequirementFunding, rfIds);
-            var state = LoadUfrHits(run.Reader, UfrTypeValues.State, UnfundedRequestsAttributes.PrioritizationFunding,
-                pfs.Select(p => p.Id).ToList());
-            var legacy = LoadLegacyStateUfrs(run.Reader, prioIds);
-
-            foreach (var pf in pfs)
-            {
-                report.Count(Scanned);
-
-                var rfRef = pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.RequirementFunding);
-                if (rfRef == null) { report.Count(SkippedNoRequirementFunding, pf.Id); continue; }
-
-                if (!rfs.TryGetValue(rfRef.Id, out var rf) || !UfrRules.IsActive(rf))
-                {
-                    report.Count(SkippedRfMissingOrInactive);
-                    continue;
-                }
-                if (UfrRules.IsLegacy(rf)) { report.Count(SkippedLegacyFy); continue; }
-
-                var unfunded = UfrRules.PrioritizationFundingUnfunded(pf);
-                if (unfunded <= 0m) { report.Count(NoUnfundedAmount); continue; }
-
-                report.Count(Candidates);
-
-                var presence = Presence(state, pf.Id);
-                if (presence == UfrPresence.Active) { report.Count(AlreadyHasUfr); continue; }
-                if (presence == UfrPresence.InactiveOnly)
-                {
-                    report.Count(state[pf.Id].ClosedByDecision ? SkippedClosedByDecision : SkippedInactiveUfr, pf.Id);
-                    continue;
-                }
-
-                var prioRef = pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.Prioritization);
-                if (prioRef != null && legacy.TryGetValue(prioRef.Id, out var legacyRfs) &&
-                    legacyRfs.Any(id => id == Guid.Empty || id == rfRef.Id))
-                {
-                    report.Count(SkippedLegacyAnchor, pf.Id); // AdoptLegacy handles (or lists) it
-                    continue;
-                }
-
-                var parent = Presence(opr, rfRef.Id);
-                if (parent == UfrPresence.InactiveOnly)
-                {
-                    report.Count(opr[rfRef.Id].ClosedByDecision ? SkippedParentClosedByDecision : SkippedParentInactive, pf.Id);
-                    continue;
-                }
-                if (parent == UfrPresence.None) report.Count(ParentOprMissing, pf.Id);
-
-                if (run.DryRun)
-                {
-                    run.ActionIds.Add(pf.Id);
-                }
-                else
-                {
-                    Guid oprId;
-                    if (parent == UfrPresence.Active)
-                    {
-                        oprId = opr[rfRef.Id].ActiveId;
-                    }
-                    else
-                    {
-                        oprId = run.Writer.Create(UfrFactory.NewOprUfr(run.Reader, rf));
-                        opr[rfRef.Id] = new UfrHit { Presence = UfrPresence.Active, ActiveId = oprId };
-                        report.Count(CreatedParentOpr, rfRef.Id);
-                        run.Tracing.Trace($"Created parent OPR UFR {oprId} for RF {rfRef.Id}.");
-                    }
-
-                    var id = run.Writer.Create(UfrFactory.NewStateUfr(run.Reader, pf, rfRef, oprId));
-                    run.Tracing.Trace($"Created State UFR {id} for PF {pf.Id} (parent {oprId}).");
-                }
-                report.Count(run.CreateCounter, pf.Id);
-                CountOldFlowExclusions(report, rf, unfunded);
-            }
-        }
-
-        // ── AdoptLegacy ──────────────────────────────────────────────────────
-
-        private static void ProcessAdoptPage(Run run, IList<Entity> ufrs)
-        {
-            var report = run.Report;
-            var prioIds = DistinctIds(ufrs, UnfundedRequestsAttributes.StateRequirement);
-            var pfsByPrio = LoadActivePfsByPrioritization(run.Reader, prioIds);
-            var allPfIds = pfsByPrio.Values.SelectMany(list => list.Select(p => p.PfId)).Distinct().ToList();
-            var linked = LoadUfrHits(run.Reader, UfrTypeValues.State, UnfundedRequestsAttributes.PrioritizationFunding, allPfIds);
-
-            foreach (var ufr in ufrs)
-            {
-                report.Count(Scanned);
-
-                var rfRef = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.RequirementFunding);
-                if (rfRef == null) { report.Count(SkippedNoRequirementFunding, ufr.Id); continue; }
-
-                var fy = AliasedValueHelper.GetInt(ufr, RfAlias + "." + RequirementFundingAttributes.FiscalYear);
-                if (UfrRules.IsLegacy(fy == 0 ? (int?)null : fy)) { report.Count(SkippedLegacyFy); continue; }
-
-                report.Count(Candidates);
-
-                var prioId = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.StateRequirement).Id;
-                var matches = pfsByPrio.TryGetValue(prioId, out var list)
-                    ? list.Where(p => p.RfId == rfRef.Id).Select(p => p.PfId).ToList()
-                    : new List<Guid>();
-
-                if (matches.Count == 0) { report.Count(ReviewNoMatchingPf, ufr.Id); continue; }
-                if (matches.Count > 1) { report.Count(ReviewSeveralMatchingPfs, ufr.Id); continue; }
-
-                var pfId = matches[0];
-                if (Presence(linked, pfId) != UfrPresence.None || run.ClaimedPfs.Contains(pfId))
-                {
-                    report.Count(ReviewPfAlreadyHasUfr, ufr.Id);
-                    continue;
-                }
-
-                run.ClaimedPfs.Add(pfId);
-                if (run.DryRun)
-                {
-                    run.ActionIds.Add(ufr.Id);
-                }
-                else
-                {
-                    // Only fills the empty anchor — amounts, status and parent link are left as they are.
-                    run.Writer.Update(new Entity(EntityNames.UnfundedRequests, ufr.Id)
-                    {
-                        [UnfundedRequestsAttributes.PrioritizationFunding] =
-                            new EntityReference(EntityNames.PrioritizationFunding, pfId),
-                    });
-                    run.Tracing.Trace($"Adopted UFR {ufr.Id} → PF {pfId}.");
-                }
-                report.Count(run.AdoptCounter, ufr.Id);
-                if (!UfrRules.IsActive(ufr)) report.Count(AdoptInactiveUfr);
-            }
-        }
-
         // ── Batch lookups (one query per page) ───────────────────────────────
 
-        private static ColumnSet RequirementFundingColumns()
-        {
-            var columns = new ColumnSet(UfrFactory.RequirementFundingColumns);
-            columns.AddColumns(
-                RequirementFundingAttributes.ValidatedAmount,
-                RequirementFundingAttributes.FundedAmount,
-                RequirementFundingAttributes.FiscalYear,
-                RequirementFundingAttributes.MDEP,
-                CommonAttributes.StateCode);
-            return columns;
-        }
+        private static string PairKey(Guid requirementId, int fiscalYear) => requirementId.ToString("N") + "|" + fiscalYear;
 
-        /// <summary>Outer links for the old-flow exclusion counts: Requirement approved + MDEP name.</summary>
-        private static void AddRequirementFundingFlagLinks(QueryExpression query)
-        {
-            var req = query.AddLink(EntityNames.Requirements,
-                RequirementFundingAttributes.Requirement, RequirementsAttributes.Id, JoinOperator.LeftOuter);
-            req.EntityAlias = ReqAlias;
-            req.Columns = new ColumnSet(RequirementsAttributes.RequirementApproved);
-
-            var mdep = query.AddLink(EntityNames.MDEP, RequirementFundingAttributes.MDEP, MdepId, JoinOperator.LeftOuter);
-            mdep.EntityAlias = MdepAlias;
-            mdep.Columns = new ColumnSet(MdepName);
-        }
-
-        private static Dictionary<Guid, Entity> LoadRequirementFundings(IOrganizationService reader, List<Guid> ids)
+        private static Dictionary<Guid, Entity> LoadRequirements(IOrganizationService reader, List<Guid> ids)
         {
             var result = new Dictionary<Guid, Entity>();
             if (ids.Count == 0) return result;
 
-            var query = new QueryExpression(EntityNames.RequirementFunding) { ColumnSet = RequirementFundingColumns() };
-            query.Criteria.AddCondition(RequirementFundingAttributes.Id, ConditionOperator.In, ids.Cast<object>().ToArray());
-            AddRequirementFundingFlagLinks(query);
+            var query = new QueryExpression(EntityNames.Requirements) { ColumnSet = new ColumnSet(UfrFactory.RequirementColumns) };
+            query.Criteria.AddCondition(RequirementsAttributes.Id, ConditionOperator.In, ids.Cast<object>().ToArray());
+            foreach (var req in RetrieveAll(reader, query)) result[req.Id] = req;
+            return result;
+        }
 
-            foreach (var rf in RetrieveAll(reader, query)) result[rf.Id] = rf;
+        /// <summary>FY27+ OPR UFRs (any status) of the given Requirements, keyed by (Requirement, FY).</summary>
+        private static Dictionary<string, UfrHit> LoadOprHits(IOrganizationService reader, List<Guid> requirementIds)
+        {
+            var result = new Dictionary<string, UfrHit>();
+            if (requirementIds.Count == 0) return result;
+
+            var columns = new ColumnSet(UfrRules.DecisionColumns);
+            columns.AddColumns(UnfundedRequestsAttributes.Requirement, UnfundedRequestsAttributes.FiscalYear, CommonAttributes.StateCode);
+            var query = new QueryExpression(EntityNames.UnfundedRequests) { ColumnSet = columns };
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.OPR);
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.FiscalYear, ConditionOperator.NotNull);
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.Requirement, ConditionOperator.In, requirementIds.Cast<object>().ToArray());
+
+            foreach (var ufr in RetrieveAll(reader, query))
+            {
+                var req = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.Requirement);
+                var fy = UfrRules.FiscalYearOf(ufr, UnfundedRequestsAttributes.FiscalYear);
+                if (req == null || !fy.HasValue) continue;
+                Record(result, PairKey(req.Id, fy.Value), ufr);
+            }
             return result;
         }
 
@@ -566,6 +498,7 @@ namespace Checkbook.Plugins.UnfundedRequests
         private static Dictionary<Guid, UfrHit> LoadUfrHits(
             IOrganizationService reader, int ufrType, string anchorLookup, List<Guid> anchorIds)
         {
+            var byKey = new Dictionary<string, UfrHit>();
             var result = new Dictionary<Guid, UfrHit>();
             if (anchorIds.Count == 0) return result;
 
@@ -579,76 +512,78 @@ namespace Checkbook.Plugins.UnfundedRequests
             {
                 var anchor = ufr.GetAttributeValue<EntityReference>(anchorLookup);
                 if (anchor == null) continue;
-
-                if (!result.TryGetValue(anchor.Id, out var hit))
-                    result[anchor.Id] = hit = new UfrHit { Presence = UfrPresence.InactiveOnly };
-                if (UfrRules.IsActive(ufr))
-                {
-                    if (hit.Presence != UfrPresence.Active)
-                    {
-                        hit.Presence = UfrPresence.Active;
-                        hit.ActiveId = ufr.Id;
-                    }
-                }
-                else if (UfrRules.IsClosedByDecision(ufr))
-                {
-                    hit.ClosedByDecision = true;
-                }
+                Record(byKey, anchor.Id.ToString("N"), ufr);
+                result[anchor.Id] = byKey[anchor.Id.ToString("N")];
             }
             return result;
         }
 
-        /// <summary>
-        /// Old-flow State UFRs (PF lookup empty) by Prioritization → their RF ids
-        /// (<see cref="Guid.Empty"/> when the UFR has no RF). Any state.
-        /// </summary>
-        private static Dictionary<Guid, List<Guid>> LoadLegacyStateUfrs(IOrganizationService reader, List<Guid> prioIds)
+        /// <summary>Folds one UFR into the per-key hit: any active row wins; an inactive one notes a decision.</summary>
+        private static void Record(Dictionary<string, UfrHit> map, string key, Entity ufr)
         {
-            var result = new Dictionary<Guid, List<Guid>>();
-            if (prioIds.Count == 0) return result;
-
-            var query = new QueryExpression(EntityNames.UnfundedRequests)
+            if (!map.TryGetValue(key, out var hit))
+                map[key] = hit = new UfrHit { Presence = UfrPresence.InactiveOnly };
+            if (UfrRules.IsActive(ufr))
             {
-                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.StateRequirement, UnfundedRequestsAttributes.RequirementFunding),
-            };
-            query.Criteria.AddCondition(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State);
-            query.Criteria.AddCondition(UnfundedRequestsAttributes.PrioritizationFunding, ConditionOperator.Null);
-            query.Criteria.AddCondition(UnfundedRequestsAttributes.StateRequirement, ConditionOperator.In, prioIds.Cast<object>().ToArray());
-
-            foreach (var ufr in RetrieveAll(reader, query))
-            {
-                var prioId = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.StateRequirement).Id;
-                var rfId = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.RequirementFunding)?.Id ?? Guid.Empty;
-                if (!result.TryGetValue(prioId, out var list)) result[prioId] = list = new List<Guid>();
-                list.Add(rfId);
+                if (hit.Presence != UfrPresence.Active)
+                {
+                    hit.Presence = UfrPresence.Active;
+                    hit.ActiveId = ufr.Id;
+                }
             }
-            return result;
-        }
-
-        private struct PfLink
-        {
-            public Guid PfId;
-            public Guid RfId;
-        }
-
-        private static Dictionary<Guid, List<PfLink>> LoadActivePfsByPrioritization(IOrganizationService reader, List<Guid> prioIds)
-        {
-            var result = new Dictionary<Guid, List<PfLink>>();
-            if (prioIds.Count == 0) return result;
-
-            var query = new QueryExpression(EntityNames.PrioritizationFunding)
+            else if (UfrRules.IsClosedByDecision(ufr))
             {
-                ColumnSet = new ColumnSet(PrioritizationFundingAttributes.Prioritization, PrioritizationFundingAttributes.RequirementFunding),
+                hit.ClosedByDecision = true;
+            }
+        }
+
+        /// <summary>(Requirement, FY) pairs that have an active Prioritization — i.e. not directly funded.</summary>
+        private static HashSet<string> LoadPrioritizedPairs(IOrganizationService reader, List<Guid> requirementIds)
+        {
+            var result = new HashSet<string>();
+            if (requirementIds.Count == 0) return result;
+
+            var query = new QueryExpression(EntityNames.Prioritization)
+            {
+                ColumnSet = new ColumnSet(PrioritizationAttributes.Requirement, PrioritizationAttributes.FiscalYear),
             };
             query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
-            query.Criteria.AddCondition(PrioritizationFundingAttributes.Prioritization, ConditionOperator.In, prioIds.Cast<object>().ToArray());
+            query.Criteria.AddCondition(PrioritizationAttributes.Requirement, ConditionOperator.In, requirementIds.Cast<object>().ToArray());
 
-            foreach (var pf in RetrieveAll(reader, query))
+            foreach (var prio in RetrieveAll(reader, query))
             {
-                var prioId = pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.Prioritization).Id;
-                var rfId = pf.GetAttributeValue<EntityReference>(PrioritizationFundingAttributes.RequirementFunding)?.Id ?? Guid.Empty;
-                if (!result.TryGetValue(prioId, out var list)) result[prioId] = list = new List<PfLink>();
-                list.Add(new PfLink { PfId = pf.Id, RfId = rfId });
+                var req = prio.GetAttributeValue<EntityReference>(PrioritizationAttributes.Requirement);
+                var fy = UfrRules.FiscalYearOf(prio, PrioritizationAttributes.FiscalYear);
+                if (req != null && fy.HasValue) result.Add(PairKey(req.Id, fy.Value));
+            }
+            return result;
+        }
+
+        /// <summary>Σ RF unfunded per (Requirement, FY) over every active RF of the given Requirements.</summary>
+        private static Dictionary<string, decimal> LoadDirectTotals(IOrganizationService reader, List<Guid> requirementIds)
+        {
+            var result = new Dictionary<string, decimal>();
+            if (requirementIds.Count == 0) return result;
+
+            var query = new QueryExpression(EntityNames.RequirementFunding)
+            {
+                ColumnSet = new ColumnSet(
+                    RequirementFundingAttributes.Requirement,
+                    RequirementFundingAttributes.FiscalYear,
+                    RequirementFundingAttributes.ValidatedAmount,
+                    RequirementFundingAttributes.FundedAmount),
+            };
+            query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
+            query.Criteria.AddCondition(RequirementFundingAttributes.Requirement, ConditionOperator.In, requirementIds.Cast<object>().ToArray());
+
+            foreach (var rf in RetrieveAll(reader, query))
+            {
+                var req = rf.GetAttributeValue<EntityReference>(RequirementFundingAttributes.Requirement);
+                var fy = UfrRules.FiscalYearOf(rf, RequirementFundingAttributes.FiscalYear);
+                if (req == null || !fy.HasValue) continue;
+                var key = PairKey(req.Id, fy.Value);
+                result.TryGetValue(key, out var sum);
+                result[key] = sum + UfrRules.RequirementFundingUnfunded(rf);
             }
             return result;
         }
@@ -672,17 +607,14 @@ namespace Checkbook.Plugins.UnfundedRequests
         // ── Small helpers ────────────────────────────────────────────────────
 
         /// <summary>The old flows' exclusions, counted (not applied) among the rows that get a UFR.</summary>
-        private static void CountOldFlowExclusions(UfrBackfillReport report, Entity rf, decimal? stateUnfunded)
+        private static void CountOldFlowExclusions(UfrBackfillReport report, Entity requirement, Entity row, decimal? stateUnfunded)
         {
-            var approved = rf.GetAttributeValue<AliasedValue>(ReqAlias + "." + RequirementsAttributes.RequirementApproved)?.Value as bool?;
-            if (approved != true) report.Count(WithUnapprovedRequirement);
+            if (requirement.GetAttributeValue<bool?>(RequirementsAttributes.RequirementApproved) != true)
+                report.Count(WithUnapprovedRequirement);
 
-            var mdep = AliasedValueHelper.GetString(rf, MdepAlias + "." + MdepName);
+            var mdep = AliasedValueHelper.GetString(row, MdepAlias + "." + MdepName);
             if (mdep != null && string.Equals(mdep.Trim(), RiskMdepName, StringComparison.OrdinalIgnoreCase))
                 report.Count(WithRiskMdep);
-
-            if (rf.GetAttributeValue<EntityReference>(RequirementFundingAttributes.LineOfAccounting) == null)
-                report.Count(WithNoLoa);
 
             if (stateUnfunded.HasValue && stateUnfunded.Value <= OldFlowStateMinimum)
                 report.Count(WithAmountUpTo10);
@@ -690,6 +622,9 @@ namespace Checkbook.Plugins.UnfundedRequests
 
         private static UfrPresence Presence(Dictionary<Guid, UfrHit> map, Guid id)
             => map.TryGetValue(id, out var hit) ? hit.Presence : UfrPresence.None;
+
+        private static UfrPresence Presence(Dictionary<string, UfrHit> map, string key)
+            => map.TryGetValue(key, out var hit) ? hit.Presence : UfrPresence.None;
 
         private static List<Guid> DistinctIds(IEnumerable<Entity> rows, string lookup)
         {
@@ -705,8 +640,8 @@ namespace Checkbook.Plugins.UnfundedRequests
         {
             switch (mode)
             {
+                case ModeCreateState: return EntityNames.Prioritization;
                 case ModeCreateOpr: return EntityNames.RequirementFunding;
-                case ModeCreateState: return EntityNames.PrioritizationFunding;
                 default: return EntityNames.UnfundedRequests;
             }
         }
@@ -714,11 +649,11 @@ namespace Checkbook.Plugins.UnfundedRequests
         private static string ReadMode(IPluginExecutionContext context)
         {
             var raw = (ReadString(context, "Mode") ?? string.Empty).Trim();
-            foreach (var mode in new[] { ModeAdoptLegacy, ModeCreateOpr, ModeCreateState })
+            foreach (var mode in Modes)
                 if (string.Equals(raw, mode, StringComparison.OrdinalIgnoreCase)) return mode;
 
             throw new InvalidPluginExecutionException(
-                $"Mode must be {ModeAdoptLegacy}, {ModeCreateOpr} or {ModeCreateState} (got '{raw}').");
+                $"Mode must be {string.Join(", ", Modes)} (got '{raw}').");
         }
 
         /// <summary>Missing DryRun counts as true — a call without it never writes.</summary>

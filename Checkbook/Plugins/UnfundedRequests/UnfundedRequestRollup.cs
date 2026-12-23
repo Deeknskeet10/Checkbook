@@ -8,24 +8,24 @@ using Checkbook.Plugins.UnfundedRequests.Helpers;
 namespace Checkbook.Plugins.UnfundedRequests
 {
     /// <summary>
-    /// Keeps an OPR UFR's <c>book_totalvalidatedamount</c> (Σ validated amount of its child State
-    /// UFRs) correct when the child set changes: a State UFR with a Prioritization Funding is
-    /// created, deleted, linked to / unlinked from a PF, re-parented to another OPR UFR
-    /// (<c>book_higherlevelufr</c>), or deactivated / reactivated (only active children count). Covers the live generator, the backfill (AdoptLegacy sets the
-    /// PF lookup), and manual edits. A change to the PF's own validated amount is handled by
-    /// <see cref="PrioritizationFundingUfrRollup"/>.
+    /// Keeps an FY27+ OPR UFR's plugin-written amounts (<c>book_unfundedamountopr</c>,
+    /// <c>book_totalvalidatedamount</c>) correct when its set of child State UFRs changes: a State UFR
+    /// is created, deleted, re-linked to another Prioritization (<c>book_staterequirement</c>),
+    /// re-parented (<c>book_higherlevelufr</c>), or deactivated / reactivated (only active children
+    /// count). Covers the live generator, the backfill and manual edits. A change to a Prioritization's
+    /// own amounts is handled by <see cref="PrioritizationUfrRollup"/>.
     ///
-    /// Only State UFRs that have a PF count (FY27+). FY26 State UFRs have a parent but no PF, so
-    /// they leave the legacy parent untouched. The write goes to the OPR UFR's total column,
-    /// which is not in this step's filter — no loop, so no depth guard.
+    /// Every parent the row had before or has after is refreshed; <see cref="UfrRollupHelper"/> skips
+    /// anything that is not an FY27+ OPR UFR, so FY26 parents are never written. The write goes to the
+    /// parent's amount columns, which are not in this step's filter — no loop, so no depth guard.
     ///
     /// Registration (Plugin Registration Tool — see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   • Create — book_unfundedrequests — PostOperation, Sync
     ///   • Update — book_unfundedrequests — PostOperation, Sync
-    ///       FilteringAttributes: book_prioritizationfunding, book_higherlevelufr, statecode
-    ///       PreImage "PreImage": book_prioritizationfunding, book_higherlevelufr
+    ///       FilteringAttributes: book_staterequirement, book_higherlevelufr, statecode
+    ///       PreImage "PreImage": book_higherlevelufr
     ///   • Delete — book_unfundedrequests — PostOperation, Sync
-    ///       PreImage "PreImage": book_prioritizationfunding, book_higherlevelufr
+    ///       PreImage "PreImage": book_higherlevelufr
     /// </summary>
     public class UnfundedRequestRollup : PluginBase
     {
@@ -49,10 +49,10 @@ namespace Checkbook.Plugins.UnfundedRequests
                     var pre = TryGetPreImage(context);
                     if (pre == null)
                     {
-                        // Without the pre-image an old parent / old PF cannot be seen. Fail loudly:
-                        // a silent skip would leave the previous parent's total stale.
+                        // Without the pre-image the old parent cannot be seen. Fail loudly: a silent
+                        // skip would leave the previous parent's amounts stale.
                         throw new InvalidPluginExecutionException(
-                            "Pre-image 'PreImage' (book_prioritizationfunding, book_higherlevelufr) is missing on the Update step.");
+                            "Pre-image 'PreImage' (book_higherlevelufr) is missing on the Update step.");
                     }
                     AddParent(parents, pre);
                     AddParent(parents, Merge(pre, GetTarget(context)));
@@ -69,20 +69,16 @@ namespace Checkbook.Plugins.UnfundedRequests
 
             if (parents.Count == 0)
             {
-                tracing.Trace("No State UFR with a PF and a parent — nothing to roll up.");
+                tracing.Trace("No parent UFR — nothing to roll up.");
                 return;
             }
 
             UfrRollupHelper.Recalculate(service, parents, tracing);
         }
 
-        /// <summary>Adds the row's parent OPR UFR when the row is a PF-anchored State UFR.</summary>
         private static void AddParent(List<Guid> parents, Entity ufr)
         {
-            if (ufr == null) return;
-            if (ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.PrioritizationFunding) == null) return;
-
-            var parent = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.HigherLevelUFR);
+            var parent = ufr?.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.HigherLevelUFR);
             if (parent != null) parents.Add(parent.Id);
         }
 

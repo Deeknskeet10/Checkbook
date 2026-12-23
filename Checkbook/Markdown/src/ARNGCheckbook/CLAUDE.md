@@ -159,9 +159,9 @@ State Input (0) → FC Review (1) → State Review (2) → State Approved (3) �
 - `book_pagecostestimateworksheetcew` — Cost estimation worksheet
 - `book_pagedistributionmodal` — Distribution entry modal
 - `book_pagefundingtrackmodal` — Funding track management
-- `book_pagegenerateufrmodal` — UFR generation wizard
-- `book_pagenpmspendplan` — NPM spend plan view
-- `book_pagespendplanufr` — Spend plan UFR management
+- `book_pagegenerateufrmodal` — Page - Generate UFR Modal — **legacy, to be retired** (see repo `CLAUDE.md` → Legacy Components)
+- `book_pagenpmspendplan` — Page - NPM Spend Plan — **legacy, to be retired**
+- `book_pagespendplanufr` — Page - Spend Plan — **legacy, to be retired**
 - `book_pagevalidatefund` — Fund validation page
 
 ---

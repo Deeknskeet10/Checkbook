@@ -7,7 +7,7 @@ Scope: FY2027 and later Prioritizations and their Prioritization Funding (PF,
 `book_prioritizationfunding`) rows. FY26 and earlier (direct `book_requirementfunding` lookup on the
 Prioritization) are out of scope.
 
-Related: [2027 UFR.md](2027%20UFR.md) (State UFRs are anchored on the PF) ·
+Related: [2027 UFR.md](2027%20UFR.md) (since 2026-12-22 State UFRs are anchored on the Prioritization, not the PF, so UFRs no longer wait on this item; the PF-based RF–PF pairing stays the ideal once the sync is fixed) ·
 [2027 Realignment.md](2027%20Realignment.md) · [2027 Realignment - Handover.md](2027%20Realignment%20-%20Handover.md) ·
 [Prioritization-Funding-Reconciliation.md](../Markdown/docs/Prioritization-Funding-Reconciliation.md) (earlier,
 unbuilt design) · [PLUGIN-REGISTRATION.md](../Markdown/Plugins/PLUGIN-REGISTRATION.md).

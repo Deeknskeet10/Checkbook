@@ -1,137 +1,126 @@
 FY2027 UFR - PRODUCTION DEPLOYMENT NOTE
 =======================================
-Prepared 2026-12-20, updated 2026-12-21 (validated-amount rollups). Full background: "2027 UFR.md" (same folder).
-Runbook + counter meanings: devtools/ufr-backfill/README.md
+Updated 2026-12-23. NOT READY: finish the Dev tests (end of this note) before Production.
+Design: "2027 UFR.md". Plugin steps: Markdown\Plugins\PLUGIN-REGISTRATION.md > Unfunded Requests.
+Backfill and counter meanings: devtools\ufr-backfill\README.md.
 
-WHAT THIS DEPLOYS
------------------
-1. Updated UFR generator plugin (UnfundedRequestGenerator): no longer reactivates a UFR
-   that was closed by a decision (State removed / NPM or RI denied). No step changes.
-2. New Custom API book_GenerateUnfundedRequests: one-time backfill that creates the
-   missing FY27 OPR / State UFRs and links old-flow FY27 State UFRs to their PF.
-3. Two new UFR columns + the Rollup UFR plugins (UnfundedRequestRollup,
-   PrioritizationFundingUfrRollup): Validated Amount on each State UFR, and Total
-   Validated Amount on the OPR UFR (sum over its active State UFRs).
-FY26 and earlier are not touched.
+WHAT CHANGES
+------------
+- One OPR UFR per Requirement per fiscal year; one State UFR per Prioritization under it.
+  A directly funded Requirement gets an OPR UFR only.
+- A one-time backfill creates UFRs for rows that are already unfunded.
+- The 324 old-flow FY27 OPR UFRs are deleted by hand. FY26 and earlier are not touched.
 
-BRING TO THE PRODUCTION MACHINE
--------------------------------
-- Checkbook_Plugins.dll  (Plugins\bin\Debug\net462\, built 2026-12-21 or later -
-                          the earlier 12-20 build has no rollup plugins)
-- The DLL currently registered in Production (for rollback)
-- devtools\ufr-backfill\create-api-parameters.js
-- devtools\ufr-backfill\ufr-backfill-console.js
-- devtools\ufr-backfill\ufr-rollup-console.js
-Nothing needs Python or PowerShell. Scripts run in the browser console (F12).
+BRING
+-----
+- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-23 or later)
+- The DLL now registered in Production (for rollback)
+- devtools\ufr-backfill\ create-api-parameters.js, ufr-backfill-console.js, ufr-rollup-console.js
 Sign in as System Administrator or Book - Checkbook Administrator.
 
-BEFORE YOU START - CONFIRM IN PRODUCTION
-----------------------------------------
-[ ] book_unfundedrequests has lookup book_prioritizationfunding
-[ ] Alternate key (PF + UFR Type) on book_unfundedrequests exists and is ACTIVE
-[ ] book_unfundedamount formula reads the PF for FY27 State UFRs
-[ ] "UFR - Generate Request" / "UFR - Generate All Requests" do not create FY27 UFRs
-    (limit to FY26 and earlier; do NOT simply turn off unless the FY26 UFR cycle is done)
-[ ] UnfundedRequestGenerator's 3 async steps are registered
-[ ] Columns on book_unfundedrequests do not exist yet under another name
-    (book_validatedamount, book_totalvalidatedamount) - if they do, STOP and report
-If any of these is missing, STOP - the backfill will fail or create duplicates.
+NOTE: the DLL is the whole plugin project, not only UFR. It also carries the Spend Plan changes,
+which need column book_plannedcompleted on Spend Plan (see "2027 Spend Plan.md" > Rollout).
+Check Markdown\Plugins\REGISTRATION-TODO.md for anything else still pending.
 
-STEP 1 - PLUGIN (Plugin Registration Tool)
-------------------------------------------
-- Update assembly Checkbook_Plugins with the new DLL.
-- Check that plugin GenerateUnfundedRequestsPlugin appears under the assembly.
-- Do NOT add a step for it by hand.
+1. SCHEMA (maker portal, table Unfunded Requests)
+-------------------------------------------------
+Columns:
+[ ] book_fiscalyear ............ Choice, global Fiscal Year choices
+[ ] book_unfundedamountopr ..... Decimal
+[ ] book_totalvalidatedamount .. Decimal
+[ ] book_requirementupdatedon .. Date and Time
+[ ] book_validatedamount ....... Formula:
+      If(IsBlank(book_StateRequirement), 0.0, book_StateRequirement.book_validatedamount)
+[ ] book_unfundedamount ........ Formula:
+      If(IsBlank(book_State),
+         If(IsBlank(book_FiscalYear),
+            book_RequirementFunding.book_newunfundedamount,
+            book_UnfundedAmountOPR),
+         book_StateRequirement.book_unfundedamount)
+Keys (both must show Active):
+[ ] book_newrequirementufr ..... Fiscal Year + Requirement + UFR Type
+[ ] book_prioritizationufr ..... State Requirement + UFR Type
+    Keep book_requirementufr. Delete book_prioritizationfunding key if present.
 
-STEP 1B - COLUMNS + ROLLUP STEPS (do before any backfill write)
-----------------------------------------------------------------
-Maker portal > Tables > Unfunded Requests > Columns:
-  Validated Amount ........ logical name book_validatedamount, FORMULA, decimal (2).
-      Formula: If(IsBlank(book_PrioritizationFunding), Blank(),
-                  book_PrioritizationFunding.book_validatedamount)
-      Shows a value on State UFRs with a PF only; empty on OPR UFRs and FY26 State UFRs.
-  Total Validated Amount .. logical name book_totalvalidatedamount, plain DECIMAL
-      (2 places), not a formula, not a rollup column. A plugin writes it on OPR UFRs.
-  Add both to the UFR form / views (Validated Amount on State views, Total on OPR views).
-Plugin Registration Tool, assembly Checkbook_Plugins - add 4 steps (all Post-Operation, Sync):
-  UnfundedRequestRollup  Create  book_unfundedrequests   no filter, no image
-  UnfundedRequestRollup  Update  book_unfundedrequests   filter book_prioritizationfunding,
-      book_higherlevelufr, statecode; PreImage named PreImage with the same two columns
-  UnfundedRequestRollup  Delete  book_unfundedrequests   PreImage named PreImage, same two columns
-  PrioritizationFundingUfrRollup  Update  book_prioritizationfunding
-      filter book_validatedamount, no image
-Detail: Markdown\Plugins\PLUGIN-REGISTRATION.md > Unfunded Requests.
-
-STEP 2 - CUSTOM API (maker portal > solution > New > More > Other > Custom API)
-------------------------------------------------------------------------------
-  Unique name ............ book_GenerateUnfundedRequests
-  Name / Display name .... Generate Unfunded Requests
-  Binding type ........... Global
-  Is Function ............ No
-  Is Private ............. No
-  Allowed custom step .... None (or Async Only)
-  Plugin Type ............ search "*GenerateUnfundedRequests" (leading * required)
-Save. Refresh PRT: "(Step) CustomApi 'book_GenerateUnfundedRequests' implementation"
-must appear under GenerateUnfundedRequestsPlugin.
-
-STEP 3 - PARAMETERS (browser console)
--------------------------------------
-- Open the Checkbook app, F12 > Console (type "allow pasting" if asked).
-- Paste create-api-parameters.js, Enter. Expect 6 request + 2 response rows:
-    request: Mode, DryRun, RecordId, FiscalYear, PageSize, NextToken
-    response: Summary, NextToken
-- RELOAD THE TAB before Step 4.
-- If a create fails because the name already exists, stop and report it
-  (response properties cannot be deleted cleanly).
-
-STEP 4 - DRY RUNS (no changes)
+2. STOP THE OLD FLOWS FOR FY27
 ------------------------------
-In ufr-backfill-console.js set DryRun: true, then run each Mode in order:
-    AdoptLegacy  ->  CreateOpr  ->  CreateState
-After each: run ufrBackfillDownloadCsv() and keep the CSV.
-Send the totals for review before writing. Watch: SkippedInactiveUfr,
-SkippedParentInactive, Review*, WithNoLoa.
+[ ] Limit "UFR - Generate Request" and "UFR - Generate All Requests" to FY26 and earlier.
+    Turn them off only if the FY26 UFR cycle is finished.
 
-STEP 5 - WRITES (only after the dry runs are reviewed)
-------------------------------------------------------
-For each Mode, in the same order (AdoptLegacy, CreateOpr, CreateState):
-  a) DryRun: false, MaxWrites: 5   -> confirm the prompt; check the 5 records in the app
-  b) DryRun: false, MaxWrites: null -> confirm; writes the rest
-  c) DryRun: true                   -> WouldCreate / WouldAdopt should be 0
-                                       (or equal to the failures listed)
-Keep the CSV from every run. Failed records are listed with their error; do not
-retry more than once - report them.
+3. DELETE THE OLD FY27 OPR UFRs
+-------------------------------
+Advanced Find on Unfunded Requests, ALL THREE conditions:
+    UFR Type = OPR
+    Fiscal Year (on the UFR) does not contain data
+    Requirement Funding > Fiscal Year = 2027
+FY26 UFRs also have an empty Fiscal Year, so never drop the third condition.
+[ ] Count is 324
+[ ] Export (name, Requirement Funding, owner, priority) - a delete cannot be undone
+[ ] Delete
 
-STEP 6 - REFRESH THE TOTALS (after Step 5)
------------------------------------------
-UFRs the backfill creates or adopts roll up on their own. State UFRs that were already
-linked to a PF and an OPR UFR before Step 1B need one refresh:
-  paste ufr-rollup-console.js (DryRun: true -> check the count -> DryRun: false, MaxWrites: 5
-  -> check -> MaxWrites: null). Safe to re-run.
+4. PLUGINS (Plugin Registration Tool)
+-------------------------------------
+BEFORE updating the assembly, only if present:
+[ ] Unregister PrioritizationFundingUfrRollup (steps, then the type)
+[ ] Unregister UnfundedRequestGenerator steps on book_prioritizationfunding
+Then:
+[ ] Update assembly Checkbook_Plugins
+[ ] Add or correct these steps (all Post-Operation):
+    UnfundedRequestGenerator   Create  book_prioritization      Async  no filter
+    UnfundedRequestGenerator   Update  book_prioritization      Async
+        book_newrequestedamount, book_newfundedamounttdp, book_requirement, statecode
+    UnfundedRequestGenerator   Update  book_requirementfunding  Async
+        book_newvalidatedamount, book_newfundedamount, statecode
+    UnfundedRequestRollup      Create  book_unfundedrequests    Sync   no filter
+    UnfundedRequestRollup      Update  book_unfundedrequests    Sync
+        book_staterequirement, book_higherlevelufr, statecode
+        PreImage named PreImage: book_higherlevelufr
+    UnfundedRequestRollup      Delete  book_unfundedrequests    Sync
+        PreImage named PreImage: book_higherlevelufr
+    PrioritizationUfrRollup    Update  book_prioritization      Sync
+        book_newrequestedamount, book_newfundedamounttdp, book_validatedamount
+[ ] UnfundedRequestNameSetter step exists: Update book_unfundedrequests, Pre-Operation, Sync,
+    filter book_requirementupdatedon, no image
+[ ] Delete lookup book_prioritizationfunding on Unfunded Requests, if present
 
-VERIFY
-------
-- Open a few new UFRs: name UFR-..., owner, LOA, priority, State, parent (Higher
-  Level UFR) for State UFRs, amount matches the PF / RF.
-- CreateState dry run: ParentOprMissing = 0.
-- A State UFR: Validated Amount = its PF's Validated Amount. An OPR UFR: Total Validated
-  Amount = the sum over its ACTIVE State UFRs. Deactivate a State UFR and confirm the
-  parent total drops by its amount.
-  Change a PF's Validated Amount and confirm the parent total follows.
+5. BACKFILL
+-----------
+[ ] Custom API (skip if it exists): book_GenerateUnfundedRequests, Global, not a function, not
+    private, allowed custom step None, Plugin Type GenerateUnfundedRequestsPlugin
+[ ] Run create-api-parameters.js in the browser console (F12), then reload the tab
+[ ] ufr-backfill-console.js, DryRun: true, Mode CreateState then CreateOpr. Save each CSV with
+    ufrBackfillDownloadCsv() and review the skipped counters
+[ ] CreateState: DryRun false, MaxWrites 5, check the records, then MaxWrites null
+[ ] CreateOpr: the same
+[ ] Dry run both again: WouldCreate = 0 (or equals the listed failures)
+[ ] ufr-rollup-console.js: dry run, then write
+A few CreateState failures on the first pass are normal (two writes creating the same parent);
+the script retries them.
+
+6. VERIFY
+---------
+[ ] State UFR: name, owner, priority, State, parent; amount = its Prioritization's unfunded
+[ ] OPR UFR: amount and Total Validated Amount = sum of its ACTIVE State UFRs
+[ ] Directly funded Requirement: OPR UFR amount = unfunded of its FY27 Requirement Fundings
+[ ] FY26 UFRs unchanged
 
 ROLLBACK
 --------
-- Created UFRs: created by SYSTEM during the run window (filter on Created On).
-  Deactivate or delete them.
-- Adopted UFRs: clear "Prioritization Funding" on State UFRs modified during the run
-  that have both Prioritization Funding and the legacy State Requirement set.
-- Plugin: re-register the previous DLL from PRT if the generator misbehaves.
-- Rollup: disable the 4 rollup steps; the two columns can stay (the total simply stops updating).
+- Created UFRs: filter on Created On during the run window; delete them.
+- Deleted UFRs: recreate from the export.
+- Plugins: disable the new steps, then re-register the previous DLL (unregister
+  PrioritizationUfrRollup first).
 
-KNOWN OPEN ITEM (not blocking)
-------------------------------
-"UFR - Remove State UFR" and the NPM Accept step write to the Prioritization, which
-FY27 UFRs do not link. State removal of an FY27 UFR may not work - test once after
-deploy and report. See "2027 UFR.md", Note 3.
-Rollup: deleting a Prioritization Funding does not refresh its parent's Total Validated
-Amount. Denied (deactivated) State UFRs are left out of the total.
+KNOWN ISSUE
+-----------
+Flow "Prioritization - Deactivation": its first step writes columns that do not exist, so it
+may not deactivate the State UFR, and reactivating can reopen a denied one. Fix or remove that
+step; test both on an FY27 Prioritization.
+
+DEV TESTS STILL NEEDED
+----------------------
+[ ] Prioritized Requirement: create, change amounts, deactivate / reactivate, deny the OPR UFR
+[ ] Directly funded Requirement: amount up, then back to 0
+[ ] Rename a Requirement and a Prioritization; UFR names follow
+[ ] State removal and NPM accept on an FY27 UFR
+[ ] Both backfill modes, dry run and write

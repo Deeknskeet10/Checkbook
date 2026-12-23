@@ -10,24 +10,31 @@ using Checkbook.Plugins.Helpers;
 namespace Checkbook.Plugins.UnfundedRequests.Helpers
 {
     /// <summary>
-    /// The one place that computes an OPR UFR's <c>book_totalvalidatedamount</c>, shared by
-    /// <see cref="UnfundedRequestRollup"/> (a State UFR is created / re-linked / deleted) and
-    /// <see cref="PrioritizationFundingUfrRollup"/> (a PF's validated amount changes).
+    /// The one place that computes an FY27+ OPR UFR's plugin-written amounts:
+    /// <list type="bullet">
+    ///   <item><c>book_unfundedamountopr</c> — Σ the unfunded amount of every ACTIVE child State UFR
+    ///   (its Prioritization's <c>book_unfundedamount</c>, the same value the State UFR shows). For a
+    ///   directly funded Requirement — no child State UFR and no active Prioritization in that FY —
+    ///   Σ the unfunded amount of the Requirement's active RFs in that FY instead.</item>
+    ///   <item><c>book_totalvalidatedamount</c> — Σ the Prioritization validated amount of the same active
+    ///   children (0 for a directly funded Requirement).</item>
+    /// </list>
+    /// A deactivated State UFR (removed by the State / denied by the NPM or RI) drops out; reactivating
+    /// it adds it back. Only FY27+ OPR UFRs (type OPR, fiscal year and Requirement set) are written:
+    /// FY26 parents and old-flow rows are skipped, so their amounts stay on the RF formula.
     ///
-    /// Total = Σ <c>book_prioritizationfunding.book_validatedamount</c> over every State UFR
-    /// whose <c>book_higherlevelufr</c> is the OPR UFR — the same value each State UFR shows in its
-    /// own <c>book_validatedamount</c> formula column. Only ACTIVE children count: a deactivated
-    /// State UFR (removed by the State / denied by the NPM or RI) drops out of the total, and
-    /// reactivating it adds it back — which is why <c>statecode</c> is in the UFR Update step's filter.
-    /// State UFRs without a PF (FY26 and earlier) are skipped by the inner join, so FY26
-    /// parents are never touched.
+    /// Callers: <see cref="UnfundedRequestRollup"/> (a State UFR is created / re-linked / re-parented /
+    /// (de)activated / deleted), <see cref="PrioritizationUfrRollup"/> (a Prioritization's amounts change),
+    /// <see cref="UnfundedRequestGenerator"/> (a directly funded Requirement's RF changes) and the backfill.
     /// </summary>
     internal static class UfrRollupHelper
     {
+        private const string PrioAlias = "prio";
+
         /// <summary>
-        /// Recomputes and stores the total on each OPR UFR in <paramref name="oprUfrIds"/>.
-        /// Reads and writes run as SYSTEM: a State user cannot see other states' child UFRs
-        /// (the sum would come out short), and the write is a plugin-owned derived column.
+        /// Recomputes and stores the amounts on each OPR UFR in <paramref name="oprUfrIds"/>.
+        /// Reads and writes run as SYSTEM: a State user cannot see other states' child UFRs (the sum
+        /// would come out short), and the columns are plugin-owned derived values.
         /// </summary>
         public static void Recalculate(
             IOrganizationService service, IEnumerable<Guid> oprUfrIds, ITracingService tracing)
@@ -45,7 +52,12 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         {
             var parents = service.RetrieveMultiple(new QueryExpression(EntityNames.UnfundedRequests)
             {
-                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.TotalValidatedAmount),
+                ColumnSet = new ColumnSet(
+                    UnfundedRequestsAttributes.UFRType,
+                    UnfundedRequestsAttributes.FiscalYear,
+                    UnfundedRequestsAttributes.Requirement,
+                    UnfundedRequestsAttributes.TotalValidatedAmount,
+                    UnfundedRequestsAttributes.UnfundedAmountOpr),
                 TopCount = 1,
                 Criteria =
                 {
@@ -62,30 +74,137 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 return;
             }
 
-            var total = SumChildValidated(service, oprUfrId);
-
-            // The column is a plain decimal; a double or currency column also works. Read it as whatever
-            // it holds, write it in the column's own type.
-            var raw = parents[0].Contains(UnfundedRequestsAttributes.TotalValidatedAmount)
-                ? parents[0][UnfundedRequestsAttributes.TotalValidatedAmount]
-                : null;
-            decimal? current = raw == null ? (decimal?)null : NumericHelper.ToDecimal(raw);
-
-            // Skip identical writes: no modifiedon / audit churn, and no needless step firing.
-            if (current.HasValue && Math.Abs(current.Value - total) < 0.005m)
+            var parent = parents[0];
+            var type = parent.GetAttributeValue<OptionSetValue>(UnfundedRequestsAttributes.UFRType)?.Value;
+            var fy = UfrRules.FiscalYearOf(parent, UnfundedRequestsAttributes.FiscalYear);
+            var requirement = parent.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.Requirement);
+            if (type != UfrTypeValues.OPR || !fy.HasValue || requirement == null)
             {
-                tracing.Trace($"UFR {oprUfrId} total validated already {total} — no write.");
+                tracing.Trace($"UFR {oprUfrId} is not an FY27+ OPR UFR (type {type?.ToString() ?? "null"}, " +
+                              $"FY {fy?.ToString() ?? "none"}) — amounts left to the formulas.");
                 return;
             }
 
+            decimal unfunded, validated;
+            var children = SumChildren(service, oprUfrId, out unfunded, out validated);
+            var source = $"{children} active State UFR(s)";
+            if (children == 0 && !HasActivePrioritization(service, requirement.Id, fy.Value))
+            {
+                unfunded = SumDirectUnfunded(service, requirement.Id, fy.Value);
+                validated = 0m;
+                source = "directly funded Requirement's RFs";
+            }
+
             var update = new Entity(EntityNames.UnfundedRequests, oprUfrId);
-            update[UnfundedRequestsAttributes.TotalValidatedAmount] = ToColumnValue(service, total, tracing);
+            if (Differs(parent, UnfundedRequestsAttributes.UnfundedAmountOpr, unfunded))
+                update[UnfundedRequestsAttributes.UnfundedAmountOpr] = unfunded;
+            if (Differs(parent, UnfundedRequestsAttributes.TotalValidatedAmount, validated))
+                update[UnfundedRequestsAttributes.TotalValidatedAmount] = ToTotalValidatedValue(service, validated, tracing);
+
+            if (update.Attributes.Count == 0)
+            {
+                tracing.Trace($"UFR {oprUfrId} already unfunded {unfunded} / validated {validated} ({source}) — no write.");
+                return;
+            }
+
             service.Update(update);
-            tracing.Trace($"UFR {oprUfrId} total validated {(current.HasValue ? current.Value.ToString() : "(empty)")} → {total}.");
+            tracing.Trace($"UFR {oprUfrId} amounts from {source}: unfunded {unfunded}, validated {validated}.");
         }
 
-        /// <summary>Converts <paramref name="total"/> to the CLR type the total column expects.</summary>
-        private static object ToColumnValue(IOrganizationService service, decimal total, ITracingService tracing)
+        /// <summary>
+        /// Σ over the OPR UFR's active State UFR children: unfunded (the Prioritization's
+        /// <c>book_unfundedamount</c>) and validated (the Prioritization's <c>book_validatedamount</c>).
+        /// Read row by row, not as an aggregate: <c>book_unfundedamount</c> is a formula column, which
+        /// FetchXML cannot aggregate. A parent has at most one child per state, so the set is small.
+        /// </summary>
+        private static int SumChildren(IOrganizationService service, Guid oprUfrId, out decimal unfunded, out decimal validated)
+        {
+            var query = new QueryExpression(EntityNames.UnfundedRequests)
+            {
+                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.Id),
+                Criteria =
+                {
+                    Conditions =
+                    {
+                        new ConditionExpression(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active),
+                        new ConditionExpression(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State),
+                        new ConditionExpression(UnfundedRequestsAttributes.HigherLevelUFR, ConditionOperator.Equal, oprUfrId),
+                    },
+                },
+            };
+            var prio = query.AddLink(EntityNames.Prioritization,
+                UnfundedRequestsAttributes.StateRequirement, PrioritizationAttributes.Id, JoinOperator.Inner);
+            prio.EntityAlias = PrioAlias;
+            prio.Columns = new ColumnSet(PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.ValidatedAmount);
+
+            unfunded = 0m;
+            validated = 0m;
+            var rows = service.RetrieveMultiple(query).Entities;
+            foreach (var row in rows)
+            {
+                unfunded += UfrRules.PrioritizationUnfunded(row, PrioAlias);
+                validated += AliasedValueHelper.GetDecimal(row, PrioAlias + "." + PrioritizationAttributes.ValidatedAmount);
+            }
+            unfunded = Math.Round(unfunded, 2);
+            validated = Math.Round(validated, 2);
+            return rows.Count;
+        }
+
+        /// <summary>True when the Requirement has an active Prioritization in <paramref name="fiscalYear"/> — i.e. it is not directly funded.</summary>
+        public static bool HasActivePrioritization(IOrganizationService service, Guid requirementId, int fiscalYear)
+        {
+            var query = new QueryExpression(EntityNames.Prioritization)
+            {
+                ColumnSet = new ColumnSet(PrioritizationAttributes.Id),
+                TopCount = 1,
+                Criteria =
+                {
+                    Conditions =
+                    {
+                        new ConditionExpression(PrioritizationAttributes.Requirement, ConditionOperator.Equal, requirementId),
+                        new ConditionExpression(PrioritizationAttributes.FiscalYear, ConditionOperator.Equal, fiscalYear),
+                        new ConditionExpression(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active),
+                    },
+                },
+            };
+            return service.RetrieveMultiple(query).Entities.Count > 0;
+        }
+
+        /// <summary>Σ Max(0, validated − funded) over the Requirement's active RFs in <paramref name="fiscalYear"/>.</summary>
+        public static decimal SumDirectUnfunded(IOrganizationService service, Guid requirementId, int fiscalYear)
+        {
+            var query = new QueryExpression(EntityNames.RequirementFunding)
+            {
+                ColumnSet = new ColumnSet(RequirementFundingAttributes.ValidatedAmount, RequirementFundingAttributes.FundedAmount),
+                Criteria =
+                {
+                    Conditions =
+                    {
+                        new ConditionExpression(RequirementFundingAttributes.Requirement, ConditionOperator.Equal, requirementId),
+                        new ConditionExpression(RequirementFundingAttributes.FiscalYear, ConditionOperator.Equal, fiscalYear),
+                        new ConditionExpression(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active),
+                    },
+                },
+            };
+            var total = 0m;
+            foreach (var rf in service.RetrieveMultiple(query).Entities)
+                total += UfrRules.RequirementFundingUnfunded(rf);
+            return Math.Round(total, 2);
+        }
+
+        /// <summary>True when the stored value is empty or differs from <paramref name="value"/> by a cent or more.</summary>
+        private static bool Differs(Entity row, string attribute, decimal value)
+        {
+            var raw = row.Contains(attribute) ? row[attribute] : null;
+            if (raw == null) return true;
+            return Math.Abs(NumericHelper.ToDecimal(raw) - value) >= 0.005m;
+        }
+
+        /// <summary>
+        /// <c>book_totalvalidatedamount</c> was specified as a plain decimal, but a double or currency column
+        /// also works: write it in the column's own type. (<c>book_unfundedamountopr</c> is a decimal.)
+        /// </summary>
+        private static object ToTotalValidatedValue(IOrganizationService service, decimal total, ITracingService tracing)
         {
             var response = (RetrieveAttributeResponse)service.Execute(new RetrieveAttributeRequest
             {
@@ -95,38 +214,16 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             });
 
             var type = response.AttributeMetadata.AttributeType;
-            tracing.Trace($"{UnfundedRequestsAttributes.TotalValidatedAmount} column type: {type}.");
             switch (type)
             {
                 case AttributeTypeCode.Double: return (double)total;
                 case AttributeTypeCode.Money: return new Money(total);
                 case AttributeTypeCode.Decimal: return total;
                 default:
+                    tracing.Trace($"{UnfundedRequestsAttributes.TotalValidatedAmount} column type: {type}.");
                     throw new InvalidPluginExecutionException(
                         $"{UnfundedRequestsAttributes.TotalValidatedAmount} must be a decimal, floating-point or currency column (found {type}).");
             }
-        }
-
-        /// <summary>Σ PF validated amount over the OPR UFR's active State UFR children (server-side aggregate).</summary>
-        private static decimal SumChildValidated(IOrganizationService service, Guid oprUfrId)
-        {
-            var fetch = $@"
-                <fetch aggregate='true'>
-                    <entity name='{EntityNames.UnfundedRequests}'>
-                        <filter type='and'>
-                            <condition attribute='{CommonAttributes.StateCode}' operator='eq' value='{StateCodeValues.Active}'/>
-                            <condition attribute='{UnfundedRequestsAttributes.UFRType}' operator='eq' value='{UfrTypeValues.State}'/>
-                            <condition attribute='{UnfundedRequestsAttributes.HigherLevelUFR}' operator='eq' value='{oprUfrId}'/>
-                        </filter>
-                        <link-entity name='{EntityNames.PrioritizationFunding}' from='{PrioritizationFundingAttributes.Id}' to='{UnfundedRequestsAttributes.PrioritizationFunding}' link-type='inner'>
-                            <attribute name='{PrioritizationFundingAttributes.ValidatedAmount}' alias='total_validated' aggregate='sum'/>
-                        </link-entity>
-                    </entity>
-                </fetch>";
-
-            var rows = service.RetrieveMultiple(new FetchExpression(fetch)).Entities;
-            if (rows.Count == 0) return 0m;
-            return Math.Round(AliasedValueHelper.GetDecimal(rows[0], "total_validated"), 2);
         }
     }
 }

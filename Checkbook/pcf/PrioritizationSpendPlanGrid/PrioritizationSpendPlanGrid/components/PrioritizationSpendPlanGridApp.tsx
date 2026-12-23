@@ -108,9 +108,10 @@ const ROW_TYPE_PLANNED = 0;
 const ROW_TYPE_ACTUAL = 1;
 /**
  * Planned Adjustments: the working plan. The server creates it with each Planned row (equal to it,
- * month for month); the state then edits it freely, any month. Its 12-month total must always
- * equal the Prioritization Funding's Funded amount (not Planned: Funded can drift from Planned
- * after the plan is created).
+ * month for month); the state then edits any month that has no Actual. A month with an Actual (0
+ * included) is overridden: locked, and counted at its Actual. That total (Actual where there is
+ * one, else the adjustment) must equal the Prioritization Funding's Funded amount (not Planned:
+ * Funded can drift from Planned after the plan is created).
  */
 const ROW_TYPE_ADJUSTED = 2;
 type RowType =
@@ -319,13 +320,36 @@ const useStyles = makeStyles({
     fontWeight: tokens.fontWeightSemibold,
   },
   labelIndent: { paddingLeft: "20px" },
-  // Planned Adjustments row while its total is not the Funded amount: the whole row turns
-  // the error banner's pink (inputs too, until hovered / focused) and the label red.
+  // Planned Adjustments row while its total is not the Funded amount: orange, a warning that
+  // does not block Save.
+  warnCell: {
+    backgroundColor: "#ffe3c7",
+    "& input:not(:hover):not(:focus)": { backgroundColor: "#ffe3c7" },
+  },
+  warnLabel: { color: "#9a3412" },
+  // An Actual above Funded, which cannot be saved: the error banner's pink (inputs too, until
+  // hovered / focused).
   alertCell: {
     backgroundColor: "#fce8ea",
     "& input:not(:hover):not(:focus)": { backgroundColor: "#fce8ea" },
   },
-  alertLabel: { color: CB.error },
+  // A month whose typed Actual differs from its Planned Adjustment: both cells turn yellow.
+  mismatchCell: {
+    backgroundColor: "#fff4c2",
+    "& input:not(:hover):not(:focus)": { backgroundColor: "#fff4c2" },
+  },
+  // Blue note above the Distribute row; sticky left like the status banner.
+  lockNote: {
+    position: "sticky",
+    left: "8px",
+    boxSizing: "border-box",
+    maxWidth: "calc(100vw - 48px)",
+    textAlign: "left",
+    color: CB.brand,
+    fontSize: "14px",
+    lineHeight: "20px",
+    whiteSpace: "normal",
+  },
   totalCell: { fontWeight: tokens.fontWeightSemibold },
   // Prioritization Funding header row: white, a 1px `#ddd` line on top, and a click
   // target across the whole row. Hover tints the whole row light blue.
@@ -353,7 +377,7 @@ const useStyles = makeStyles({
     display: "inline-flex",
     columnGap: "8px",
   },
-  // Status banner (Design Documentation §8 Feedback), error tone, on the Distribute row.
+  // Status banner (Design Documentation §8 Feedback), orange warning tone, on the Distribute row.
   // Sticky left, sized to the visible grid (bannerStyle) so it stays in view while the
   // months scroll sideways.
   statusBanner: {
@@ -364,14 +388,15 @@ const useStyles = makeStyles({
     textAlign: "left",
     ...shorthands.padding("10px", "14px"),
     ...shorthands.borderRadius("6px"),
-    backgroundColor: "#fdf3f4",
-    borderLeft: "3px solid #d13438",
-    color: "#b91c1c",
+    backgroundColor: "#fff1e3",
+    borderLeft: "3px solid #ea580c",
+    color: "#9a3412",
     fontSize: "14px",
     lineHeight: "20px",
     whiteSpace: "normal",
   },
-  // Same banner, warning tone (yellow): Funded changed since the plan was created.
+  // Same banner in yellow: Funded changed since the plan was created, or a typed Actual
+  // differs from its adjustment.
   statusBannerWarn: {
     backgroundColor: "#fffbeb",
     borderLeft: "3px solid #d97706",
@@ -392,7 +417,7 @@ const useStyles = makeStyles({
     ...shorthands.borderRadius("50%"),
     backgroundColor: "#d97706",
   },
-  // "Unbalanced Planned Adjustments and Funded": the same pill in the §8 error red.
+  // "Unbalanced Planned Adjustments and Funded": the same pill in the warning orange.
   unbalancedChip: {
     display: "inline-flex",
     alignItems: "center",
@@ -400,9 +425,9 @@ const useStyles = makeStyles({
     ...shorthands.padding("0", "10px"),
     boxSizing: "border-box",
     ...shorthands.borderRadius("999px"),
-    ...shorthands.border("1px", "solid", "#f1a7ad"),
-    backgroundColor: "#fdf3f4",
-    color: CB.danger,
+    ...shorthands.border("1px", "solid", "#fdba74"),
+    backgroundColor: "#fff1e3",
+    color: "#9a3412",
     fontSize: "11px",
     fontWeight: 600,
     lineHeight: 1,
@@ -479,6 +504,23 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground3,
   },
   lockIcon: { flexShrink: 0 },
+  // The "O" that marks an adjustment overridden by its month's Actual.
+  overriddenMark: { color: CB.brand, fontWeight: 700, flexShrink: 0 },
+  // Legend at the top of a section; sticky left like the note under it.
+  legend: {
+    position: "sticky",
+    left: "8px",
+    boxSizing: "border-box",
+    maxWidth: "calc(100vw - 48px)",
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: "16px",
+    marginBottom: "4px",
+    color: tokens.colorNeutralForeground2,
+    fontSize: "12px",
+    lineHeight: "20px",
+  },
+  legendItem: { display: "inline-flex", alignItems: "center", columnGap: "6px" },
   srOnly: {
     position: "absolute",
     width: "1px",
@@ -1015,10 +1057,13 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     value: string
   ): void => {
     setSaveSuccess(false);
-    setEdits((prev) => ({
-      ...prev,
-      [cellKey(pfId, fcKey, rowType, idx)]: value,
-    }));
+    setEdits((prev) => {
+      const next = { ...prev, [cellKey(pfId, fcKey, rowType, idx)]: value };
+      // An Actual overrides the month, so an unsaved adjustment there no longer applies.
+      if (rowType === ROW_TYPE_ACTUAL && toNumber(value) !== null)
+        delete next[cellKey(pfId, fcKey, ROW_TYPE_ADJUSTED, idx)];
+      return next;
+    });
   };
 
   const hasEdits = React.useMemo(() => {
@@ -1064,44 +1109,61 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     setSaveError(null);
     setSaveSuccess(false);
 
+    // Everything is spent: the blank Actual months of the lines being saved become 0.
+    const zeroFill: Record<string, string> = {};
+    for (const pf of pfRows) {
+      if (!pfDirty(pf.id)) continue;
+      for (const idx of actualMonthsToZero(pf.id))
+        zeroFill[cellKey(pf.id, "", ROW_TYPE_ACTUAL, idx)] = "0";
+    }
+    const toSave = { ...edits, ...zeroFill };
+
     // Group changed cells into one payload per stored row.
     const groups = new Map<
       string,
-      { pfId: string; fcKey: string; rowType: RowType; changes: Record<string, number | null> }
+      {
+        pfId: string;
+        fcKey: string;
+        rowType: RowType;
+        order: number;
+        changes: Record<string, number | null>;
+      }
     >();
-    for (const [key, value] of Object.entries(edits)) {
+    // Planned first (the server carries each Planned change into Adjusted), then typed Actual,
+    // then the adjustments of the months still open. The filled-in zeros go
+    // last: an Actual, even 0, locks its month's adjustment.
+    const saveOrder: Record<RowType, number> = {
+      [ROW_TYPE_PLANNED]: 0,
+      [ROW_TYPE_ACTUAL]: 1,
+      [ROW_TYPE_ADJUSTED]: 2,
+    };
+    const ZERO_FILL_ORDER = 3;
+    for (const [key, value] of Object.entries(toSave)) {
       const [pfId, fcKey, rowTypeStr, idxStr] = key.split("|");
       const rowType = Number(rowTypeStr) as RowType;
       const idx = Number(idxStr);
       const newValue = toNumber(value);
       if (newValue === storedCell(pfId, fcKey, rowType, idx)) continue;
-      const gk = groupKey(pfId, fcKey, rowType);
+      const order = key in zeroFill ? ZERO_FILL_ORDER : saveOrder[rowType];
+      const gk = `${groupKey(pfId, fcKey, rowType)}|${order}`;
       const group =
-        groups.get(gk) ?? { pfId, fcKey, rowType, changes: {} };
+        groups.get(gk) ?? { pfId, fcKey, rowType, order, changes: {} };
       // Blank Planned Adjustments months cannot reach here: Save stays off until the user
       // fills them in (0 included), so a cleared cell is never silently saved as 0.
       group.changes[MONTHS[idx].col] = newValue;
       groups.set(gk, group);
     }
 
-    // Planned first (the server carries each Planned change into Adjusted), then Adjusted
-    // (typed values are absolute and win), then Actual.
-    const saveOrder: Record<number, number> = {
-      [ROW_TYPE_PLANNED]: 0,
-      [ROW_TYPE_ADJUSTED]: 1,
-      [ROW_TYPE_ACTUAL]: 2,
-    };
-    const orderedGroups = Array.from(groups.values()).sort(
-      (a, b) => saveOrder[a.rowType] - saveOrder[b.rowType]
-    );
+    const orderedGroups = Array.from(groups.values()).sort((a, b) => a.order - b.order);
+    // Rows created by this save, so a later group updates them instead of creating a second one.
+    const createdIds = new Map<string, string>();
 
     try {
       for (const group of orderedGroups) {
-        const existing = recordMap.get(
-          groupKey(group.pfId, group.fcKey, group.rowType)
-        );
-        if (existing) {
-          await webAPI.updateRecord(SPEND_PLAN_ENTITY, existing.id, group.changes);
+        const rowKey = groupKey(group.pfId, group.fcKey, group.rowType);
+        const existingId = recordMap.get(rowKey)?.id ?? createdIds.get(rowKey);
+        if (existingId) {
+          await webAPI.updateRecord(SPEND_PLAN_ENTITY, existingId, group.changes);
         } else if (group.rowType === ROW_TYPE_ADJUSTED) {
           // The server makes Adjusted with each Planned row. A finished plan without one
           // (saved before that step ran) gets it here: a copy of Planned (the only shape
@@ -1140,7 +1202,8 @@ export const PrioritizationSpendPlanGridApp: React.FC<
           };
           if (group.fcKey)
             payload["book_FundCenter@odata.bind"] = `/book_fundcenters(${group.fcKey})`;
-          await webAPI.createRecord(SPEND_PLAN_ENTITY, payload);
+          const created = await webAPI.createRecord(SPEND_PLAN_ENTITY, payload);
+          createdIds.set(rowKey, created.id);
         }
       }
       // The typed values stay on screen (under the overlay) until the saved rows load.
@@ -1168,15 +1231,22 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   };
 
   // ----- Derived totals -----
+  /**
+   * A row's 12-month total. Planned Adjustments counts a month at its Actual once it has one
+   * (0 included), and at the adjustment otherwise.
+   */
   const bandTotal = React.useCallback(
     (pfId: string, fcKey: string, rowType: RowType): number =>
       round2(
-        MONTHS.reduce(
-          (acc, _m, idx) => acc + (cellValue(pfId, fcKey, rowType, idx) ?? 0),
-          0
-        )
+        MONTHS.reduce((acc, _m, idx) => {
+          const actual =
+            rowType === ROW_TYPE_ADJUSTED
+              ? effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx)
+              : null;
+          return acc + (actual ?? cellValue(pfId, fcKey, rowType, idx) ?? 0);
+        }, 0)
       ),
-    [cellValue]
+    [cellValue, effectiveCell]
   );
 
   const rollupMonth = React.useCallback(
@@ -1190,7 +1260,8 @@ export const PrioritizationSpendPlanGridApp: React.FC<
 
   /**
    * Planned Adjustments total minus the Prioritization Funding's Funded amount for a funding
-   * line. Zero when balanced; the server rejects any Adjusted save where it is not. (Planned
+   * line: above zero is a deficit, below zero a surplus. Actual counts in place of the
+   * adjustment where there is one. Out of balance is a warning; it can be saved. (Planned
    * is deliberately not the yardstick: Funded can change after the plan is created, leaving
    * Planned behind; the state then adjusts to the new Funded amount.)
    */
@@ -1203,7 +1274,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   /**
    * Banner state for a funding line whose Planned is complete (before that, Adjusted just
    * mirrors Planned and the "Planned not complete" tag already says what to do):
-   *  - "adjust": Planned Adjustments ≠ Funded. Red; the state must change Planned Adjustments.
+   *  - "adjust": Planned Adjustments ≠ Funded. Orange warning; it does not block Save.
    *  - "drift":  Adjusted = Funded but Planned ≠ Funded. Yellow, informational: Funded
    *              changed after the plan was created and Adjusted has been brought in line.
    */
@@ -1213,6 +1284,10 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     const funded = pfRows.find((p) => p.id === pfId)?.funded ?? 0;
     return Math.abs(pfPlannedTotal(pfId) - funded) >= 0.005 ? "drift" : null;
   };
+
+  /** Planned Adjustments months that can still change: the ones with no Actual. */
+  const hasOpenMonth = (pfId: string): boolean =>
+    MONTHS.some((_m, idx) => effectiveCell(pfId, "", ROW_TYPE_ACTUAL, idx) === null);
 
   /** True when this funding line has cells of this row the user has typed into and not saved. */
   const pfRowEdited = (pfId: string, row: RowType): boolean =>
@@ -1350,6 +1425,42 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     });
   };
 
+  /** Months whose unsaved Actual differs from the adjustment, with Actual − adjustment. */
+  const actualMismatches = (pfId: string, fcKey = ""): { idx: number; diff: number }[] =>
+    MONTHS.flatMap((_m, idx) => {
+      const actual = effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx);
+      if (actual === null || actual === storedCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx)) return [];
+      const diff = round2(actual - (cellValue(pfId, fcKey, ROW_TYPE_ADJUSTED, idx) ?? 0));
+      return Math.abs(diff) >= 0.005 ? [{ idx, diff }] : [];
+    });
+
+  /** Months whose Actual is more than the line's Funded amount. */
+  const actualMonthsOverFunded = (pfId: string): number[] => {
+    const funded = pfRows.find((p) => p.id === pfId)?.funded ?? 0;
+    return MONTHS.map((_m, idx) => idx).filter(
+      (idx) => (effectiveCell(pfId, "", ROW_TYPE_ACTUAL, idx) ?? 0) - funded >= 0.005
+    );
+  };
+
+  /**
+   * Blank Actual months that Save fills with 0: all of them once the Actual total equals the
+   * Planned Adjustments total and the plan is balanced (nothing is left to spend), otherwise
+   * none. An unbalanced plan keeps its months open, so it can still be adjusted.
+   */
+  const actualMonthsToZero = (pfId: string): number[] =>
+    multiFc ||
+    Math.abs(pfAdjustedDiff(pfId)) >= 0.005 ||
+    !nearlyEqual(
+      bandTotal(pfId, "", ROW_TYPE_ACTUAL),
+      bandTotal(pfId, "", ROW_TYPE_ADJUSTED)
+    )
+      ? []
+      : MONTHS.map((_m, idx) => idx).filter(
+          (idx) =>
+            cellEditable(ROW_TYPE_ACTUAL, idx, pfId) &&
+            effectiveCell(pfId, "", ROW_TYPE_ACTUAL, idx) === null
+        );
+
   /** True when this funding line has typed values that differ from what is stored. */
   const pfDirty = (pfId: string): boolean =>
     Object.entries(edits).some(([key, value]) => {
@@ -1364,13 +1475,13 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   /**
    * Planned: every month, until the line is complete (or the Lock Spend Plan switch is on).
    * Planned Adjustments and Actual: only once Planned is complete. Planned Adjustments is then
-   * editable in every month with no other restriction (past months included), the state
-   * must be able to bring it back to the Funded amount whenever Funded changes; Actual is
+   * editable in every month that has no Actual (past months included), so the state can bring
+   * the plan back to the Funded amount; clearing the Actual opens the month again. Actual is
    * for the roles that may record it.
    */
   const cellEditable = (
     rowType: RowType,
-    _idx: number,
+    idx: number,
     pfId: string,
     fcKey = ""
   ): boolean => {
@@ -1378,7 +1489,8 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     const complete = plannedComplete(pfId, fcKey);
     if (rowType === ROW_TYPE_PLANNED) return !plannedLocked && !complete;
     if (!complete) return false;
-    if (rowType === ROW_TYPE_ADJUSTED) return true;
+    if (rowType === ROW_TYPE_ADJUSTED)
+      return effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx) === null;
     return actualEditor;
   };
 
@@ -1394,7 +1506,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     const isAdjusted = rowType === ROW_TYPE_ADJUSTED;
     // Planned: editable in every month until the line is complete, then locked.
     // Planned Adjustments and Actual open only then: Planned Adjustments is editable in
-    // every month, no month lock; Actual is editable at any time, but only for State
+    // every month that has no Actual; Actual is editable at any time, but only for State
     // PM / State Approver / State Administrator / Checkbook Administrator (what the
     // state really spent). Variance is always read-only (monthVariance).
     const editable = cellEditable(rowType, idx, pfId, fcKey);
@@ -1420,6 +1532,28 @@ export const PrioritizationSpendPlanGridApp: React.FC<
           />
         );
       }
+      // An adjustment overridden by its month's Actual: grey, with a blue O.
+      if (
+        isAdjusted &&
+        complete &&
+        effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx) !== null
+      ) {
+        return (
+          <MoneyText
+            value={value}
+            className={styles.lockedCell}
+            title="Overridden: this month has an Actual amount, which counts in the total instead"
+            trailing={
+              <>
+                <span className={styles.overriddenMark} aria-hidden="true">
+                  O
+                </span>
+                <span className={styles.srOnly}>Overridden by Actual</span>
+              </>
+            }
+          />
+        );
+      }
       return (
         <MoneyText
           value={value}
@@ -1437,9 +1571,9 @@ export const PrioritizationSpendPlanGridApp: React.FC<
         value={cellValue(pfId, fcKey, rowType, idx)}
         // live: totals, the Planned/Funded status and Save track every keystroke.
         live
-        // An empty Planned / Planned Adjustments month is not 0: it must be filled in
-        // (0 allowed) before Save, so it must not look filled.
-        placeholder={isPlanned || isAdjusted ? "" : undefined}
+        // An empty month is not 0, so it must not look filled: Planned and Planned
+        // Adjustments need an amount before Save, and an Actual of 0 locks the month.
+        placeholder=""
         onCommit={(n) =>
           onCellChange(pfId, fcKey, rowType, idx, n === null ? "" : String(n))
         }
@@ -1453,8 +1587,8 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   /**
    * Variance = Adjusted − Actual: how the state executed against its working plan.
    * Adjusted above Actual = under-executed (green); below = over-executed (red).
-   * A month has a variance once it has ended or has an Actual recorded; a month with
-   * neither (no Actual yet) returns null so it does not read as "all under-executed".
+   * Only a month with an Actual (0 included) has a variance. A blank Actual returns null,
+   * past months too, so it does not read as "all under-executed".
    */
   const monthVariance = (
     pfId: string,
@@ -1463,15 +1597,16 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     fromRollup: boolean
   ): number | null => {
     if (!fromRollup && !hasPlannedRow(pfId, fcKey)) return null;
+    const hasActual = fromRollup
+      ? fcBuckets.some((b) => cellValue(pfId, b.key, ROW_TYPE_ACTUAL, idx) !== null)
+      : cellValue(pfId, fcKey, ROW_TYPE_ACTUAL, idx) !== null;
+    if (!hasActual) return null;
     const adjusted = fromRollup
       ? rollupMonth(pfId, ROW_TYPE_ADJUSTED, idx)
       : cellValue(pfId, fcKey, ROW_TYPE_ADJUSTED, idx) ?? 0;
     const actual = fromRollup
       ? rollupMonth(pfId, ROW_TYPE_ACTUAL, idx)
       : cellValue(pfId, fcKey, ROW_TYPE_ACTUAL, idx) ?? 0;
-    // A month has a variance once it has ended, or as soon as an Actual has been
-    // recorded for it. A future month with no Actual yet stays blank.
-    if (!monthPassed(idx) && Math.abs(actual) < 0.005) return null;
     return round2(adjusted - actual);
   };
 
@@ -1507,18 +1642,40 @@ export const PrioritizationSpendPlanGridApp: React.FC<
       readOnlyRollup
         ? fcBuckets.reduce((acc, b) => acc + bandTotal(pfId, b.key, rowType), 0)
         : bandTotal(pfId, fcKey, rowType);
-    // Planned Adjustments total is not the Funded amount: highlight that row.
+    // Planned Adjustments total is not the Funded amount: highlight the row's open months.
     const adjustAlert =
       !readOnlyRollup && fcKey === "" && pfBanner(pfId) === "adjust";
+    // Unsaved Actual amounts over Funded in a month: red.
+    const actualOverMonths =
+      !readOnlyRollup && fcKey === "" && pfRowEdited(pfId, ROW_TYPE_ACTUAL)
+        ? actualMonthsOverFunded(pfId)
+        : [];
+    // Months whose unsaved Actual differs from the adjustment: both cells yellow.
+    const mismatchMonths = readOnlyRollup
+      ? []
+      : actualMismatches(pfId, fcKey).map((m) => m.idx);
+    const monthHighlight = (rowType: RowType, idx: number): string | undefined => {
+      if (rowType === ROW_TYPE_PLANNED) return undefined;
+      if (rowType === ROW_TYPE_ACTUAL && actualOverMonths.includes(idx)) return styles.alertCell;
+      if (mismatchMonths.includes(idx)) return styles.mismatchCell;
+      return rowType === ROW_TYPE_ADJUSTED &&
+        adjustAlert &&
+        effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx) === null
+        ? styles.warnCell
+        : undefined;
+    };
     const numberRow = (rowType: RowType, label: string): React.ReactNode => {
       const alert = adjustAlert && rowType === ROW_TYPE_ADJUSTED;
       return (
       <tr>
-        <td className={mergeClasses(labelCls, alert && styles.alertCell, alert && styles.alertLabel)}>
+        <td className={mergeClasses(labelCls, alert && styles.warnCell, alert && styles.warnLabel)}>
           {label}
         </td>
         {MONTHS.map((_m, idx) => (
-          <td key={idx} className={mergeClasses(monthTd(rowType, idx), alert && styles.alertCell)}>
+          <td
+            key={idx}
+            className={mergeClasses(monthTd(rowType, idx), monthHighlight(rowType, idx))}
+          >
             {readOnlyRollup ? (
               <MoneyText value={rollupMonth(pfId, rowType, idx)} />
             ) : (
@@ -1526,8 +1683,9 @@ export const PrioritizationSpendPlanGridApp: React.FC<
             )}
           </td>
         ))}
-        <td className={mergeClasses(styles.cell, styles.totalCell, alert && styles.alertCell)}>
-          <MoneyText value={bandSum(rowType)} />
+        <td className={mergeClasses(styles.cell, styles.totalCell, alert && styles.warnCell)}>
+          {/* No Actual total: Planned Adjustments' total already counts Actual. */}
+          {rowType !== ROW_TYPE_ACTUAL && <MoneyText value={bandSum(rowType)} />}
         </td>
       </tr>
       );
@@ -1589,14 +1747,6 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   const totalPlanned = pfRows.reduce((acc, pf) => acc + pfPlannedTotal(pf.id), 0);
   const totalFunded = pfRows.reduce((acc, pf) => acc + pf.funded, 0);
 
-  // Funding lines whose typed Planned Adjustments amounts do not add up to Funded. The server
-  // rejects these too (Adjusted total must equal Funded); this just says so early.
-  const imbalancedLines = pfRows.filter(
-    (pf) =>
-      pfRowEdited(pf.id, ROW_TYPE_ADJUSTED) && Math.abs(pfAdjustedDiff(pf.id)) >= 0.005
-  );
-  const hasImbalance = imbalancedLines.length > 0;
-
   // Unallocated on complete lines; it takes Unplanned's place in the chips.
   const completeLines = pfRows.filter((pf) => plannedComplete(pf.id));
   const totalUnallocated = round2(
@@ -1629,6 +1779,15 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     const blank = emptyAdjustedMonths(pf.id).map((idx) => MONTHS[idx].label);
     return blank.length > 0
       ? [`${pf.rfName}: enter an amount (0 is allowed) for ${blank.join(", ")}`]
+      : [];
+  });
+
+  // Typed Actual amounts above Funded in a single month. The server rejects these too.
+  const actualProblems = pfRows.flatMap((pf) => {
+    if (!pfRowEdited(pf.id, ROW_TYPE_ACTUAL)) return [];
+    const months = actualMonthsOverFunded(pf.id).map((idx) => MONTHS[idx].label);
+    return months.length > 0
+      ? [`${pf.rfName}: ${months.join(", ")} cannot be more than the Funded amount of ${formatMoney(pf.funded)}`]
       : [];
   });
 
@@ -1676,18 +1835,18 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                   disabled={
                     !hasEdits ||
                     busy ||
-                    hasImbalance ||
                     plannedProblems.length > 0 ||
-                    adjustedProblems.length > 0
+                    adjustedProblems.length > 0 ||
+                    actualProblems.length > 0
                   }
                   title={
                     adjustedProblems.length > 0
                       ? "Every Planned Adjustments month must be filled in (0 is allowed) before you can save"
-                      : hasImbalance
-                        ? "Planned Adjustments must total the Funded amount before you can save"
                         : plannedProblems.length > 0
                           ? "Planned must be filled in and total the Funded amount before you can save"
-                          : undefined
+                          : actualProblems.length > 0
+                            ? "A month's Actual cannot be more than the Funded amount"
+                            : undefined
                   }
                   onClick={() => void onSave()}
                 >
@@ -1760,6 +1919,11 @@ export const PrioritizationSpendPlanGridApp: React.FC<
         {adjustedProblems.length > 0 && (
           <div className={`${styles.banner} ${styles.bannerWarn}`}>
             Planned Adjustments cannot be saved yet. {adjustedProblems.join(". ")}.
+          </div>
+        )}
+        {actualProblems.length > 0 && (
+          <div className={`${styles.banner} ${styles.bannerError}`} role="alert">
+            Actual cannot be saved yet. {actualProblems.join(". ")}.
           </div>
         )}
         {plannedLocked && !locked && (
@@ -1841,6 +2005,9 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                   const unplanned = pfUnplanned(pf.id, pf.funded);
                   const complete = plannedComplete(pf.id);
                   const banner = pfBanner(pf.id);
+                  const planDiff = pfAdjustedDiff(pf.id);
+                  const openMonth = hasOpenMonth(pf.id);
+                  const mismatches = multiFc ? [] : actualMismatches(pf.id);
                   const showAutoPlanned = canEdit && !multiFc && !complete && !plannedLocked;
                   const emptyCount = showAutoPlanned ? emptyPlannedMonths(pf.id).length : 0;
                   const emptyText = `${emptyCount} empty Planned month${emptyCount === 1 ? "" : "s"}`;
@@ -1894,10 +2061,10 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                                 Unsaved changes
                               </TagLabel>
                             )}
-                            {pfBanner(pf.id) === "adjust" && (
+                            {banner === "adjust" && (
                               <span
                                 className={styles.unbalancedChip}
-                                title="The Planned Adjustments total must equal the Funded amount"
+                                title="The Planned Adjustments total (Actual for months that have one) does not equal the Funded amount"
                               >
                                 Unbalanced Planned Adjustments and Funded
                               </span>
@@ -1923,9 +2090,16 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                         <tr>
                           <td className={styles.autoCell} colSpan={MONTHS.length + 2}>
                             {banner === "adjust" ? (
-                              <div className={styles.statusBanner} style={bannerStyle} role="alert">
-                                Please update <strong>Planned Adjustments</strong> amount to match
-                                the <strong>Funded</strong> amount.
+                              <div className={styles.statusBanner} style={bannerStyle} role="status">
+                                Spend Plan has a{" "}
+                                <strong>
+                                  {formatMoney(Math.abs(planDiff)).replace(/\.00$/, "")}{" "}
+                                  {planDiff > 0 ? "deficit" : "surplus"}
+                                </strong>
+                                .{" "}
+                                {openMonth
+                                  ? "Please adjust the remaining months to balance the plan."
+                                  : "Every month has an Actual amount, so there is nothing left to adjust."}
                               </div>
                             ) : (
                               <div
@@ -1940,8 +2114,48 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                           </td>
                         </tr>
                       )}
+                      {mismatches.length > 0 && (
+                        <tr>
+                          <td className={styles.autoCell} colSpan={MONTHS.length + 2}>
+                            <div
+                              className={mergeClasses(styles.statusBanner, styles.statusBannerWarn)}
+                              style={bannerStyle}
+                              role="status"
+                            >
+                              <strong>Actual amount</strong> for{" "}
+                              <strong>
+                                {mismatches
+                                  .map(
+                                    ({ idx, diff }) =>
+                                      `${MONTHS[idx].label} (${diff > 0 ? "+" : ""}${formatMoney(diff).replace(/\.00$/, "")})`
+                                  )
+                                  .join(", ")}
+                              </strong>{" "}
+                              differs from <strong>Adjustment amount</strong>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                       {!isCollapsed && (
                         <>
+                          <tr>
+                            <td className={styles.autoCell} colSpan={MONTHS.length + 2}>
+                              <div className={styles.legend} style={bannerStyle}>
+                                <span className={styles.legendItem}>
+                                  <LockIcon className={styles.lockIcon} />
+                                  Uneditable
+                                </span>
+                                <span className={styles.legendItem}>
+                                  <span className={styles.overriddenMark}>O</span>
+                                  Overridden
+                                </span>
+                              </div>
+                              <div className={styles.lockNote} style={bannerStyle}>
+                                Adjustment amount for a month will be <strong>LOCKED</strong> when
+                                Actual amount is entered and saved.
+                              </div>
+                            </td>
+                          </tr>
                           {(showAutoPlanned || showAutoAdjusted) && (
                             <tr>
                               <td className={styles.autoCell} colSpan={MONTHS.length + 2}>

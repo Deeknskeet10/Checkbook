@@ -2,10 +2,16 @@ namespace Checkbook.Plugins.Constants
 {
     /// <summary>
     /// Attribute schema names for book_unfundedrequests (UFRs).
-    /// FY27+: created/reactivated by <c>UnfundedRequestGenerator</c> — State UFRs
-    /// anchor on a Prioritization Funding ("UFR-{PF}"), OPR UFRs on a Requirement
-    /// Funding ("UFR-{RF}"). FY26 and earlier: the "UFR - Generate Request" /
-    /// "UFR - Generate All Requests" flows, State UFRs anchored on a Prioritization.
+    /// FY27+ (created / reactivated by <c>UnfundedRequestGenerator</c>):
+    /// <list type="bullet">
+    ///   <item>OPR UFR — one per Requirement per fiscal year: <see cref="Requirement"/> +
+    ///   <see cref="FiscalYear"/> (alternate key <c>book_newrequirementufr</c>). "UFR-FY{FY}-{Requirement}".</item>
+    ///   <item>State UFR — one per Prioritization: <see cref="StateRequirement"/> (alternate key
+    ///   <c>book_prioritizationufr</c>), parent <see cref="HigherLevelUFR"/>. "UFR-{Prioritization}".
+    ///   Leaves <see cref="Requirement"/> empty (see <see cref="FiscalYear"/>).</item>
+    /// </list>
+    /// FY26 and earlier: the "UFR - Generate Request" / "UFR - Generate All Requests" flows —
+    /// OPR UFR per Requirement Funding, State UFR per Prioritization, no fiscal year.
     /// </summary>
     public static class UnfundedRequestsAttributes
     {
@@ -16,31 +22,51 @@ namespace Checkbook.Plugins.Constants
         public const string UFRType = "book_ufrtype";
 
         /// <summary>
-        /// LEGACY (shown as "zz…" in Dev) — Lookup → book_prioritization, the
-        /// FY26-and-earlier State UFR anchor. FY27+ UFRs leave it empty.
+        /// Lookup → book_prioritization (display name "Prioritization") — the State UFR anchor in every
+        /// FY. Alternate key <c>book_prioritizationufr</c> = this + <see cref="UFRType"/>.
         /// </summary>
         public const string StateRequirement = "book_staterequirement";
 
-        /// <summary>
-        /// Lookup → book_prioritizationfunding — the FY27+ State UFR anchor.
-        /// ⚠ Logical name assumed; confirm against the column created in Dev.
-        /// </summary>
-        public const string PrioritizationFunding = "book_prioritizationfunding";
-
-        /// <summary>Lookup → book_requirementfunding. Set on both types; it names OPR UFRs.</summary>
+        /// <summary>Lookup → book_requirementfunding. FY26 only (both types); FY27+ UFRs leave it empty.</summary>
         public const string RequirementFunding = "book_requirementfunding";
 
         /// <summary>
-        /// Lookup → book_requirementfunding, set on OPR UFRs only. Exists for the
-        /// book_requirementufr alternate key (book_ufrtype + this column).
+        /// Lookup → book_requirementfunding, set on FY26 OPR UFRs only. Exists for the
+        /// book_requirementufr alternate key (book_ufrtype + this column). FY27+ leaves it empty.
         /// </summary>
         public const string KeyColumnRequirementFunding = "book_keycolumnrequirementfunding";
 
         /// <summary>Lookup → book_unfundedrequests — a State UFR's parent OPR UFR.</summary>
         public const string HigherLevelUFR = "book_higherlevelufr";
 
-        /// <summary>LEGACY (shown as "zz…" in Dev) — Lookup → book_requirements. FY27+ UFRs leave it empty.</summary>
+        /// <summary>
+        /// Lookup → book_requirements. FY27+: the OPR UFR anchor (with <see cref="FiscalYear"/>).
+        /// The FY26 flows set it on both types.
+        /// </summary>
         public const string Requirement = "book_requirement";
+
+        /// <summary>
+        /// Choice (global fiscal-year choice — the value IS the year, e.g. 2027). Set on FY27+ UFRs of
+        /// both types; empty on FY26 rows, which is what the <c>book_unfundedamount</c> formula and the
+        /// "is this an FY27 OPR UFR" checks test. Alternate key <c>book_newrequirementufr</c> =
+        /// this + <see cref="Requirement"/> + <see cref="UFRType"/>: FY27+ State UFRs must therefore leave
+        /// <see cref="Requirement"/> empty, or every State UFR of one Requirement and FY would share the
+        /// same key values.
+        /// </summary>
+        public const string FiscalYear = "book_fiscalyear";
+
+        /// <summary>
+        /// Formula. FY27+ OPR UFR → <see cref="UnfundedAmountOpr"/>; FY26 OPR UFR → its RF's unfunded;
+        /// State UFR → its Prioritization's <c>book_unfundedamount</c>. Read-only.
+        /// </summary>
+        public const string UnfundedAmount = "book_unfundedamount";
+
+        /// <summary>
+        /// Plain decimal, written by plugins (<c>UfrRollupHelper</c>) on FY27+ OPR UFRs: Σ the unfunded
+        /// amount of every ACTIVE child State UFR, or — for a directly funded Requirement (no
+        /// Prioritizations) — Σ the unfunded amount of the Requirement's active RFs in that FY.
+        /// </summary>
+        public const string UnfundedAmountOpr = "book_unfundedamountopr";
 
         public const string State = "book_state";
         public const string LineOfAccounting = "book_lineofaccounting";
@@ -50,24 +76,23 @@ namespace Checkbook.Plugins.Constants
 
         /// <summary>
         /// Datetime "touch" column — stamped by RequirementUpdatedOnCascade when the
-        /// parent Prioritization / Requirement Funding is renamed; re-fires
+        /// parent Requirement / Prioritization / Requirement Funding is renamed; re-fires
         /// UnfundedRequestNameSetter.
         /// </summary>
         public const string RequirementUpdatedOn = "book_requirementupdatedon";
 
         /// <summary>
-        /// Formula (decimal) — FY27+ State UFRs only: the Prioritization Funding's
-        /// <c>book_validatedamount</c>; empty when the UFR has no PF (OPR UFRs and FY26 State UFRs).
-        /// Read-only; never written by plugins. Its parent-side total is
-        /// <see cref="TotalValidatedAmount"/>.
+        /// Formula (decimal) — the Prioritization's <c>book_validatedamount</c> (via
+        /// <see cref="StateRequirement"/>); 0 on OPR UFRs. Read-only; never written by plugins. Its
+        /// parent-side total is <see cref="TotalValidatedAmount"/>.
         /// </summary>
         public const string ValidatedAmount = "book_validatedamount";
 
         /// <summary>
-        /// Plain decimal column (a double or currency column also works), written by <c>UnfundedRequestRollup</c> /
-        /// <c>PrioritizationFundingUfrRollup</c> on OPR UFRs: Σ <see cref="ValidatedAmount"/> (the PF's
-        /// validated amount) of every ACTIVE child State UFR (<see cref="HigherLevelUFR"/> = this UFR);
-        /// deactivated (denied / removed) children are left out. ⚠ Logical name assumed — confirm against the column created in Dev.
+        /// Plain decimal column (a double or currency column also works), written by
+        /// <c>UfrRollupHelper</c> on FY27+ OPR UFRs: Σ the Prioritization validated amount of every ACTIVE
+        /// child State UFR (<see cref="HigherLevelUFR"/> = this UFR); deactivated (denied / removed)
+        /// children are left out. 0 on a directly funded Requirement's OPR UFR.
         /// </summary>
         public const string TotalValidatedAmount = "book_totalvalidatedamount";
 
@@ -115,10 +140,10 @@ namespace Checkbook.Plugins.Constants
     /// <summary>book_unfundedrequests.book_ufrtype option values (local option set).</summary>
     public static class UfrTypeValues
     {
-        /// <summary>State UFR — named after its Prioritization Funding (FY27+) or Prioritization (legacy).</summary>
+        /// <summary>State UFR — one per Prioritization, named after it.</summary>
         public const int State = 0;
 
-        /// <summary>OPR UFR — named after its Requirement Funding.</summary>
+        /// <summary>OPR UFR — FY27+: one per Requirement per FY; FY26: one per Requirement Funding.</summary>
         public const int OPR = 1;
     }
 }

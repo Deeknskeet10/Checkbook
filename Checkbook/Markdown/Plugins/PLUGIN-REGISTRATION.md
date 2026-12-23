@@ -647,7 +647,9 @@ month for month; on Update a month is editable until it **ends** (Eastern time,
 **Breakout plans override (3)** (needs the Yes/No column `book_plannedcompleted`): a new Planned row
 needs all 12 months totalling the PF funded amount, with no month lock; a complete row is locked (System
 Administrators exempt) and flagged; an unfinished older row is editable in every month until complete;
-and Adjusted / Actual amounts cannot change until Planned is complete;
+and Adjusted / Actual amounts cannot change until Planned is complete. On Breakout, a
+month with an Actual (0 included) locks its Adjusted amount, the Adjusted total may differ from the PF funded amount (the grid
+warns), and no single Actual month may exceed it (checked when Actual changes);
 (5) **Actual month locks** — Actual for passed months from any writer, for unfinished months only for State PM /
 State Approver / State Administrator / Checkbook Administrator / System Administrator (FY resolved per anchor: Prio for Breakout, RF for Central, explicit
 `book_newfiscalyear` for State-Rollup; skipped with a trace when unknown).
@@ -1157,8 +1159,9 @@ Requirement ─┬─► Prioritization (FY27+ name)  ─► Prioritization Fund
              ├─► Requirement Funding (async wf) ─┬─► Prioritization (FY25/26 name) ─► (same as above)
              │                                   ├─► Prioritization Funding
              │                                   ├─► Requirement Detail Funding
-             │                                   └─► Unfunded Requests (OPR UFRs)
-             └─► Requirement Details (async wf) ───► Requirement Detail Funding
+             │                                   └─► Unfunded Requests (FY26 OPR UFRs)
+             ├─► Requirement Details (async wf) ───► Requirement Detail Funding
+             └─► Unfunded Requests (FY27+ OPR UFRs)
 ```
 
 Child-name builders that react to the stamp:
@@ -1187,7 +1190,7 @@ would fail. No other plugin step or active flow filters on
 
 | # | Message | Primary entity              | Stage          | Mode      | Filtering attributes | Notes |
 |---|---------|-----------------------------|----------------|-----------|----------------------|-------|
-| 1 | Update  | `book_requirements`         | Post-Operation | **Async** | `book_name` | Stamps Prios (direct `book_requirement`), RFs, RDs. **Requires PreImage** (`book_name`). |
+| 1 | Update  | `book_requirements`         | Post-Operation | **Async** | `book_name` | Stamps Prios (direct `book_requirement`), RFs, RDs, UFRs (`book_requirement` — FY27+ OPR UFRs). **Requires PreImage** (`book_name`). |
 | 2 | Update  | `book_requirementfunding`   | Post-Operation | **Async** | `book_name` | Stamps Prios (legacy `book_requirementfunding`), PFs, RDFs, UFRs (`book_requirementfunding`). Fires when the async RF name workflow finishes. **Requires PreImage** (`book_name`). |
 | 3 | Update  | `book_prioritization`       | Post-Operation | **Async** | `book_name` | Stamps this Prio's PFs (`book_prioritization`), LIN Requests (`book_prioritization`) and State UFRs (`book_staterequirement`): "when the Prioritization name finishes updating". **Requires PreImage** (`book_name`). |
 | 4 | Update  | `book_requirementdetails`   | Post-Operation | **Async** | `book_name` | Stamps RDFs. Fires when the async RD name workflow finishes. **Requires PreImage** (`book_name`). |
@@ -1220,114 +1223,145 @@ Rebuilds the junction name in the Create-time format used by the guards:
 ### `Checkbook.Plugins.Naming.UnfundedRequestNameSetter`
 
 Rebuilds a UFR's name in the generation format: **State** UFRs
-(`book_ufrtype` = 0) → `UFR-{Prioritization Funding}` via `book_prioritizationfunding`
-(FY27+), else `UFR-{Prioritization}` via the legacy `book_staterequirement`; **OPR**
-UFRs (`book_ufrtype` = 1) → `UFR-{Requirement Funding}` via
-`book_requirementfunding`. If the naming parent is missing, the name is left as is.
+(`book_ufrtype` = 0) → `UFR-{Prioritization}` via `book_staterequirement` (every FY);
+**FY27+ OPR** UFRs (`book_ufrtype` = 1, `book_fiscalyear` set) → `UFR-FY{FY}-{Requirement}` via
+`book_requirement`; **FY26 OPR** UFRs → `UFR-{Requirement Funding}` via
+`book_requirementfunding`. The UFR's lookups are re-read from the database. If the naming
+parent is missing, the name is left as is.
 
 | # | Message | Primary entity          | Stage         | Mode | Filtering attributes | Notes |
 |---|---------|-------------------------|---------------|------|----------------------|-------|
-| 1 | Update  | `book_unfundedrequests` | Pre-Operation | Sync | `book_requirementupdatedon` | **Requires PreImage** (`book_ufrtype, book_prioritizationfunding, book_staterequirement, book_requirementfunding`). |
+| 1 | Update  | `book_unfundedrequests` | Pre-Operation | Sync | `book_requirementupdatedon` | No images (the row is re-read). |
 
-> A Prioritization rename does not yet reach FY27 State UFRs (no cascade link from
-> `book_prioritizationfunding` to its UFR). An RF rename does — it stamps every UFR
-> carrying that RF.
+> A Prioritization rename reaches its State UFR (cascade step 3), a Requirement rename its FY27+
+> OPR UFRs (step 1) and an RF rename its FY26 OPR UFRs (step 2).
 
 ---
 
 ## Unfunded Requests
 
+> **Redesigned 2026-12-22** — see [`2027 Process/2027 UFR.md`](../../2027%20Process/2027%20UFR.md).
+> FY27+: **one OPR UFR per Requirement per fiscal year**, **one State UFR per Prioritization**
+> under it. A directly funded Requirement gets an OPR UFR with no State UFRs. The earlier
+> RF / Prioritization Funding design (PF lookup on the UFR, `PrioritizationFundingUfrRollup`,
+> generator steps on `book_prioritizationfunding`) is retired — see *Upgrading from the PF design*
+> below. FY26 UFRs stay with the flows and are not touched by any of these plugins.
+
+**Schema / config prerequisites (Dev done 2026-12-22; repeat in each target env):**
+
+- `book_unfundedrequests.book_fiscalyear` — Choice, global Fiscal Year choices. Set on FY27+ UFRs
+  only; it is what tells the new rows from FY26 / old-flow rows.
+- `book_unfundedrequests.book_unfundedamountopr` (*Unfunded Amount OPR*) — plain decimal, written
+  by the plugins on FY27+ OPR UFRs.
+- Formulas on `book_unfundedrequests`:
+  - `book_unfundedamount` = `If(IsBlank(book_State), If(IsBlank(book_FiscalYear), book_RequirementFunding.book_newunfundedamount, book_UnfundedAmountOPR), book_StateRequirement.book_unfundedamount)`
+  - `book_validatedamount` = `If(IsBlank(book_StateRequirement), 0.0, book_StateRequirement.book_validatedamount)`
+- Alternate keys on `book_unfundedrequests` (both **Active**):
+  - `book_newrequirementufr` — `book_fiscalyear` + `book_requirement` + `book_ufrtype` (OPR UFR).
+    FY27+ State UFRs therefore leave `book_requirement` **empty**; otherwise every sibling would
+    share the key values and only the first could be created.
+  - `book_prioritizationufr` — `book_staterequirement` + `book_ufrtype` (State UFR, every FY).
+  - `book_requirementufr` (`book_keycolumnrequirementfunding` + `book_ufrtype`) — FY26 OPR UFRs
+    from the flows. Keep until the FY26 flows are retired.
+- Stop the flows from creating FY27 UFRs: turn off *UFR - Generate Request* and *UFR - Generate
+  All Requests*, or filter both to legacy fiscal years.
+
 ### `Checkbook.Plugins.UnfundedRequests.UnfundedRequestGenerator`
 
-FY27+ UFR generation — replaces the *UFR - Generate Request* / *UFR - Generate All
-Requests* flows for FY27+ funding. When a funding row's unfunded amount
-(Max(0, validated − funded)) is above zero, the row gets an active UFR: none yet →
-create; inactive → reactivate, **unless closed by a decision**; active → no-op. Nothing
-is deactivated when the amount drops to 0.
+FY27+ UFR generation — replaces the *UFR - Generate Request* / *UFR - Generate All Requests*
+flows for FY27+. When a row's unfunded amount is above zero, it gets an active UFR: none yet →
+create; inactive → reactivate, **unless closed by a decision**; active → no-op (a State UFR's
+parent link is repaired). Nothing is deactivated when the amount drops to 0.
 
-"Closed by a decision" (`UfrRules.IsClosedByDecision`): `book_outcome` = Denied /
-Non-Conduct (2), or `book_stateaction` = Remove State UFR (1) / Remove from NPM UFR (2), or
-`book_npmstaterecommendation` = Unsubstantiated / Reject (1) — what *UFR - Remove State
-UFR*, *UFR - NPM State Actions* (deny) and *UFR - OPR Denied* record. Such a UFR stays
-inactive, and a PF whose OPR UFR is closed that way gets no State UFR. No registration
-change — same steps.
-
-| Source row | UFR | Anchor columns set on the UFR |
+| Source row | Condition | UFR |
 |---|---|---|
-| `book_prioritizationfunding` | State (`book_ufrtype` 0) | `book_prioritizationfunding`, `book_requirementfunding` (PF's RF), `book_higherlevelufr` (the RF's OPR UFR) |
-| `book_requirementfunding` | OPR (`book_ufrtype` 1) | `book_requirementfunding`, `book_keycolumnrequirementfunding` |
+| `book_prioritization` | Active, FY27+ (any approval status), on an active Requirement, `book_unfundedamount` (Max(0, requested − funded)) > 0 | **State UFR** (`book_ufrtype` 0): `book_staterequirement` = the Prioritization, `book_higherlevelufr` = the Requirement's OPR UFR for that FY (created / reactivated first) |
+| `book_requirementfunding` | FY27+, its Requirement has **no** active Prioritization in that FY (directly funded), Σ the Requirement's active RFs' Max(0, validated − funded) in that FY > 0 | **OPR UFR** (`book_ufrtype` 1) for the Requirement + FY, no State UFRs. Its `book_unfundedamountopr` is rewritten on every RF change, also when it drops to 0 |
 
-The State path also ensures the parent OPR UFR exists and is active (created or
-reactivated), and links it. Legacy `book_requirement` / `book_staterequirement` are
-never set. Also copied: owner and LOA from the source row; State + priority from the
-PF's Prioritization (State UFR); priority + justification from the RF's Requirement
-(OPR UFR). Legacy-FY RFs (FY26 and earlier) are skipped — the flows still own them.
+OPR UFR columns: `book_requirement`, `book_fiscalyear`, name `UFR-FY{FY}-{Requirement}`, owner,
+priority and justification from the Requirement. State UFR columns: `book_staterequirement`,
+`book_higherlevelufr`, `book_fiscalyear`, name `UFR-{Prioritization}`, owner, State and State
+priority from the Prioritization. **No LOA and no Requirement Funding** on FY27+ UFRs (nothing
+reads the UFR's LOA). RF changes on a prioritized Requirement are ignored — its OPR amount
+follows the Prioritizations.
 
-| # | Message | Primary entity               | Stage          | Mode      | Filtering attributes | Notes |
-|---|---------|------------------------------|----------------|-----------|----------------------|-------|
-| 1 | Create  | `book_prioritizationfunding` | Post-Operation | **Async** | (none) | No images. |
-| 2 | Update  | `book_prioritizationfunding` | Post-Operation | **Async** | `book_validatedamount, book_fundedamount, statecode` | No images — the row is re-read. |
-| 3 | Update  | `book_requirementfunding`    | Post-Operation | **Async** | `book_newvalidatedamount, book_newfundedamount, statecode` | No images. Also fires from `PrioritizationFundingRollup`'s RF write. |
+"Closed by a decision" (`UfrRules.IsClosedByDecision`): `book_outcome` = Denied / Non-Conduct (2),
+or `book_stateaction` = Remove State UFR (1) / Remove from NPM UFR (2), or
+`book_npmstaterecommendation` = Unsubstantiated / Reject (1) — what *UFR - Remove State UFR*,
+*UFR - NPM State Actions* (deny) and *UFR - OPR Denied* record. Such a UFR stays inactive, and a
+Prioritization whose OPR UFR is closed that way gets no State UFR. A denied OPR UFR denies all its
+children (*UFR - Update Outcome for State UFR* copies the outcome down).
 
-Async on purpose: a UFR failure never blocks a funding save, and each write commits
-on its own, so when two jobs race to create the same UFR the loser catches the
-alternate-key error and reuses the winner's row.
+| # | Message | Primary entity            | Stage          | Mode      | Filtering attributes | Notes |
+|---|---------|---------------------------|----------------|-----------|----------------------|-------|
+| 1 | Create  | `book_prioritization`     | Post-Operation | **Async** | (none) | No images. |
+| 2 | Update  | `book_prioritization`     | Post-Operation | **Async** | `book_newrequestedamount, book_newfundedamounttdp, book_requirement, statecode` | No images — the row is re-read. Fires from the PF / Itemized roll-ups' Prioritization writes too. |
+| 3 | Update  | `book_requirementfunding` | Post-Operation | **Async** | `book_newvalidatedamount, book_newfundedamount, statecode` | No images. Acts only for directly funded Requirements. |
 
-**Schema / config prerequisites (Dev, then each target env):**
+Async on purpose: a UFR failure never blocks a save, and each write commits on its own, so when
+two jobs race to create the same UFR the loser catches the alternate-key error and reuses the
+winner's row.
 
-- Lookup `book_prioritizationfunding` (→ Prioritization Funding) on
-  `book_unfundedrequests`. The code assumes this logical name
-  (`UnfundedRequestsAttributes.PrioritizationFunding`).
-- Alternate key on `book_unfundedrequests`: `book_prioritizationfunding` +
-  `book_ufrtype` (State UFR uniqueness). `book_requirementufr`
-  (`book_ufrtype` + `book_keycolumnrequirementfunding`) already covers OPR UFRs.
-- `book_unfundedrequests.book_unfundedamount` formula: State UFRs must read the PF.
-  Suggested:
-  `If(IsBlank(book_State), book_RequirementFunding.book_newunfundedamount, If(IsBlank(book_PrioritizationFunding), book_StateRequirement.book_unfundedamount, book_PrioritizationFunding.book_unfundedamount))`
-- Stop the flows from creating FY27 UFRs: turn off *UFR - Generate Request* and
-  the Admin Center *Generate UFRs* (*UFR - Generate All Requests*), or filter both
-  to legacy fiscal years. Left on, they create Prioritization-anchored State UFRs
-  for FY27 RFs.
+### `Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup` / `PrioritizationUfrRollup`
 
-### `Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup` / `PrioritizationFundingUfrRollup`
+Keep the plugin-written amounts on each **FY27+ OPR UFR** correct (`UfrRollupHelper`):
 
-Keep two UFR columns correct (FY27+; both only act on State UFRs that have a PF):
+- `book_unfundedamountopr` — Σ the unfunded amount of every **active** child State UFR (= its
+  Prioritization's `book_unfundedamount`). A directly funded Requirement's OPR UFR (no children,
+  no active Prioritization) gets Σ its active RFs' unfunded amount instead. The OPR UFR's
+  `book_unfundedamount` formula shows this column.
+- `book_totalvalidatedamount` — Σ the Prioritization validated amount of the same active children
+  (0 for a directly funded Requirement). Plain decimal (a double or currency column is accepted).
 
-- `book_validatedamount` — **formula**, State UFR only: the PF's validated amount; empty
-  when the UFR has no PF (OPR UFRs, FY26 State UFRs). Suggested:
-  `If(IsBlank(book_PrioritizationFunding), Blank(), book_PrioritizationFunding.book_validatedamount)`
-- `book_totalvalidatedamount` — **plain decimal** column (the plugin also accepts a double or currency column), written by these plugins
-  on the **OPR UFR**: Σ the PF validated amount of every child State UFR
-  (`book_higherlevelufr` = the OPR UFR) that is **active** — a deactivated (denied / removed)
-  State UFR drops out, a reactivated one is added back. Shown on OPR UFRs only.
-
-A formula column fires no event, so the total is recomputed from the events that can change it.
-The sum is a server-side aggregate (State UFR → PF inner join), read and written as SYSTEM
+A deactivated (removed / denied) State UFR drops out; a reactivated one is added back. FY26
+parents and old-flow rows (no `book_fiscalyear`) are never written. Read and written as SYSTEM
 (`ElevatedService.ForDerivedFieldSync`) — a State user cannot see other states' child UFRs. An
-unchanged total is not written again. No depth guard: the plugins write only the total column,
-which is in neither step's filter.
+unchanged amount is not written again. No depth guard: the writes go to the OPR UFR's amount
+columns, which are in no step's filter.
 
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
 | 1 | `UnfundedRequestRollup` | Create | `book_unfundedrequests` | Post-Operation | Sync | (none) | No images. |
-| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_prioritizationfunding, book_higherlevelufr, statecode` | **Requires PreImage** `PreImage` (`book_prioritizationfunding, book_higherlevelufr`) — the old parent is refreshed too. |
-| 3 | `UnfundedRequestRollup` | Delete | `book_unfundedrequests` | Post-Operation | Sync | — | **Requires PreImage** `PreImage` (`book_prioritizationfunding, book_higherlevelufr`). |
-| 4 | `PrioritizationFundingUfrRollup` | Update | `book_prioritizationfunding` | Post-Operation | Sync | `book_validatedamount` | No images. |
+| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_staterequirement, book_higherlevelufr, statecode` | **Requires PreImage** `PreImage` (`book_higherlevelufr`) — the old parent is refreshed too. |
+| 3 | `UnfundedRequestRollup` | Delete | `book_unfundedrequests` | Post-Operation | Sync | — | **Requires PreImage** `PreImage` (`book_higherlevelufr`). |
+| 4 | `PrioritizationUfrRollup` | Update | `book_prioritization` | Post-Operation | Sync | `book_newrequestedamount, book_newfundedamounttdp, book_validatedamount` | No images. **New class** — replaces `PrioritizationFundingUfrRollup`. |
 
-Existing State UFRs that were linked before the steps were registered need one refresh:
-`devtools/ufr-backfill/ufr-rollup-console.js` (re-writes each State UFR's own PF lookup so step 2 fires).
-Not covered: deleting a PF (the UFR's PF lookup is cleared by the platform without an Update event).
+UFRs that existed before the steps were registered need one refresh:
+`devtools/ufr-backfill/ufr-rollup-console.js` (re-writes each FY27+ State UFR's own Prioritization
+lookup so step 2 fires).
 
 ### `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Custom API)
 
-One-time FY27+ backfill for funding rows that were unfunded before
-`UnfundedRequestGenerator` was registered. Custom API `book_GenerateUnfundedRequests`
-(Global; allowed custom processing step type None — the handler itself always runs sync), modes `AdoptLegacy` → `CreateOpr` → `CreateState`, create-only
-(never reactivates). Dry runs page and list the records to act on; writes take one
-`RecordId` per call (a Custom API call is one transaction). New rows come from the same
-`UfrFactory` as `UnfundedRequestGenerator`. No step registration — set the Custom API's Plugin Type. Full definition (parameters,
-response properties), browser runner and counter meanings:
+One-time FY27+ backfill. Custom API `book_GenerateUnfundedRequests` (Global; allowed custom
+processing step type None — the handler itself always runs sync). Modes, in order:
+`CreateState` (Prioritizations) →
+`CreateOpr` (directly funded Requirements). Create-only (never reactivates). Dry runs page and
+list the records to act on; writes take one `RecordId` per call (a Custom API call is one
+transaction). New rows come from the same `UfrFactory` as `UnfundedRequestGenerator`. No step
+registration — set the Custom API's Plugin Type. Parameters are unchanged from the PF design.
+Delete the old-flow FY27 OPR UFRs by hand before running it (see the runbook).
+Full definition, browser runner and counter meanings:
 [`devtools/ufr-backfill/README.md`](../../devtools/ufr-backfill/README.md).
+
+### Upgrading from the PF design (Dev)
+
+Do these **before** *Update assembly* — PRT refuses an assembly that no longer contains a type
+with registered steps:
+
+1. Unregister every step of `PrioritizationFundingUfrRollup`, then the plugin type itself.
+2. Unregister `UnfundedRequestGenerator`'s two `book_prioritizationfunding` steps (Create, Update).
+   (If left, they only trace "step can be removed" — but remove them.)
+
+After the update:
+
+3. Register `UnfundedRequestGenerator` steps 1–2 on `book_prioritization` (step 3 on
+   `book_requirementfunding` stays as is).
+4. `UnfundedRequestRollup` step 2: change the filter to `book_staterequirement, book_higherlevelufr,
+   statecode`; on steps 2 and 3 the PreImage needs only `book_higherlevelufr`.
+5. Register `PrioritizationUfrRollup` (step 4).
+6. `UnfundedRequestNameSetter`: the PreImage is no longer used and can be removed.
+7. Delete the `book_prioritizationfunding` lookup on `book_unfundedrequests` (nothing reads it any
+   more; the `book_validatedamount` formula was already switched to the Prioritization).
 
 ## Recalculations
 
@@ -2322,20 +2356,21 @@ to sort the right pane by **Message** then by **Primary Entity**.
   - [ ] Update of `book_prioritizationfunding` — Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `book_prioritization, book_requirementfunding`
   - [ ] Update of `book_requirementdetailfunding` — Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `book_requirementdetail, book_requirementfunding`
 - [ ] `Checkbook.Plugins.Naming.UnfundedRequestNameSetter`
-  - [ ] Update of `book_unfundedrequests` — Pre-Op Sync, filter `book_requirementupdatedon`, PreImage `book_ufrtype, book_prioritizationfunding, book_staterequirement, book_requirementfunding`
+  - [ ] Update of `book_unfundedrequests` — Pre-Op Sync, filter `book_requirementupdatedon`, no images
+- [ ] UFR schema: `book_fiscalyear` (choice), `book_unfundedamountopr` (decimal), `book_unfundedamount` + `book_validatedamount` formulas read the Prioritization / `book_UnfundedAmountOPR`, keys `book_newrequirementufr` + `book_prioritizationufr` Active; FY27 generation flows off
+- [ ] PF design removed: `PrioritizationFundingUfrRollup` + generator `book_prioritizationfunding` steps unregistered **before** the assembly update; UFR `book_prioritizationfunding` lookup deleted after
 - [ ] `Checkbook.Plugins.UnfundedRequests.UnfundedRequestGenerator`
-  - [ ] Create of `book_prioritizationfunding` — Post-Op **Async**, no images
-  - [ ] Update of `book_prioritizationfunding` — Post-Op **Async**, filter `book_validatedamount, book_fundedamount, statecode`
+  - [ ] Create of `book_prioritization` — Post-Op **Async**, no images
+  - [ ] Update of `book_prioritization` — Post-Op **Async**, filter `book_newrequestedamount, book_newfundedamounttdp, book_requirement, statecode`
   - [ ] Update of `book_requirementfunding` — Post-Op **Async**, filter `book_newvalidatedamount, book_newfundedamount, statecode`
-  - [ ] UFR lookup `book_prioritizationfunding` + alternate key (PF + UFR Type) exist; UFR `book_unfundedamount` formula reads the PF; FY27 generation flows off
 - [ ] `Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup`
   - [ ] Create of `book_unfundedrequests` — Post-Op Sync, no images
-  - [ ] Update of `book_unfundedrequests` — Post-Op Sync, filter `book_prioritizationfunding, book_higherlevelufr, statecode`, PreImage `PreImage` (`book_prioritizationfunding, book_higherlevelufr`)
-  - [ ] Delete of `book_unfundedrequests` — Post-Op Sync, PreImage `PreImage` (same two columns)
-- [ ] `Checkbook.Plugins.UnfundedRequests.PrioritizationFundingUfrRollup`
-  - [ ] Update of `book_prioritizationfunding` — Post-Op Sync, filter `book_validatedamount`, no images
-  - [ ] UFR columns `book_validatedamount` (formula, reads the PF) and `book_totalvalidatedamount` (decimal) exist; then run `devtools/ufr-backfill/ufr-rollup-console.js` once
-- [ ] Custom API `book_GenerateUnfundedRequests` → `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Global, allowed step type None; request `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`, `NextToken`) — see `devtools/ufr-backfill/README.md`
+  - [ ] Update of `book_unfundedrequests` — Post-Op Sync, filter `book_staterequirement, book_higherlevelufr, statecode`, PreImage `PreImage` (`book_higherlevelufr`)
+  - [ ] Delete of `book_unfundedrequests` — Post-Op Sync, PreImage `PreImage` (`book_higherlevelufr`)
+- [ ] `Checkbook.Plugins.UnfundedRequests.PrioritizationUfrRollup`
+  - [ ] Update of `book_prioritization` — Post-Op Sync, filter `book_newrequestedamount, book_newfundedamounttdp, book_validatedamount`, no images
+  - [ ] Then run `devtools/ufr-backfill/ufr-rollup-console.js` once (after the backfill)
+- [ ] Custom API `book_GenerateUnfundedRequests` → `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Global, allowed step type None; request `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`, `NextToken`); old-flow FY27 OPR UFRs deleted by hand first; backfill modes `CreateState` → `CreateOpr` — see `devtools/ufr-backfill/README.md`
 - [ ] *LIN Request - Create Name* workflow trigger attributes include `book_requirementupdatedon` (maker portal)
 - [ ] `Checkbook.Plugins.Items.RequirementFundCenterCascade`
   - [ ] Update of `book_requirements` — Post-Op Sync, filter `book_fundcenter, book_national`, PreImage

@@ -11,7 +11,20 @@ and the changes landed since the last merge (`d75d195`).
 > assembly **and all plugin steps** plus the FY27 schema/forms; the runbook covers
 > the remaining manual work (stale steps, roles, flows, env vars).
 
-> 🆕 **Update (2026-12-18) — FY27 UFR generation.** Before registering the rebuilt DLL:
+> 🆕 **Update (2026-12-22) — FY27 UFR redesign. Supersedes the three UFR notes below
+> (2026-12-18, -20, -21).** UFRs now anchor on the Requirement (OPR, per FY) and the
+> Prioritization (State); the PF lookup and `PrioritizationFundingUfrRollup` are gone.
+> Schema in Dev is done (`book_fiscalyear`, `book_unfundedamountopr`, both formulas, key
+> `book_newrequirementufr`, PF key deleted). In PRT, **before** *Update assembly*: unregister
+> `PrioritizationFundingUfrRollup` (steps + type) and the generator's two
+> `book_prioritizationfunding` steps. After: register the generator's two `book_prioritization`
+> steps, change `UnfundedRequestRollup`'s Update filter / PreImages, register
+> `PrioritizationUfrRollup`, then delete the UFR's PF lookup. Exact steps:
+> PLUGIN-REGISTRATION.md → Unfunded Requests → *Upgrading from the PF design*. Backfill modes are
+> now `CreateState` → `CreateOpr` (Custom API parameters unchanged); delete the old-flow FY27 OPR
+> UFRs by hand first.
+
+> ⛔ **Update (2026-12-18) — FY27 UFR generation** *(superseded 2026-12-22)*. Before registering the rebuilt DLL:
 > add lookup `book_prioritizationfunding` and the alternate key (PF + UFR Type) on
 > `book_unfundedrequests`, and point its `book_unfundedamount` formula at the PF. Then
 > register `UnfundedRequestGenerator` (3 async steps) and add `book_prioritizationfunding`
@@ -19,7 +32,7 @@ and the changes landed since the last merge (`d75d195`).
 > Requests. Turn off (or limit to legacy FYs) *UFR - Generate Request* and *UFR - Generate
 > All Requests*.
 
-> 🆕 **Update (2026-12-20) — FY27 UFR backfill.** New Custom API
+> **Update (2026-12-20) — FY27 UFR backfill** *(modes changed 2026-12-22; the Custom API itself is unchanged)*. New Custom API
 > `book_GenerateUnfundedRequests` → `GenerateUnfundedRequestsPlugin`. Create it in the
 > maker portal (Global, allowed custom processing step type None, Plugin Type set), then
 > run `devtools/ufr-backfill/create-api-parameters.js` in the browser console (request
@@ -27,7 +40,7 @@ and the changes landed since the last merge (`d75d195`).
 > `NextToken`). Run the backfill with `ufr-backfill-console.js` — see
 > `devtools/ufr-backfill/README.md`.
 
-> 🆕 **Update (2026-12-21) — UFR validated-amount rollups.** Add two columns on
+> ⛔ **Update (2026-12-21) — UFR validated-amount rollups** *(superseded 2026-12-22)*. Add two columns on
 > `book_unfundedrequests`: `book_validatedamount` (formula: the PF's validated amount, empty
 > without a PF) and `book_totalvalidatedamount` (decimal). Then register
 > `UnfundedRequestRollup` (Create, Update + PreImage, Delete + PreImage on

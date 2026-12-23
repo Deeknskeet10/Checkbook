@@ -34,8 +34,8 @@ namespace Checkbook.Plugins.Validation
     ///     equal to Planned (by SpendPlanAdjustedSync); afterwards every month is
     ///     editable with no month lock, amounts are not negative, and Σ Adjusted must
     ///     equal the FUNDED amount on every save (not Planned: Funded can change after
-    ///     the plan is created, and the state then adjusts to it). Actual is not
-    ///     checked against it — the rule constrains the plan, not the spending.
+    ///     the plan is created, and the state then adjusts to it). Breakout is not
+    ///     held to that total (below).
     ///   • Actual month locks — Actual cells accept passed months from anyone with
     ///     write access; future months only from State PM, State Approver, State
     ///     Administrator, Checkbook Administrator or System Administrator (Actual =
@@ -46,6 +46,11 @@ namespace Checkbook.Plugins.Validation
     ///     completion is remembered in book_plannedcompleted (see SpendPlanCompletion).
     ///   • An older, unfinished Planned row stays editable in every month until complete.
     ///   • Adjusted and Actual cannot be changed until Planned is complete.
+    ///   • A month with an Actual (0 included) overrides Adjusted: its Adjusted amount is
+    ///     locked. The plan may be saved with a deficit or surplus against the PF funded
+    ///     amount; the grid shows a warning.
+    ///   • No Actual month may exceed the PF funded amount. Checked when an Actual amount
+    ///     changes.
     /// Legacy (FY26) rows — no FY27 anchor/marker — pass through untouched.
     /// </summary>
     /// <remarks>
@@ -199,7 +204,11 @@ namespace Checkbook.Plugins.Validation
             }
 
             if (monthsChanged)
+            {
                 EnforceMonthLocks(service, tracing, context, target, preImage, resolved, rowType);
+                if (mode == Mode.Breakout && rowType == SpendPlanRowTypeValues.Actual)
+                    EnforceActualLimits(context, target, preImage, resolved);
+            }
         }
 
         private static bool IsSystemAdmin(
@@ -619,6 +628,27 @@ namespace Checkbook.Plugins.Validation
             }
         }
 
+        /// <summary>
+        /// Breakout Actual limit: no month above the funded amount. The totals are not checked:
+        /// a state may save a deficit or surplus. Automation passes, and so does a write that changes
+        /// no amount (blank to 0 included), so a later funding cut never blocks a re-save.
+        /// </summary>
+        private static void EnforceActualLimits(
+            IPluginExecutionContext context, Entity target, Entity preImage, Resolved resolved)
+        {
+            if (HasNonWrapperAncestor(context) || !PlanContentChanged(target, preImage))
+                return;
+
+            for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
+            {
+                var amount = GetEffectiveDecimal(target, preImage, SpendPlanAttributes.DecimalMonths[idx]);
+                if (amount > resolved.Funded + Tolerance)
+                    throw new InvalidPluginExecutionException(
+                        $"Actual for {MonthLabel(idx)} is {amount:C2}, which is more than the funded " +
+                        $"amount of {resolved.Funded:C2} for {resolved.Label}.");
+            }
+        }
+
         private void EnforcePlannedCap(
             IOrganizationService service, ITracingService tracing,
             Entity target, Entity preImage, IPluginExecutionContext context, Mode mode, Resolved resolved)
@@ -730,8 +760,8 @@ namespace Checkbook.Plugins.Validation
         ///             copy Planned exactly).
         ///   Update  — any month is editable (no month-end lock); amounts are not
         ///             negative; and the 12 Adjusted months must total exactly the
-        ///             Funded amount of the anchor. Actual is deliberately NOT checked
-        ///             here: the rule constrains the plan, not the spending.
+        ///             Funded amount of the anchor. Breakout: a month with an Actual
+        ///             is locked, and the total is not enforced.
         /// </summary>
         private void EnforceAdjusted(
             IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
@@ -775,17 +805,43 @@ namespace Checkbook.Plugins.Validation
             // adjusts down or up to the new Funded amount.) Automation is exempt: the
             // Planned→Adjusted carry in SpendPlanAdjustedSync copies Planned, which may
             // legitimately differ from a since-changed Funded amount.
-            decimal adjustedTotal = 0m;
-            foreach (var attr in SpendPlanAttributes.DecimalMonths)
-                adjustedTotal += GetEffectiveDecimal(target, preImage, attr);
-
             if (HasNonWrapperAncestor(context))
             {
                 tracing.Trace("Adjusted written by automation; Funded balance not applied.");
                 return;
             }
 
+            // Breakout: a month with an Actual (0 included) is locked and counts at its Actual.
+            var actual = resolved.Mode == Mode.Breakout
+                ? FindSibling(service, resolved, fcRef, SpendPlanRowTypeValues.Actual,
+                    SpendPlanAttributes.DecimalMonths)
+                : null;
+            decimal adjustedTotal = 0m;
+            for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
+            {
+                var attr = SpendPlanAttributes.DecimalMonths[idx];
+                var amount = GetEffectiveDecimal(target, preImage, attr);
+                if (actual == null || !HasValue(actual, attr))
+                {
+                    adjustedTotal += amount;
+                    continue;
+                }
+
+                var stored = NumericHelper.ToDecimal(preImage.Contains(attr) ? preImage[attr] : null, 0m);
+                if (Math.Abs(amount - stored) > Tolerance)
+                    throw new InvalidPluginExecutionException(
+                        $"Planned Adjustments for {MonthLabel(idx)} is locked because that month has " +
+                        "an Actual amount. Change a month with no Actual instead.");
+                adjustedTotal += NumericHelper.ToDecimal(actual[attr], 0m);
+            }
+
+            // Breakout may be saved with a deficit or surplus; the grid warns about it.
             var difference = adjustedTotal - resolved.Funded;
+            if (resolved.Mode == Mode.Breakout)
+            {
+                tracing.Trace($"Breakout plan total {adjustedTotal}, funded {resolved.Funded} (difference {difference}).");
+                return;
+            }
             if (Math.Abs(difference) > Tolerance)
                 throw new InvalidPluginExecutionException(
                     $"Planned Adjustments for {resolved.Label} would total {adjustedTotal:C2}, but the " +

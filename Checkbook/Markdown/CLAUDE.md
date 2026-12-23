@@ -399,6 +399,24 @@ Anything that checks the role by name (plugins, web resources, flows) must use `
 
 ---
 
+## Legacy Components
+
+Components below are **legacy: disregard them going forward.** Don't review, update or extend them, don't
+design new work around them, and don't count them as dependencies when assessing a change. They may still
+exist in the solution (`src/ARNGCheckbook/`) until they are removed.
+
+| Component (display name) | Unique name | Type | Why legacy | Replaced by |
+|---|---|---|---|---|
+| Page - Spend Plan | `book_pagespendplanufr` (the unique name says "ufr"; it is the general spend plan page) | Canvas custom page | Spend plan entry moved to PCF controls | Spend-plan PCF components in `pcf/` |
+| Page - NPM Spend Plan | `book_pagenpmspendplan` | Canvas custom page | Spend plan entry moved to PCF controls | Spend-plan PCF components in `pcf/` |
+| Page - Generate UFR Modal | `book_pagegenerateufrmodal` | Canvas custom page | One button that runs the *UFR - Generate All Requests* flow; not needed once UFRs are created automatically | `UnfundedRequestGenerator` plugin (FY27+, see `2027 Process/2027 UFR.md`) |
+
+All three are already **hidden from every user** and are **to be retired** (removed from the solution and the
+app). Until then, leave them as they are.
+Add a row when a component is retired.
+
+---
+
 ## Review Guidelines
 
 1. **Flows (JSON)** — flag hardcoded environment-specific GUIDs, connection

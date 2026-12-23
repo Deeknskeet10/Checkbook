@@ -1,8 +1,12 @@
 # FY27 UFR backfill — `book_GenerateUnfundedRequests`
 
-One-time backfill of State / OPR Unfunded Requests for FY27+ funding rows that were
-already unfunded before `UnfundedRequestGenerator` was registered. That plugin only
-reacts to changes, so those rows never got a UFR.
+One-time backfill of FY27+ Unfunded Requests for rows that were already unfunded before
+`UnfundedRequestGenerator` was registered. That plugin only reacts to changes, so those rows
+never got a UFR. The OPR UFRs the old flows made do not fit the new design; delete those by hand first (see Modes).
+
+Design: [2027 UFR.md](../../2027%20Process/2027%20UFR.md) — one OPR UFR per Requirement per fiscal
+year, one State UFR per Prioritization under it; a directly funded Requirement gets an OPR UFR with
+no State UFRs.
 
 Plugin: `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin`
 ([source](../../Plugins/UnfundedRequests/GenerateUnfundedRequestsPlugin.cs)).
@@ -12,7 +16,7 @@ are identical to live ones.
 | File | Use |
 |---|---|
 | [`ufr-backfill-console.js`](ufr-backfill-console.js) | Runner — dry run, then (optionally) write. Browser console |
-| [`ufr-rollup-console.js`](ufr-rollup-console.js) | One-time refresh of `book_totalvalidatedamount` on existing OPR UFRs (run after the backfill writes). Browser console |
+| [`ufr-rollup-console.js`](ufr-rollup-console.js) | One-time refresh of the OPR UFR amounts (`book_unfundedamountopr`, `book_totalvalidatedamount`) from existing State UFRs. Run after the backfill writes. Browser console |
 | [`create-api-parameters.js`](create-api-parameters.js) | Creates the Custom API's request parameters + response properties. Browser console |
 
 ### Two call shapes
@@ -21,35 +25,45 @@ are identical to live ones.
   `NextToken`), returns counters, sample ids and `actionIds` — every record the write would
   act on. Changes nothing.
 - **Write** (`DryRun` false): `RecordId` is **required** — one record per call. The record is
-  checked again with the same rules, then created / adopted. One per call because a Custom
-  API runs in one database transaction: a failed write rolls back the whole call and can't
-  be caught and skipped, so a batch would let one bad record undo the rest. A failed record
-  returns an error and changes nothing; the runner retries it once.
+  checked again with the same rules, then acted on. One per call because a Custom API runs
+  in one database transaction: a failed write rolls back the whole call and can't be caught and
+  skipped, so a batch would let one bad record undo the rest. A failed record returns an error
+  and changes nothing; the runner retries it once.
 
 ## Modes — run in this order
 
-| # | Mode | Scans | Would do |
-|---|------|-------|----------|
-| 0 | `AdoptLegacy` | FY27+ State UFRs from the old flows (anchored on `book_staterequirement`, PF lookup empty), any state | Link each to its PF (same Prioritization + RF). None / several matches, or the PF already has a State UFR → review list |
-| 1 | `CreateOpr` | Active FY27+ Requirement Fundings | Create the OPR UFR where unfunded > 0 and no OPR UFR exists (any state) |
-| 2 | `CreateState` | Active PFs on active FY27+ RFs | Create the State UFR where unfunded > 0, no State UFR on the PF (any state), no old-flow UFR on its Prioritization + RF; parent OPR UFR too when missing |
+| # | Mode | Rows scanned (= `RecordId`) | Would do |
+|---|------|-------------|----------|
+| 1 | `CreateState` | Active Prioritizations | Create the State UFR where the Prioritization is FY27+ (any approval status), on an active Requirement, unfunded > 0, and has no State UFR (any status). Creates the parent OPR UFR for the Requirement + FY too when there is none |
+| 2 | `CreateOpr` | Active Requirement Fundings (one per Requirement + FY pair is acted on) | Directly funded Requirements only (no active Prioritization in that FY): create the OPR UFR where the Requirement's active RFs in that FY add up to unfunded > 0 and no OPR UFR exists (any status), then write its amount |
+
+**First delete the old-flow FY27 OPR UFRs by hand** (324 in Production). The backfill does not remove
+them, and they would sit beside the new Requirement-level OPR UFRs as duplicates. Stop the old flows
+creating FY27 UFRs, then filter: UFR Type = OPR, UFR Fiscal Year **empty**, related Requirement Funding
+Fiscal Year = **2027**. Keep the last condition: FY26 UFRs also have an empty Fiscal Year. Check the
+count before deleting.
 
 **Create-only:** an inactive UFR is never reactivated. The *UFR - Remove State UFR* and
-*UFR - NPM State Actions* (deny) workflows deactivate UFRs on purpose. PFs whose parent
-OPR UFR is inactive are skipped and reported. Inactive UFRs are counted in two groups —
+*UFR - NPM State Actions* (deny) workflows deactivate UFRs on purpose. Prioritizations whose
+parent OPR UFR is inactive are skipped and reported. Inactive UFRs are counted in two groups —
 closed by a decision vs. not — because the live generator treats them differently.
 
-**Decision rule (live generator, 2026-12-20):** `UnfundedRequestGenerator` no longer
-reactivates a UFR that was closed by a decision — `book_outcome` = Denied / Non-Conduct (2),
-or `book_stateaction` = Remove State UFR (1) / Remove from NPM UFR (2), or
-`book_npmstaterecommendation` = Unsubstantiated / Reject (1) — and creates no State UFR under
-an OPR UFR closed that way. Other inactive UFRs are still reactivated
-(`UfrRules.IsClosedByDecision`). So adopting an inactive old-flow UFR that the State removed
-keeps it closed: the generator finds it on the PF and leaves it alone.
+**Decision rule (live generator):** `UnfundedRequestGenerator` never reactivates a UFR that was
+closed by a decision — `book_outcome` = Denied / Non-Conduct (2), or `book_stateaction` = Remove
+State UFR (1) / Remove from NPM UFR (2), or `book_npmstaterecommendation` = Unsubstantiated /
+Reject (1) — and creates no State UFR under an OPR UFR closed that way
+(`UfrRules.IsClosedByDecision`). Other inactive UFRs are reactivated.
 
-**Rules = the live generator's** (`UfrRules`): unfunded = Max(0, validated − funded),
-FY26 and earlier skipped. The old flows' exclusions are **not applied** (decision
-2026-12-20); they are only counted (`With…` counters) so you can see the volume.
+**Rules = the live generator's** (`UfrRules`):
+- State UFR amount = the Prioritization's `book_unfundedamount` (Max(0, requested − funded)).
+- OPR UFR amount = Σ its active State UFRs; for a directly funded Requirement, Σ its active RFs'
+  Max(0, validated − funded).
+- No approval-status gate: a Prioritization gets a UFR as soon as its unfunded amount is above 0.
+  Funding is only possible at NPM Review, so before then the UFR shows the full requested amount.
+- FY26 and earlier are skipped.
+
+The old flows' exclusions are **not applied**; they are only counted (`With…` counters) so you
+can see the volume.
 
 ## 1 — Register (per environment)
 
@@ -95,6 +109,9 @@ FY26 and earlier skipped. The old flows' exclusions are **not applied** (decisio
    That is also why the counters come back as one JSON string: new counters need no
    metadata change.
 
+The API's parameters did not change with the 2026-12-22 redesign — only the `Mode` values did.
+An environment that already has the Custom API only needs the assembly update.
+
 ## 2 — Run from the browser (no Python / PowerShell)
 
 1. Sign in to the Checkbook app (Edge or Chrome) as a System Administrator or
@@ -114,18 +131,24 @@ FY26 and earlier skipped. The old flows' exclusions are **not applied** (decisio
 
 | # | Mode | After the write, re-run its dry run and expect |
 |---|------|-----------------------------------------------|
-| 0 | `AdoptLegacy` | `WouldAdopt` 0; only `Review…` rows left |
-| 1 | `CreateOpr` | `WouldCreate` 0 (or = failures) |
-| 2 | `CreateState` | `WouldCreate` 0; `ParentOprMissing` 0 |
+| 1 | `CreateState` | `WouldCreate` 0 (or = failures) |
+| 2 | `CreateOpr` | `WouldCreate` 0 (or = failures) |
 
-Then `CreateState`'s `SkippedLegacyAnchor` should only cover the old-flow UFRs left for review.
+Then run [`ufr-rollup-console.js`](ufr-rollup-console.js) (dry run, then write). Rows the backfill
+created already rolled up on their own, so it should find little to do.
 
 **Trial first:** set `MaxWrites: 5` to write only the first 5 records, check them in the app,
 then run again with `MaxWrites: null` — the next dry run no longer lists the 5.
 
 Use `FiscalYear: 2027` to limit a run to one FY. Re-running is safe: records that already got
-a UFR drop out of the next dry run, and a write call re-checks its record first (an already
-adopted / created record comes back as `AlreadyHasUfr` or `NotFound`, not a duplicate).
+a UFR drop out of the next dry run, and a write call re-checks its record first
+(it comes back as `AlreadyHasUfr` or `NotFound`, not a duplicate).
+
+**Parallel `CreateState` writes:** two Prioritizations of the same Requirement can be written at
+the same time, and both may try to create the parent OPR UFR. The OPR alternate key
+(`book_newrequirementufr`) rejects the second; that call fails and rolls back, and the runner's
+one-at-a-time retry then finds the parent and creates the State UFR under it. Expect a few such
+first-pass failures on Requirements with many Prioritizations; the retry clears them.
 
 The live generator steps can stay on during the backfill. If one races the backfill to the
 same UFR, the alternate key rejects the second create; the runner's retry then sees the row
@@ -140,41 +163,43 @@ from Power Automate: *Perform an unbound action* with `DryRun = true` in a Do-un
 
 Counts are per run (the script adds up the calls). Samples are capped at 25 ids per
 counter per call (200 in the script). A write shows the same counters with `Created` /
-`Adopted` instead of `WouldCreate` / `WouldAdopt`, plus `CreatedParentOpr` (CreateState)
-and `NotFound` (the record no longer matches the mode — e.g. already adopted, or deactivated
+instead of `WouldCreate`, plus `CreatedParentOpr` (CreateState)
+and `NotFound` (the record no longer matches the mode — e.g. already deleted, or deactivated
 since the dry run).
 
-| Counter | Meaning |
-|---|---|
-| `Scanned` | Rows read |
-| `SkippedLegacyFy` | FY26 or earlier — left to the old flows |
-| `NoUnfundedAmount` | Unfunded = 0 — no UFR needed |
-| `Candidates` | In scope and unfunded (Adopt: in-scope old-flow UFRs) |
-| `AlreadyHasUfr` | Active UFR already there — nothing to do |
-| `WouldCreate` | Would get a new UFR |
-| `SkippedClosedByDecision` | Only an inactive UFR exists, closed by a decision (State removed it / NPM denied it) — stays closed, in the backfill and in the live generator |
-| `SkippedInactiveUfr` | Only an inactive UFR exists, with no decision recorded (deactivated by hand or by a cleanup). The backfill leaves it; the **live generator reactivates it** the next time that row's funding changes while still unfunded. Review the samples |
-| `SkippedNoRequirementFunding` | PF (or old-flow UFR) with no RF |
-| `SkippedRfMissingOrInactive` | PF's RF is inactive |
-| `SkippedLegacyAnchor` | PF already covered by an old-flow State UFR — `AdoptLegacy` handles it. Should be ~0 after Adopt runs for real |
-| `SkippedParentClosedByDecision` | PF's OPR UFR is inactive and closed by a decision — no State UFR (the live generator does the same) |
-| `SkippedParentInactive` | PF's OPR UFR is inactive with no decision recorded — no State UFR from the backfill; the live generator would reactivate the OPR UFR and create it on the next funding change. Review |
-| `ParentOprMissing` | Among `WouldCreate`: the RF has no OPR UFR yet, so one is created too. After `CreateOpr` runs, these are RFs that net to 0 while one PF is short |
-| `WithUnapprovedRequirement`, `WithRiskMdep`, `WithNoLoa`, `WithAmountUpTo10` | Among `WouldCreate`: rows the old flows would have excluded. `WithNoLoa` rows may fail at create time if the UFR's LOA is required |
-| `WouldAdopt` | Old-flow UFR with exactly one matching PF — would be linked |
-| `AdoptInactiveUfr` | Among `WouldAdopt`: the UFR is inactive (linking keeps the PF from getting a new one) |
-| `ReviewNoMatchingPf`, `ReviewSeveralMatchingPfs`, `ReviewPfAlreadyHasUfr` | Old-flow UFRs left for manual review |
+| Counter | Mode | Meaning |
+|---|---|---|
+| `Scanned` | all | Rows read |
+| `SkippedLegacyFy` | all | FY26 or earlier — left alone. Retire: **either** RF lookup (current or key column) is FY26 or earlier, or has no FY |
+| `Candidates` | all | In scope (Retire: FY27+ old-flow OPR UFRs; Create: unfunded and eligible) |
+| `SkippedNoRequirement` | State, Opr | Row has no Requirement |
+| `SkippedRequirementInactive` | State, Opr | Requirement inactive (or not found) |
+| `NoUnfundedAmount` | State, Opr | Unfunded = 0 — no UFR needed |
+| `SkippedSamePair` | Opr | Another RF of the same Requirement + FY was already counted in this call |
+| `SkippedPrioritized` | Opr | The Requirement has an active Prioritization in that FY — `CreateState` covers it |
+| `AlreadyHasUfr` | State, Opr | Active UFR already there — nothing to do |
+| `WouldCreate` | State, Opr | Would get a new UFR |
+| `ParentOprMissing` | State | Among `WouldCreate`: the Requirement + FY has no OPR UFR yet, so one is created too |
+| `SkippedClosedByDecision` | State, Opr | Only an inactive UFR exists, closed by a decision — stays closed, in the backfill and in the live generator |
+| `SkippedInactiveUfr` | State, Opr | Only an inactive UFR exists, no decision recorded. The backfill leaves it; the **live generator reactivates it** on the next change while still unfunded. Review the samples |
+| `SkippedParentClosedByDecision` | State | The OPR UFR is inactive and closed by a decision — no State UFR (the live generator does the same) |
+| `SkippedParentInactive` | State | The OPR UFR is inactive, no decision recorded — no State UFR from the backfill; the live generator would reactivate the parent and create it on the next change. Review |
+| `WithUnapprovedRequirement`, `WithRiskMdep`, `WithAmountUpTo10` | State, Opr | Among `WouldCreate`: rows the old flows would have excluded (`WithAmountUpTo10` is State only) |
 
 Notes:
-- `ReviewPfAlreadyHasUfr` dedupes within one call only; two old-flow UFRs that match the
-  same PF in different calls both show as `WouldAdopt` in a dry run. In the write, the second
-  one fails on the PF + type alternate key and is listed as a failure — review it by hand.
-- Rollback: backfilled rows are plain UFRs. Created ones can be found by `createdon` during
-  the run (created as SYSTEM); adopted ones by `modifiedon` with `book_prioritizationfunding`
-  set and `book_staterequirement` set.
+- `CreateOpr` counts once per Requirement + FY within a call. A pair whose RFs fall on two
+  different pages of a dry run is counted on each page as `WouldCreate`; the write for the second
+  RF then comes back as `AlreadyHasUfr`.
+- Rollback: created rows can be found by `createdon` during the run (created as SYSTEM).
+  Deleted old-flow OPR UFRs cannot be restored, but they carried no decisions and are rebuilt by
+  `CreateState` / `CreateOpr`. Save the dry run's CSV first if you want a record of them.
 - Reads run as SYSTEM, so the counts cover every state regardless of your business unit.
 
 ## Prerequisites (from PLUGIN-REGISTRATION.md → Unfunded Requests)
 
-`book_prioritizationfunding` lookup on UFR, the PF + UFR Type alternate key (Active), the
-UFR `book_unfundedamount` formula reading the PF, and the FY27 generation flows off.
+On `book_unfundedrequests`: the `book_fiscalyear` choice column (global Fiscal Year choices), the
+`book_unfundedamountopr` decimal column, the `book_unfundedamount` and `book_validatedamount`
+formulas updated as in 2027 UFR.md, and the alternate keys `book_newrequirementufr`
+(Fiscal Year + Requirement + UFR Type) and `book_prioritizationufr` (Prioritization + UFR Type),
+both Active. The FY27 generation flows must be off, and the UFR plugin steps registered as in
+PLUGIN-REGISTRATION.md.

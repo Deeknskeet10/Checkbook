@@ -22,10 +22,11 @@ namespace Checkbook.Plugins.Naming
     ///   book_requirements      → book_prioritization        (PrioritizationNameSetter — FY27+ name embeds Requirement)
     ///                          → book_requirementfunding    ("Requirement Funding - Create Name" workflow)
     ///                          → book_requirementdetails    ("Requirement Details - Set Name" workflow)
+    ///                          → book_unfundedrequests      (UnfundedRequestNameSetter — FY27+ OPR "UFR-FY{FY}-{Requirement}")
     ///   book_requirementfunding→ book_prioritization        (PrioritizationNameSetter — FY25/26 name embeds RF)
     ///                          → book_prioritizationfunding (FundingJunctionNameSetter — "Prio ↔ RF")
     ///                          → book_requirementdetailfunding (FundingJunctionNameSetter — "RD ↔ RF")
-    ///                          → book_unfundedrequests      (UnfundedRequestNameSetter — OPR "UFR-{RF}")
+    ///                          → book_unfundedrequests      (UnfundedRequestNameSetter — FY26 OPR "UFR-{RF}")
     ///   book_prioritization    → book_prioritizationfunding (FundingJunctionNameSetter)
     ///                          → book_linrequests           ("LIN Request - Create Name" workflow)
     ///                          → book_unfundedrequests      (UnfundedRequestNameSetter — State "UFR-{Prio}")
@@ -77,6 +78,9 @@ namespace Checkbook.Plugins.Naming
                     new ChildLink(EntityNames.Prioritization, PrioritizationAttributes.Requirement),
                     new ChildLink(EntityNames.RequirementFunding, RequirementFundingAttributes.Requirement),
                     new ChildLink(EntityNames.RequirementDetails, RequirementDetailsAttributes.Requirement),
+                    // FY27+ OPR UFRs. FY26 UFRs from the flows carry the Requirement too; their re-stamp
+                    // is a harmless no-op rename.
+                    new ChildLink(EntityNames.UnfundedRequests, UnfundedRequestsAttributes.Requirement),
                 },
                 [EntityNames.RequirementFunding] = new[]
                 {
