@@ -50,7 +50,7 @@ namespace Checkbook.Plugins.UnfundedRequests
                 {
                     Conditions =
                     {
-                        new ConditionExpression(UnfundedRequestsAttributes.StateRequirement, ConditionOperator.Equal, target.Id),
+                        new ConditionExpression(UnfundedRequestsAttributes.Prioritization, ConditionOperator.Equal, target.Id),
                         new ConditionExpression(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State),
                         new ConditionExpression(UnfundedRequestsAttributes.HigherLevelUFR, ConditionOperator.NotNull),
                     },

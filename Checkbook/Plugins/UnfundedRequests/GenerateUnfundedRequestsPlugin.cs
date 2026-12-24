@@ -326,7 +326,7 @@ namespace Checkbook.Plugins.UnfundedRequests
 
             var requirements = LoadRequirements(run.Reader, reqIds);
             var opr = LoadOprHits(run.Reader, reqIds);
-            var state = LoadUfrHits(run.Reader, UfrTypeValues.State, UnfundedRequestsAttributes.StateRequirement,
+            var state = LoadUfrHits(run.Reader, UfrTypeValues.State, UnfundedRequestsAttributes.Prioritization,
                 prios.Select(p => p.Id).ToList());
 
             foreach (var prio in prios)

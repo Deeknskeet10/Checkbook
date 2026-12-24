@@ -11,7 +11,8 @@ namespace Checkbook.Plugins.Naming
     /// <c>book_requirementupdatedon</c> is stamped by <see cref="RequirementUpdatedOnCascade"/> (a parent
     /// was renamed), in the format the UFR generators use:
     /// <list type="bullet">
-    ///   <item>State UFR (<c>book_ufrtype</c> = 0) → "UFR-{Prioritization}" via <c>book_staterequirement</c></item>
+    ///   <item>State UFR (<c>book_ufrtype</c> = 0) → "UFR-{Prioritization}" via <c>book_prioritization</c>
+    ///   (FY26: <c>book_staterequirement</c>)</item>
     ///   <item>FY27+ OPR UFR (<c>book_ufrtype</c> = 1, <c>book_fiscalyear</c> set) →
     ///   "UFR-FY{FY}-{Requirement}" via <c>book_requirement</c></item>
     ///   <item>FY26 OPR UFR (no fiscal year) → "UFR-{Requirement Funding}" via <c>book_requirementfunding</c></item>
@@ -39,13 +40,15 @@ namespace Checkbook.Plugins.Naming
             var target = GetTarget(context);
             var stored = service.Retrieve(target.LogicalName, target.Id, new ColumnSet(
                 UnfundedRequestsAttributes.UFRType,
+                UnfundedRequestsAttributes.Prioritization,
                 UnfundedRequestsAttributes.StateRequirement,
                 UnfundedRequestsAttributes.Requirement,
                 UnfundedRequestsAttributes.FiscalYear,
                 UnfundedRequestsAttributes.RequirementFunding));
 
             var type = GetEffectiveOptionSetValue(target, stored, UnfundedRequestsAttributes.UFRType)?.Value;
-            var prio = GetEffectiveEntityReference(target, stored, UnfundedRequestsAttributes.StateRequirement);
+            var prio = GetEffectiveEntityReference(target, stored, UnfundedRequestsAttributes.Prioritization)
+                ?? GetEffectiveEntityReference(target, stored, UnfundedRequestsAttributes.StateRequirement);
             var isState = type == UfrTypeValues.State || (type == null && prio != null);
 
             string name;

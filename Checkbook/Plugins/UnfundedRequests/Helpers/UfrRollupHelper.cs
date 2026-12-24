@@ -133,7 +133,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 },
             };
             var prio = query.AddLink(EntityNames.Prioritization,
-                UnfundedRequestsAttributes.StateRequirement, PrioritizationAttributes.Id, JoinOperator.Inner);
+                UnfundedRequestsAttributes.Prioritization, PrioritizationAttributes.Id, JoinOperator.Inner);
             prio.EntityAlias = PrioAlias;
             prio.Columns = new ColumnSet(PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.ValidatedAmount);
 

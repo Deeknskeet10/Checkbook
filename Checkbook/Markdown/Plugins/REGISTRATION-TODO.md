@@ -5,6 +5,10 @@ the Dataverse environment (Plugin Registration Tool + maker portal) to catch the
 environment up to `main`. Derived from [`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTRATION.md)
 and the changes landed since the last merge (`d75d195`).
 
+> **UFR, 2026-12-23:** FY27 State UFRs use the new `book_prioritization` lookup. Register `UnfundedRequestActions`
+> and `UnfundedRequestActionsLegacy`, deactivate *UFR - Remove State UFR* and *UFR - NPM State Actions*, and use
+> `book_prioritization` in the `UnfundedRequestRollup` Update filter. See PLUGIN-REGISTRATION.md → Unfunded Requests.
+
 > 🚀 **Gov at the prod baseline (1.11.0.119)?** Use
 > [`../dist/GOV-CUTOVER-FY27.md`](../dist/GOV-CUTOVER-FY27.md) instead of working
 > through this list by hand. Its `ARNGCheckbookFY27Cutover.zip` ships the

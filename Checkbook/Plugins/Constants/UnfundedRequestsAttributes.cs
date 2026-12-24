@@ -6,8 +6,8 @@ namespace Checkbook.Plugins.Constants
     /// <list type="bullet">
     ///   <item>OPR UFR — one per Requirement per fiscal year: <see cref="Requirement"/> +
     ///   <see cref="FiscalYear"/> (alternate key <c>book_newrequirementufr</c>). "UFR-FY{FY}-{Requirement}".</item>
-    ///   <item>State UFR — one per Prioritization: <see cref="StateRequirement"/> (alternate key
-    ///   <c>book_prioritizationufr</c>), parent <see cref="HigherLevelUFR"/>. "UFR-{Prioritization}".
+    ///   <item>State UFR — one per Prioritization: <see cref="Prioritization"/> (alternate key
+    ///   on it + type), parent <see cref="HigherLevelUFR"/>. "UFR-{Prioritization}".
     ///   Leaves <see cref="Requirement"/> empty (see <see cref="FiscalYear"/>).</item>
     /// </list>
     /// FY26 and earlier: the "UFR - Generate Request" / "UFR - Generate All Requests" flows —
@@ -22,8 +22,14 @@ namespace Checkbook.Plugins.Constants
         public const string UFRType = "book_ufrtype";
 
         /// <summary>
-        /// Lookup → book_prioritization (display name "Prioritization") — the State UFR anchor in every
-        /// FY. Alternate key <c>book_prioritizationufr</c> = this + <see cref="UFRType"/>.
+        /// Lookup → book_prioritization — the FY27+ State UFR anchor, with an alternate key on this +
+        /// <see cref="UFRType"/>. FY26 UFRs leave it empty (see <see cref="StateRequirement"/>).
+        /// </summary>
+        public const string Prioritization = "book_prioritization";
+
+        /// <summary>
+        /// Lookup → book_prioritization, FY26 and earlier only (written by the generation flows; alternate
+        /// key <c>book_prioritizationufr</c>). Retire it with the FY26 process.
         /// </summary>
         public const string StateRequirement = "book_staterequirement";
 
@@ -83,7 +89,7 @@ namespace Checkbook.Plugins.Constants
 
         /// <summary>
         /// Formula (decimal) — the Prioritization's <c>book_validatedamount</c> (via
-        /// <see cref="StateRequirement"/>); 0 on OPR UFRs. Read-only; never written by plugins. Its
+        /// <see cref="Prioritization"/>); 0 on OPR UFRs. Read-only; never written by plugins. Its
         /// parent-side total is <see cref="TotalValidatedAmount"/>.
         /// </summary>
         public const string ValidatedAmount = "book_validatedamount";
@@ -104,10 +110,13 @@ namespace Checkbook.Plugins.Constants
         /// Remove State UFR, NPM State Actions (deny) and OPR Denied workflows.</summary>
         public const string Outcome = "book_outcome";
 
-        /// <summary>Choice (book_stateufractions) — see <see cref="StateUfrActionValues"/>. Triggers UFR - Remove State UFR.</summary>
+        /// <summary>Text — why the UFR got its outcome.</summary>
+        public const string OutcomeNarrative = "book_outcomenarrative";
+
+        /// <summary>Choice (book_stateufractions) — see <see cref="StateUfrActionValues"/>. Handled by the UnfundedRequestActions plugins.</summary>
         public const string StateAction = "book_stateaction";
 
-        /// <summary>Choice (book_npmstateufr) — see <see cref="NpmStateRecommendationValues"/>. Triggers UFR - NPM State Actions.</summary>
+        /// <summary>Choice (book_npmstateufr) — see <see cref="NpmStateRecommendationValues"/>. Handled by the UnfundedRequestActions plugins.</summary>
         public const string NPMStateRecommendation = "book_npmstaterecommendation";
     }
 

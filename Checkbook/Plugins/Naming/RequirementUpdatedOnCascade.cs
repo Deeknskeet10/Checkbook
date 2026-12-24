@@ -94,6 +94,8 @@ namespace Checkbook.Plugins.Naming
                 {
                     new ChildLink(EntityNames.PrioritizationFunding, PrioritizationFundingAttributes.Prioritization),
                     new ChildLink(EntityNames.LINRequests, LINRequestsAttributes.Prioritization),
+                    new ChildLink(EntityNames.UnfundedRequests, UnfundedRequestsAttributes.Prioritization),
+                    // FY26 State UFRs.
                     new ChildLink(EntityNames.UnfundedRequests, UnfundedRequestsAttributes.StateRequirement),
                 },
                 [EntityNames.RequirementDetails] = new[]

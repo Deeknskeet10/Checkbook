@@ -1,6 +1,6 @@
 FY2027 UFR - PRODUCTION DEPLOYMENT NOTE
 =======================================
-Updated 2026-12-23. NOT READY: finish the Dev tests (end of this note) before Production.
+Updated 2026-12-23. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
 Design: "2027 UFR.md". Plugin steps: Markdown\Plugins\PLUGIN-REGISTRATION.md > Unfunded Requests.
 Backfill and counter meanings: devtools\ufr-backfill\README.md.
 
@@ -9,11 +9,15 @@ WHAT CHANGES
 - One OPR UFR per Requirement per fiscal year; one State UFR per Prioritization under it.
   A directly funded Requirement gets an OPR UFR only.
 - A one-time backfill creates UFRs for rows that are already unfunded.
-- The 324 old-flow FY27 OPR UFRs are deleted by hand. FY26 and earlier are not touched.
+- The 324 old-flow FY27 OPR UFRs are deleted by hand.
+- FY27+ State UFRs use a new lookup, book_prioritization. FY26 stays on book_staterequirement;
+  its ~5,000 State UFRs are NOT copied or changed.
+- Two new plugins replace the classic workflows "UFR - Remove State UFR" and
+  "UFR - NPM State Actions" for FY26 and FY27.
 
 BRING
 -----
-- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-23 or later)
+- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-23 or later, with UnfundedRequestActions)
 - The DLL now registered in Production (for rollback)
 - devtools\ufr-backfill\ create-api-parameters.js, ufr-backfill-console.js, ufr-rollup-console.js
 Sign in as System Administrator or Book - Checkbook Administrator.
@@ -25,22 +29,35 @@ Check Markdown\Plugins\REGISTRATION-TODO.md for anything else still pending.
 1. SCHEMA (maker portal, table Unfunded Requests)
 -------------------------------------------------
 Columns:
+[ ] book_prioritization ........ Lookup to Prioritization (FY27+). Keep book_staterequirement
+      for FY26; rename its display name to "Prioritization (FY26)"
 [ ] book_fiscalyear ............ Choice, global Fiscal Year choices
 [ ] book_unfundedamountopr ..... Decimal
 [ ] book_totalvalidatedamount .. Decimal
 [ ] book_requirementupdatedon .. Date and Time
 [ ] book_validatedamount ....... Formula:
-      If(IsBlank(book_StateRequirement), 0.0, book_StateRequirement.book_validatedamount)
+      If(IsBlank(book_Prioritization), 0.0, book_Prioritization.book_validatedamount)
 [ ] book_unfundedamount ........ Formula:
       If(IsBlank(book_State),
          If(IsBlank(book_FiscalYear),
             book_RequirementFunding.book_newunfundedamount,
             book_UnfundedAmountOPR),
-         book_StateRequirement.book_unfundedamount)
-Keys (both must show Active):
+         If(IsBlank(book_Prioritization),
+            book_StateRequirement.book_unfundedamount,
+            book_Prioritization.book_unfundedamount))
+[ ] book_oprunfundedamount ..... Formula:
+      If(IsBlank(book_Prioritization),
+         If(book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp <= 0, 0,
+            book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp),
+         If(book_Prioritization.book_validatedamount - book_Prioritization.book_newfundedamounttdp <= 0, 0,
+            book_Prioritization.book_validatedamount - book_Prioritization.book_newfundedamounttdp))
+Keys (all must show Active):
 [ ] book_newrequirementufr ..... Fiscal Year + Requirement + UFR Type
-[ ] book_prioritizationufr ..... State Requirement + UFR Type
+[ ] new key .................... Prioritization + UFR Type (FY27+)
+[ ] book_prioritizationufr ..... State Requirement + UFR Type (FY26)
     Keep book_requirementufr. Delete book_prioritizationfunding key if present.
+Forms and views:
+[ ] Show both Prioritization lookups on the UFR main forms and in "UFR - State View"
 
 2. STOP THE OLD FLOWS FOR FY27
 ------------------------------
@@ -73,7 +90,7 @@ Then:
         book_newvalidatedamount, book_newfundedamount, statecode
     UnfundedRequestRollup      Create  book_unfundedrequests    Sync   no filter
     UnfundedRequestRollup      Update  book_unfundedrequests    Sync
-        book_staterequirement, book_higherlevelufr, statecode
+        book_prioritization, book_higherlevelufr, statecode
         PreImage named PreImage: book_higherlevelufr
     UnfundedRequestRollup      Delete  book_unfundedrequests    Sync
         PreImage named PreImage: book_higherlevelufr
@@ -81,7 +98,19 @@ Then:
         book_newrequestedamount, book_newfundedamounttdp, book_validatedamount
 [ ] UnfundedRequestNameSetter step exists: Update book_unfundedrequests, Pre-Operation, Sync,
     filter book_requirementupdatedon, no image
+[ ] Add these steps (Update, book_unfundedrequests, Post-Operation, Sync, Calling User, no image,
+    filter book_stateaction, book_npmstaterecommendation):
+    UnfundedRequestActions        (FY27+)
+    UnfundedRequestActionsLegacy  (FY26)
+[ ] At the same time, deactivate "UFR - Remove State UFR" and "UFR - NPM State Actions"
 [ ] Delete lookup book_prioritizationfunding on Unfunded Requests, if present
+
+Flow "Prioritization - Deactivation":
+[ ] Find the UFR by either lookup. Filter rows:
+      _book_prioritization_value eq <id> or _book_staterequirement_value eq <id>
+    (keep the Prioritization ID expression the flow already uses)
+[ ] Fix or remove its first step: it writes book_fundedamounttdp and book_newvalidatedamount,
+    which do not exist, so the UFR may never be deactivated
 
 5. BACKFILL
 -----------
@@ -102,25 +131,42 @@ the script retries them.
 [ ] State UFR: name, owner, priority, State, parent; amount = its Prioritization's unfunded
 [ ] OPR UFR: amount and Total Validated Amount = sum of its ACTIVE State UFRs
 [ ] Directly funded Requirement: OPR UFR amount = unfunded of its FY27 Requirement Fundings
-[ ] FY26 UFRs unchanged
+[ ] FY26 UFRs: amounts still show (read from book_staterequirement)
 
 ROLLBACK
 --------
 - Created UFRs: filter on Created On during the run window; delete them.
 - Deleted UFRs: recreate from the export.
 - Plugins: disable the new steps, then re-register the previous DLL (unregister
-  PrioritizationUfrRollup first).
+  PrioritizationUfrRollup and both UnfundedRequestActions classes first), and reactivate the two
+  classic workflows.
+- The classic workflows and the previous flow read only book_staterequirement, so after a
+  rollback they do not work on FY27 State UFRs.
 
 KNOWN ISSUE
 -----------
-Flow "Prioritization - Deactivation": its first step writes columns that do not exist, so it
-may not deactivate the State UFR, and reactivating can reopen a denied one. Fix or remove that
-step; test both on an FY27 Prioritization.
+"Prioritization - Deactivation": reactivating a Prioritization reactivates its UFR even if the
+State or NPM denied it, unless the flow's activate branch was changed to check that.
+
+DEV SETUP DONE (2026-12-23)
+---------------------------
+Lookup, formulas, keys, DLL, UnfundedRequestActions steps, classic workflows deactivated,
+UnfundedRequestRollup filter, "Prioritization - Deactivation" lookup filter, UFR forms and view.
+Check that every other step in section 4 is registered too.
 
 DEV TESTS STILL NEEDED
 ----------------------
+State and NPM actions - run all four on an FY27 AND an FY26 State UFR, one UFR per action, with
+Requested above Funded, signed in as a State user / NPM user (not only System Administrator):
+[ ] State Action = Remove State UFR ..... Requested = Funded; UFR Denied, narrative, inactive
+[ ] State Action = Remove from NPM UFR .. Requested and Validated = Funded; UFR Denied, inactive
+[ ] NPM Recommendation = Accept ......... Validated = Requested; UFR stays active
+[ ] NPM Recommendation = Reject ......... Prioritization unchanged; UFR Denied, inactive
+[ ] FY27 parent OPR UFR: removed / rejected State UFRs leave its two totals
+[ ] A removed or rejected UFR stays inactive
+
+Other:
 [ ] Prioritized Requirement: create, change amounts, deactivate / reactivate, deny the OPR UFR
 [ ] Directly funded Requirement: amount up, then back to 0
 [ ] Rename a Requirement and a Prioritization; UFR names follow
-[ ] State removal and NPM accept on an FY27 UFR
 [ ] Both backfill modes, dry run and write

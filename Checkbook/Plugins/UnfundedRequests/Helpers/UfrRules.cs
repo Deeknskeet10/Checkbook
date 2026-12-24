@@ -59,6 +59,16 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 NumericHelper.ToDecimal(rf, RequirementFundingAttributes.FundedAmount));
         }
 
+        /// <summary>
+        /// True for an FY26-or-earlier UFR row: no <c>book_prioritization</c> and no fiscal year. Only
+        /// FY27+ rows carry either.
+        /// </summary>
+        public static bool IsLegacyUfr(Entity ufr)
+        {
+            return ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.Prioritization) == null &&
+                   ufr.GetAttributeValue<OptionSetValue>(UnfundedRequestsAttributes.FiscalYear) == null;
+        }
+
         /// <summary>FY26 and earlier (or no FY) — still owned by the generation flows.</summary>
         public static bool IsLegacy(int? fiscalYear)
         {

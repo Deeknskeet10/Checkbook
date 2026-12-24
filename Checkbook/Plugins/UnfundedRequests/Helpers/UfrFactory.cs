@@ -88,7 +88,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
 
         /// <summary>
         /// New FY27+ State UFR (<c>book_ufrtype</c> = 0) for <paramref name="prio"/>: anchored on
-        /// <c>book_staterequirement</c>, with the fiscal year and the parent OPR UFR
+        /// <c>book_prioritization</c>, with the fiscal year and the parent OPR UFR
         /// (<c>book_higherlevelufr</c>); owner, State and priority from the Prioritization.
         /// </summary>
         public static Entity NewStateUfr(Entity prio, Guid oprId)
@@ -97,7 +97,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             {
                 [UnfundedRequestsAttributes.UFRType] = new OptionSetValue(UfrTypeValues.State),
                 [UnfundedRequestsAttributes.Name] = NamePrefix + prio.GetAttributeValue<string>(PrioritizationAttributes.Name),
-                [UnfundedRequestsAttributes.StateRequirement] = prio.ToEntityReference(),
+                [UnfundedRequestsAttributes.Prioritization] = prio.ToEntityReference(),
                 [UnfundedRequestsAttributes.HigherLevelUFR] = new EntityReference(EntityNames.UnfundedRequests, oprId),
                 [UnfundedRequestsAttributes.SpendPlanGenerated] = false,
             };

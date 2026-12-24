@@ -14,7 +14,7 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// "UFR - Generate All Requests" flows for FY27+.
     /// <list type="bullet">
     ///   <item><b>Prioritization</b> (any approval status, unfunded amount = its <c>book_unfundedamount</c>
-    ///   above 0) → <b>State UFR</b> (<c>book_ufrtype</c> = 0) anchored on <c>book_staterequirement</c>,
+    ///   above 0) → <b>State UFR</b> (<c>book_ufrtype</c> = 0) anchored on <c>book_prioritization</c>,
     ///   under the <b>OPR UFR</b> of its Requirement for that fiscal year (created / reactivated as
     ///   needed and linked as <c>book_higherlevelufr</c>).</item>
     ///   <item><b>Requirement Funding</b> of a <b>directly funded</b> Requirement (no active
@@ -29,7 +29,7 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// decision gets no State UFR. Nothing is ever deactivated here.
     ///
     /// OPR UFR = <c>book_requirement</c> + <c>book_fiscalyear</c> (alternate key
-    /// <c>book_newrequirementufr</c>); State UFR = <c>book_staterequirement</c> (alternate key
+    /// <c>book_newrequirementufr</c>); State UFR = <c>book_prioritization</c> (alternate key
     /// <c>book_prioritizationufr</c>). No LOA, no Requirement Funding; State UFRs leave
     /// <c>book_requirement</c> empty (see <see cref="UfrFactory"/>).
     ///
@@ -189,7 +189,7 @@ namespace Checkbook.Plugins.UnfundedRequests
         private static Entity FindStateUfr(IOrganizationService service, Guid prioId)
         {
             return FindUfr(service, UfrTypeValues.State,
-                new ConditionExpression(UnfundedRequestsAttributes.StateRequirement, ConditionOperator.Equal, prioId));
+                new ConditionExpression(UnfundedRequestsAttributes.Prioritization, ConditionOperator.Equal, prioId));
         }
 
         /// <summary>Any UFR (active or not) of <paramref name="type"/> matching <paramref name="anchor"/>; an active one first.</summary>

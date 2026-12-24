@@ -5,7 +5,7 @@
  * Why: the rollup plugins (UnfundedRequestRollup, PrioritizationUfrRollup) only react to changes.
  * FY27+ State UFRs that already had a parent OPR UFR before the steps were registered never fire
  * one, so their parent's amounts stay empty. This script "touches" each such State UFR — it writes
- * the UFR's own Prioritization lookup (book_staterequirement) back to the same value. Nothing
+ * the UFR's own Prioritization lookup (book_prioritization) back to the same value. Nothing
  * visible changes on the State UFR, but the Update step fires and recalculates the parent.
  * Safe to re-run (an amount that is already right is not written again).
  *
@@ -59,20 +59,20 @@
   const ufrSet = (await api("EntityDefinitions(LogicalName='book_unfundedrequests')?$select=EntitySetName")).EntitySetName;
   const prioSet = (await api("EntityDefinitions(LogicalName='book_prioritization')?$select=EntitySetName")).EntitySetName;
   const rel = (await api("EntityDefinitions(LogicalName='book_unfundedrequests')/ManyToOneRelationships" +
-    "?$select=ReferencingEntityNavigationPropertyName&$filter=ReferencingAttribute eq 'book_staterequirement'")).value;
-  if (rel.length !== 1) throw new Error("Could not find the book_staterequirement lookup on book_unfundedrequests.");
+    "?$select=ReferencingEntityNavigationPropertyName&$filter=ReferencingAttribute eq 'book_prioritization'")).value;
+  if (rel.length !== 1) throw new Error("Could not find the book_prioritization lookup on book_unfundedrequests.");
   const nav = rel[0].ReferencingEntityNavigationPropertyName;
 
   // Every ACTIVE FY27+ State UFR with a Prioritization and a parent OPR UFR (inactive records can't
   // be updated, and they don't count in the total anyway). FY26 State UFRs have no book_fiscalyear
   // unless the flows set it; their parents are skipped by the plugin either way.
   const targets = [];
-  let next = `${ufrSet}?$select=book_unfundedrequestsid,_book_staterequirement_value` +
+  let next = `${ufrSet}?$select=book_unfundedrequestsid,_book_prioritization_value` +
     `&$filter=statecode eq 0 and book_ufrtype eq 0 and book_fiscalyear ne null` +
-    ` and _book_staterequirement_value ne null and _book_higherlevelufr_value ne null`;
+    ` and _book_prioritization_value ne null and _book_higherlevelufr_value ne null`;
   while (next) {
     const page = await api(next, { headers: { Prefer: "odata.maxpagesize=500" } });
-    for (const r of page.value) targets.push({ id: r.book_unfundedrequestsid, prio: r._book_staterequirement_value });
+    for (const r of page.value) targets.push({ id: r.book_unfundedrequestsid, prio: r._book_prioritization_value });
     next = page["@odata.nextLink"] || null;
   }
   const list = CONFIG.MaxWrites ? targets.slice(0, CONFIG.MaxWrites) : targets;
