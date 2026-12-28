@@ -11,7 +11,7 @@ this document.
 | **Visual + code reference** | [Design/checkbook-design-system.html](Design/checkbook-design-system.html): 8.5in, printable to PDF, has live samples, the HTML CSS kit, and the raw SVG icon library |
 | **UI framework (PCF)** | Fluent UI v9 (`@fluentui/react-components`), `checkbookTheme` (= `webLightTheme` with brand `#046ce4`, §2), `makeStyles` |
 | **UI framework (HTML)** | Plain HTML/CSS using the `checkbook-kit` style block from the reference HTML |
-| **Version** | 1.9 (December 2026): **Page tabs** (§9), **Filter bar**, **Toggle filter** and HTML **Combo box** (§6.3), **Expandable row** (§7), Fund / PG / SAG chip hues (§8), HTML `cb-tag-label` class. First used by the BE Approval Queue mock-up (`Design/be-approval-queue.html`). 1.8: **Status banner** and **Waiting-for-data panel** named (§8), Spend Plan **Unallocated** chip and two Auto Distribute buttons (§7, §8). 1.7: **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
+| **Version** | 1.10 (December 2026): **Priority** icon and icon-only column headers (§7, §10), white select-all box on the header band (§6.1). First used by `UnfundedRequestsGridOpr`. 1.9 (December 2026): **Page tabs** (§9), **Filter bar**, **Toggle filter** and HTML **Combo box** (§6.3), **Expandable row** (§7), Fund / PG / SAG chip hues (§8), HTML `cb-tag-label` class. First used by the BE Approval Queue mock-up (`Design/be-approval-queue.html`). 1.8: **Status banner** and **Waiting-for-data panel** named (§8), Spend Plan **Unallocated** chip and two Auto Distribute buttons (§7, §8). 1.7: **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
 
 > **About the `Design/` folder**
 > - `checkbook-design-system.html` is the **Checkbook** reference. Open it in a
@@ -102,6 +102,7 @@ shared `const` (see §9) instead of repeating them inline.
 | Chip label / value | `--cb-chip-label` / `--cb-chip-value` | `CB.chipLabel` / `CB.chipValue` | `#4b5563` (7.6:1) / `#111827` (17.7:1) |
 | `+N` border / text | `--cb-chip-more-line` / `--cb-chip-more-text` | `CB.chipMoreLine` / `CB.chipMoreText` | `#6b7280` / `#374151` (10.3:1) |
 | Chip dot hues, in order | `--cb-hue-category` · `-qtytype` · `-class` · `-origin` · `-phase` · `-priority` · `-fundingmode` · `-lin` · `-country` | `CHIP_HUES` map | `#16a34a` · `#2563eb` · `#7c3aed` · `#d97706` · `#0d9488` · `#db2777` · `#4f46e5` · `#0891b2` · `#65a30d` |
+| Chip dot hue, Fund Center | (not in the HTML yet) | `CHIP_HUES.fundCenter` | `#92400e` |
 | Chip dot hues, funding attributes (v1.9) | `data-type=fund` · `pg` · `sag` | `CHIP_HUES.fund` / `.pg` / `.sag` | `#2563eb` · `#16a34a` · `#d97706` |
 | Saved / Error badge | `--cb-badge-saved` / `--cb-badge-error` | `CB.badgeSaved` / `CB.badgeError` | `#15803d` (5.0:1) / `#b91c1c` (6.5:1), white text |
 | Label / hyperlink label fill, hover | `--cb-label-bg` / `--cb-label-bg-hover` | `CB.labelBg` / `CB.labelBgHover` | `#e8f2ff` / `#d3e6ff`, text `CB.brandPressed` `#0350a9` |
@@ -437,7 +438,7 @@ the live samples in [the HTML reference §6](Design/checkbook-design-system.html
 
 | Control | Spec |
 |---|---|
-| **Checkbox** | 18px square, radius `4px`, 1.5px `#d9d9d9` border on white. Checked = `#046ce4` fill + white check. Mixed (select-all) = blue fill + white dash. |
+| **Checkbox** | 18px square, radius `4px`, 1.5px `#d9d9d9` border on white. Checked = `#046ce4` fill + white check. Mixed (select-all) = blue fill + white dash. **In a grid header** the unchecked and mixed box is filled **white** explicitly (Fluent leaves it transparent, so the `#f7f7f7` header band shows through); mixed there is a blue square on white. |
 | **Radio** | 18px circle, 1.5px `#d9d9d9` border. Checked = 2px `#046ce4` ring + 11px blue dot. Groups stack vertically, 10px apart. |
 | **Switch: standard** (no class) | 40×24 pill, 18px white knob inset 3px, with a soft shadow. **True = blue `#046ce4`, false = gray `#c8c8c8`.** |
 | **Switch: `goodbad`** | Same shape. **True = green `#22b35e`, false = red `#e5484d`.** Use only when *both* states mean something (Valid / Invalid, Funded / Unfunded). Plain on/off settings use standard. |
@@ -754,6 +755,7 @@ uppercasing, so screen readers don't spell it out letter by letter.
 | **Table** | Fluent `<Table size="medium">`, `tableLayout: "auto"` (Fluent defaults to `fixed`, which clips cells) + `minWidth: 760px` |
 | **Header** | 40px band, `#f7f7f7`, 8px rounded ends, no bottom border. Label 11px / **700** / UPPERCASE / `.05em`, `#424242`, `line-height: 16px` (set it: the host's is taller). Sticky `top: 0; zIndex: 2`. **Every header cell, in every table: `vertical-align: middle; padding: 0 12px;`** |
 | **Sortable header** | Double-chevron Sort icon (12px, §10) **always visible** in `#8a8a8a`. The active direction's chevron darkens to `#242424` via `aria-sort`, and the label darkens on hover. Click handler on the header's **`button` slot**. Don't use Fluent's `sortDirection` prop, because it only draws an arrow on the active column. |
+| **Icon header** | A narrow column may show a §10 icon instead of its label. **Priority** uses the 18px grey Priority (bar chart) icon. The header's button keeps the label as `aria-label` and `title`; the sort chevrons stay visible. The cells still show the value. |
 | **Numeric columns** | Right-aligned body **and** header (`justifyContent: "end"` on the `button` slot). The sort chevron goes *before* the label. |
 | **Row** | Min height **56px**, padding **`12px 16px`**, max-width 220px. Divider 1px `#f0f0f0`. **No zebra striping**: grey alternate rows conflict with the editable-input fill (see the §6 "input on a grey surface" warning). Hover `#fbfbfb`. **Selected** `#f5f9ff` (blue-tinted so `#f7f7f7` inputs stay visible). |
 | **Identity (first) column** | Item name (600) with the action **badge** inline right after it, then the **chips** underneath, wrapping onto new lines (§8). Min width **300px**, enough for two chips side by side. This column wraps; other columns are `nowrap`, and context columns are muted. |
@@ -1356,6 +1358,9 @@ The old 2px `outline` on the current step is **removed** (it would be clipped by
 |---|---|
 | **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#046ce4` (hover `#035fc9`, pressed `#0350a9`), 14px / 600, `8px 10px`, 16px icon |
 | **Deny** | Same shape as Approve with the X icon, label and icon `#9f151e` |
+| **Fund Internal to OPR** (UFR) | Same shape as Approve with the Dollar icon, label and icon brand blue `#046ce4` |
+| **Validated but Unfunded** (UFR) | Same shape with the Dollar crossed out icon, label and icon orange `#bc4b09` (hover `#a34107`, pressed `#8a3706`) |
+| **Unsubstantiated / Reject** (UFR) | Same as Deny: X icon, `#9f151e` |
 | **Dialog footer** | Secondary Cancel, then **Confirm denial** as a destructive confirm: solid `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and X icon (§5) |
 | **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason behind its Denial Reason button |
 | **Messages** | The `cb-banner` style (`Banner`), not `MessageBar`: info (NPM Concurrence, "complete building", State Swap not ready), error (update blocked) |
@@ -1594,11 +1599,14 @@ Rules:
 | Lock | `#727272` | A locked value, 16px, to the **right** of the value (Spend Plan months that have passed) |
 | Edit, Close, Filter, Download, Open record, Chevrons | `#727272` | As named |
 | More (⋯) | `#424242` | Row overflow menu, always the last row action |
+| Priority (bar chart) | `#727272` | Header of a **Priority** column, 18px, in place of the label (§7 Icon header). `PriorityIcon`. SVG Repo `bar-chart`, **Public Domain** (no notice required). 18-unit viewBox (`3 3 18 18`), wrapped in `scale(35.5556) translate(-3 -3)` |
 | Sort | `#8a8a8a` idle, `#242424` active half | Sortable table headers, 12px. Colored by CSS via `aria-sort` |
 | Check-circle · Clock · Dashed circle · Dot-circle · Minus-circle | `currentColor` | Status label icons (success · warning · danger · info · neutral), 14px |
 | Badge check · Badge alert | `currentColor` (white) | Saved / Error badge icons, 12px |
 | Save (floppy disk) | `#727272` (takes the button colour on a coloured button) | Save buttons. SVG Repo `Floppy Disk Bold`, Phosphor Bold Icons, **MIT** (© Phosphor Icons). Bold weight so it reads at 16px; replaced the thinner Zest `Floppy Disk` and the old `save-floppy` (license unknown) in **every** control. `SaveIcon` takes an optional `color` (default `#727272`) |
 | Allocate / Split | `#727272` | One amount splitting into two (distributions, allocations). Row action **Allocate to RFs** in PrioritizationFundingGrid. SVG Repo `Alt Split`, Batch Interface Oval Icons, **MIT (© Adam Whitcroft)** |
+| Dollar | `#046ce4` (`currentColor`) | **Fund Internal to OPR** (UFR approval). `DollarIcon`. SVG Repo `dollar`, **Public Domain** (no notice required). 19-unit viewBox (`-5 0 19 19`), wrapped in `scale(33.6842) translate(5 0)` |
+| Dollar crossed out | `#bc4b09` (`currentColor`) | **Validated but Unfunded** (UFR approval). `DollarNoIcon`. SVG Repo `dollar-no`, **MIT**. 24-unit grid, wrapped in `scale(26.6667)`; stroke 2 instead of 1.5 so it reads at 16px |
 | Shuffle | `#727272` | Realignments page tab (reassign between targets); brand blue when selected. SVG Repo `Shuffle`, File Management Line Icons, **SVG Repo License** |
 | Check | `#107c10` | Approve / validated |
 | Warning | `#8a5c00` | Warnings |

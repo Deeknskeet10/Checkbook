@@ -111,7 +111,8 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         ///   (still counts if the outcome was edited afterwards);</item>
         ///   <item><c>book_npmstaterecommendation</c> = Unsubstantiated / Reject — the NPM's denial.</item>
         /// </list>
-        /// Inactive UFRs without any of these (deactivated by hand or by a cleanup) may be reactivated.
+        /// Inactive UFRs without any of these (unfunded amount reached 0, deactivated by hand or by a
+        /// cleanup) may be reactivated.
         /// </summary>
         public static bool IsClosedByDecision(Entity ufr)
         {
@@ -124,6 +125,13 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
 
             var npm = ufr.GetAttributeValue<OptionSetValue>(UnfundedRequestsAttributes.NPMStateRecommendation)?.Value;
             return npm == NpmStateRecommendationValues.UnsubstantiatedReject;
+        }
+
+        /// <summary>Sets the status on a UFR update (book_unfundedrequests has one status reason per state).</summary>
+        public static void SetActive(Entity update, bool active)
+        {
+            update[CommonAttributes.StateCode] = new OptionSetValue(active ? StateCodeValues.Active : StateCodeValues.Inactive);
+            update[CommonAttributes.StatusCode] = new OptionSetValue(active ? 1 : StatusCodeValues.InactiveDefault);
         }
 
         /// <summary>Active, or statecode not loaded.</summary>

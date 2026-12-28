@@ -78,6 +78,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                     OprName(requirement.GetAttributeValue<string>(RequirementsAttributes.Name), fiscalYear),
                 [UnfundedRequestsAttributes.Requirement] = requirement.ToEntityReference(),
                 [UnfundedRequestsAttributes.FiscalYear] = new OptionSetValue(fiscalYear),
+                [UnfundedRequestsAttributes.OprProcess] = new OptionSetValue(UfrOprProcessValues.NPMInput),
                 [UnfundedRequestsAttributes.SpendPlanGenerated] = false,
             };
             CopyIfSet(requirement, CommonAttributes.OwnerId, ufr, CommonAttributes.OwnerId);
@@ -99,6 +100,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 [UnfundedRequestsAttributes.Name] = NamePrefix + prio.GetAttributeValue<string>(PrioritizationAttributes.Name),
                 [UnfundedRequestsAttributes.Prioritization] = prio.ToEntityReference(),
                 [UnfundedRequestsAttributes.HigherLevelUFR] = new EntityReference(EntityNames.UnfundedRequests, oprId),
+                [UnfundedRequestsAttributes.StateProcess] = new OptionSetValue(UfrStateProcessValues.StateInput),
                 [UnfundedRequestsAttributes.SpendPlanGenerated] = false,
             };
             CopyIfSet(prio, PrioritizationAttributes.FiscalYear, ufr, UnfundedRequestsAttributes.FiscalYear);

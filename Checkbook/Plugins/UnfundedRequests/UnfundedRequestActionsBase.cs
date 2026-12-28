@@ -3,6 +3,7 @@ using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Base;
 using Checkbook.Plugins.Constants;
+using Checkbook.Plugins.Helpers;
 using Checkbook.Plugins.UnfundedRequests.Helpers;
 
 namespace Checkbook.Plugins.UnfundedRequests
@@ -67,6 +68,9 @@ namespace Checkbook.Plugins.UnfundedRequests
                 tracing.Trace("UFR belongs to the other fiscal-year path.");
                 return;
             }
+
+            // The user was allowed to set the decision; its effects touch columns they may not edit.
+            service = ElevatedService.ForAuthorizedDecision(service);
 
             if (removeState || removeNpm)
             {

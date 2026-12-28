@@ -208,7 +208,11 @@ The form labels ("UFR - State", "UFR - OPR") and BPF unique names
 = UFR Validation) are constants at the top of the file — if a form or BPF is
 renamed, update the constants and re-upload; no GUID hunting needed.
 
-Verify: opening a UFR **with** a Higher Level UFR lands on "UFR - State" with
+**FY27+ UFRs (2026-12-24):** the script hides the process bar and sets no BPF; the
+`UfrApprovalProcess` control on both forms replaces it. A UFR is FY27+ when
+`book_fiscalyear` is filled.
+
+Verify (FY26 UFR): opening a UFR **with** a Higher Level UFR lands on "UFR - State" with
 the UFR Acceptance BPF; one **without** lands on "UFR - OPR" with the UFR
 Validation BPF; no console errors (the old script used `Xrm.Page`, which is
 removed in newer clients).

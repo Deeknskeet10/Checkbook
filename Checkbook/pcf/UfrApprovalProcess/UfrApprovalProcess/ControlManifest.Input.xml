@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <control namespace="ARNGCheckbook" constructor="UfrApprovalProcess" version="0.1.2"
+           display-name-key="UfrApprovalProcess"
+           description-key="Approval-process bar for FY27+ book_unfundedrequests, replacing the UFR Acceptance and UFR Validation business process flows. State UFR: State Input, State Approval, NPM Recommendation, Completed. OPR UFR: NPM Input, RI Validation, UFR Adjudication. Buttons write the decision column of the current step; the UnfundedRequestProcess plugin checks the role, order and required fields and sets book_stateprocess / book_oprprocess. Renders nothing on FY26 UFRs."
+           control-type="virtual" >
+    <external-service-usage enabled="false">
+    </external-service-usage>
+    <!-- Bound to book_name so it can sit at the top of both UFR forms. The bound value is unused:
+         the component reads the record through context.webAPI. -->
+    <property name="ufrName" display-name-key="UFR Name"
+              description-key="Field the control is placed on. Value is unused."
+              of-type="SingleLine.Text" usage="bound" required="true" />
+    <resources>
+      <code path="index.ts" order="1"/>
+      <css path="css/UfrApprovalProcess.css" order="1" />
+      <platform-library name="React" version="16.14.0" />
+      <platform-library name="Fluent" version="9.46.2" />
+    </resources>
+    <feature-usage>
+      <uses-feature name="WebAPI" required="true" />
+    </feature-usage>
+  </control>
+</manifest>

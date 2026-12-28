@@ -1275,7 +1275,8 @@ parent is missing, the name is left as is.
 FY27+ UFR generation — replaces the *UFR - Generate Request* / *UFR - Generate All Requests*
 flows for FY27+. When a row's unfunded amount is above zero, it gets an active UFR: none yet →
 create; inactive → reactivate, **unless closed by a decision**; active → no-op (a State UFR's
-parent link is repaired). Nothing is deactivated when the amount drops to 0.
+parent link is repaired). When a Prioritization's unfunded amount is 0, its active State UFR is
+deactivated with no decision recorded, so it reactivates when the amount is above 0 again.
 
 | Source row | Condition | UFR |
 |---|---|---|
@@ -1317,11 +1318,14 @@ Keep the plugin-written amounts on each **FY27+ OPR UFR** correct (`UfrRollupHel
 - `book_totalvalidatedamount` — Σ the Prioritization validated amount of the same active children
   (0 for a directly funded Requirement). Plain decimal (a double or currency column is accepted).
 
-A deactivated (removed / denied) State UFR drops out; a reactivated one is added back. FY26
+The same refresh sets the OPR UFR's status: amount 0 → deactivated; above 0 → reactivated, unless it
+was closed by a decision or its Requirement is inactive.
+
+A deactivated (funded / removed / denied) State UFR drops out; a reactivated one is added back. FY26
 parents and old-flow rows (no `book_fiscalyear`) are never written. Read and written as SYSTEM
 (`ElevatedService.ForDerivedFieldSync`) — a State user cannot see other states' child UFRs. An
-unchanged amount is not written again. No depth guard: the writes go to the OPR UFR's amount
-columns, which are in no step's filter.
+unchanged amount is not written again. No depth guard: a status write fires step 2 once more for the
+OPR UFR, which has no parent, so it stops there.
 
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
@@ -1356,6 +1360,32 @@ file; nothing expires on its own).
 
 **Deactivate both classic workflows when these steps are registered**, so the two never run together.
 *Remove State UFR* was also available as an on-demand workflow; the plugin is not.
+
+The effects are written as SYSTEM (`ElevatedService.ForAuthorizedDecision`): State Approvers and NPMs have no
+update right on `book_outcome` / `book_outcomenarrative`, nor State Approvers on the Prioritization's
+`book_validatedamount`.
+
+### `Checkbook.Plugins.UnfundedRequests.UnfundedRequestProcess`
+
+FY27+ approval process; replaces the business process flows *UFR Acceptance* (State) and *UFR Validation* (OPR).
+FY26 UFRs are ignored and keep them. Steps, roles and required columns are in `Helpers/UfrProcess.cs`; the
+`UfrApprovalProcess` PCF mirrors them for display.
+
+- **Pre-Operation:** only the decision the UFR is waiting for may be set, by an allowed role, with the step's
+  required columns saved. Clearing the latest decisions returns the UFR to that step. `book_stateprocess` /
+  `book_oprprocess` are always worked out from the decisions; a value sent by the caller is replaced.
+- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Amount and Outcome
+  Narrative. The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
+- **RWG, RCoC, RISC and PPBG-C are left out for now**, so their outcome columns are not in the filter. See
+  `2027 Process/2027 UFR.md` → Boards left out for now.
+
+**Prerequisite:** columns `book_stateprocess` (choice `book_ufrstateprocess`) and `book_oprprocess` (choice
+`book_ufroprprocess`) exist **before** the assembly is updated: `UnfundedRequestGenerator` fills them on create.
+Give them no default value.
+
+| # | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
+|---|---------|----------------|-------|------|----------------------|-------|
+| 1 | Update | `book_unfundedrequests` | **Pre-Operation** | Sync | `book_fundcenterreview, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess` | No images. |
 
 ### `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Custom API)
 
@@ -2400,6 +2430,8 @@ to sort the right pane by **Message** then by **Primary Entity**.
 - [ ] `Checkbook.Plugins.UnfundedRequests.UnfundedRequestActions` and `UnfundedRequestActionsLegacy` (one step each)
   - [ ] Update of `book_unfundedrequests` — Post-Op Sync, filter `book_stateaction, book_npmstaterecommendation`, no images
   - [ ] Deactivate *UFR - Remove State UFR* and *UFR - NPM State Actions* at the same time
+- [ ] `Checkbook.Plugins.UnfundedRequests.UnfundedRequestProcess` (columns `book_stateprocess`, `book_oprprocess` first)
+  - [ ] Update of `book_unfundedrequests` — Pre-Op Sync, filter `book_fundcenterreview, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess`, no images
 - [ ] Custom API `book_GenerateUnfundedRequests` → `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Global, allowed step type None; request `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`, `NextToken`); old-flow FY27 OPR UFRs deleted by hand first; backfill modes `CreateState` → `CreateOpr` — see `devtools/ufr-backfill/README.md`
 - [ ] *LIN Request - Create Name* workflow trigger attributes include `book_requirementupdatedon` (maker portal)
 - [ ] `Checkbook.Plugins.Items.RequirementFundCenterCascade`

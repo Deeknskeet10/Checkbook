@@ -10,6 +10,10 @@ var Book = Book || {};
 // UFR without a parent is the OPR-side original — show the "UFR - OPR" form
 // and run the UFR Validation BPF.
 //
+// FY27+: the UfrApprovalProcess control on the form replaces both BPFs, so the
+// process bar is hidden and no BPF is set. An FY27+ UFR has a Fiscal Year; FY26
+// UFRs leave it empty and keep their BPF.
+//
 // Rewritten from the deployed script to:
 //   - use the executionContext/formContext API (no Xrm.Page),
 //   - match forms by LABEL via formContext.ui.formSelector.items instead of
@@ -30,6 +34,7 @@ Book.UFR = (function () {
     var OPR_BPF   = "book_arngcheckbookufrvalidation"; // "ARNG Checkbook - UFR Validation"
 
     var HIGHER_LEVEL_UFR = "book_higherlevelufr";
+    var FISCAL_YEAR = "book_fiscalyear";
 
     function onLoad(executionContext) {
         var formContext = executionContext.getFormContext();
@@ -45,7 +50,31 @@ Book.UFR = (function () {
         // runs again on the target form and sets the BPF on that pass.
         if (switchToFormByLabel(formContext, targetFormLabel)) return;
 
-        ensureActiveProcess(formContext, targetBpfName);
+        isFy27(formContext).then(function (fy27) {
+            if (fy27) {
+                if (formContext.ui.process) formContext.ui.process.setVisible(false);
+                return;
+            }
+            ensureActiveProcess(formContext, targetBpfName);
+        });
+    }
+
+    /** Resolves true for an FY27+ UFR. Reads the record when Fiscal Year is not on the form. */
+    function isFy27(formContext) {
+        var fyAttr = formContext.getAttribute(FISCAL_YEAR);
+        if (fyAttr) return Promise.resolve(fyAttr.getValue() !== null);
+
+        var id = formContext.data.entity.getId();
+        if (!id) return Promise.resolve(false);
+
+        return Xrm.WebApi.retrieveRecord(
+            "book_unfundedrequests", id.replace(/[{}]/g, ""), "?$select=" + FISCAL_YEAR
+        ).then(function (ufr) {
+            return ufr[FISCAL_YEAR] !== null && ufr[FISCAL_YEAR] !== undefined;
+        }, function (error) {
+            console.error("Book.UFR: fiscal year lookup failed: " + (error && error.message));
+            return false;
+        });
     }
 
     /** Navigates to the form with the given label. Returns true when a

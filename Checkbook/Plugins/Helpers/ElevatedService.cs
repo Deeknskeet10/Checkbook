@@ -78,5 +78,16 @@ namespace Checkbook.Plugins.Helpers
         /// </summary>
         public static IOrganizationService ForGeneratedRecords(IOrganizationService fallback)
             => OrElse(fallback);
+
+        /// <summary>
+        /// SYSTEM-context service for WRITES that follow from a UFR decision the acting user was
+        /// authorized to make: the UFR's outcome / narrative / deactivation and the Prioritization
+        /// amounts the decision sets. The decision column itself is column-secured (and role-checked
+        /// for FY27+ by <c>UnfundedRequestProcess</c>), but State Approvers and NPMs have no update
+        /// right on <c>book_outcome</c>, nor State Approvers on <c>book_validatedamount</c>, so a
+        /// calling-user write would block the decision. Same service as <see cref="OrElse"/>.
+        /// </summary>
+        public static IOrganizationService ForAuthorizedDecision(IOrganizationService fallback)
+            => OrElse(fallback);
     }
 }

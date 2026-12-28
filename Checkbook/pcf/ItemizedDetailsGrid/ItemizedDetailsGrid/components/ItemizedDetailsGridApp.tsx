@@ -25,6 +25,7 @@ import {
   mergeClasses,
   Dropdown,
   Combobox,
+  Portal,
   Option,
 } from "@fluentui/react-components";
 import {
@@ -577,6 +578,8 @@ const SearchableOptionDropdown: React.FC<{
    * after being set) — always shown so the Combobox can render it selected. */
   orphan?: ReferenceOption | null;
   searchPlaceholder: string;
+  /** Themed node outside the form that the option list mounts in. */
+  popupRoot: HTMLElement | null;
   onSelect: (id: string) => void;
 }> = ({
   className,
@@ -585,6 +588,7 @@ const SearchableOptionDropdown: React.FC<{
   options,
   orphan,
   searchPlaceholder,
+  popupRoot,
   onSelect,
 }) => {
   const styles = useStyles();
@@ -611,13 +615,9 @@ const SearchableOptionDropdown: React.FC<{
       className={className}
       placeholder={searchPlaceholder}
       freeform
-      // Combobox normally portals its popup to document.body, which lands
-      // outside this control's <FluentProvider> — the popup then has no
-      // access to the theme's CSS variables and renders with a transparent
-      // background. inlinePopup keeps it a normal DOM child (still
-      // positioned via Floating UI, so it still floats over the row) so it
-      // stays inside the themed subtree.
-      inlinePopup
+      // Not inlinePopup: Fluent scrolls the highlighted option into view, and
+      // on a list too short to scroll that moves the whole form.
+      mountNode={popupRoot}
       value={query}
       selectedOptions={selectedId ? [selectedId] : []}
       listbox={{ className: styles.dropdownOptionScroll }}
@@ -657,6 +657,9 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
   const bordered = borderedClass(buttons);
   // Where NoteCell modals mount: inside the FluentProvider, so they inherit its theme.
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
+  // Where the LIN/Country option lists mount: themed, but outside the form's
+  // scrolling area. One node shared by every row.
+  const [popupRoot, setPopupRoot] = React.useState<HTMLDivElement | null>(null);
   const prioritizationId = props.prioritizationId
     ? props.prioritizationId.replace(/[{}]/g, "").toLowerCase()
     : null;
@@ -1740,6 +1743,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
         options={linOptions ?? []}
         orphan={orphan}
         searchPlaceholder="Search LIN"
+        popupRoot={popupRoot}
         onSelect={(id) => commitLin(row, id)}
       />
     );
@@ -1764,6 +1768,7 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
         options={countryOptions ?? []}
         orphan={orphan}
         searchPlaceholder="Search Country"
+        popupRoot={popupRoot}
         onSelect={(id) => commitCountry(row, id)}
       />
     );
@@ -2442,6 +2447,11 @@ export const ItemizedDetailsGridApp: React.FC<ItemizedDetailsGridProps> = (
           </DialogSurface>
         </Dialog>
         <div ref={setPortalRoot} />
+        <Portal>
+          <FluentProvider theme={checkbookTheme}>
+            <div ref={setPopupRoot} />
+          </FluentProvider>
+        </Portal>
       </div>
       </PortalRootContext.Provider>
     </FluentProvider>

@@ -20,7 +20,12 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
     ///   children (0 for a directly funded Requirement).</item>
     /// </list>
     /// A deactivated State UFR (removed by the State / denied by the NPM or RI) drops out; reactivating
-    /// it adds it back. Only FY27+ OPR UFRs (type OPR, fiscal year and Requirement set) are written:
+    /// it adds it back.
+    ///
+    /// The OPR UFR's status follows its unfunded amount: 0 → deactivated (no decision recorded); above 0
+    /// → reactivated, unless it was closed by a decision or its Requirement is inactive.
+    ///
+    /// Only FY27+ OPR UFRs (type OPR, fiscal year and Requirement set) are written:
     /// FY26 parents and old-flow rows are skipped, so their amounts stay on the RF formula.
     ///
     /// Callers: <see cref="UnfundedRequestRollup"/> (a State UFR is created / re-linked / re-parented /
@@ -50,14 +55,18 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
 
         private static void RecalculateOne(IOrganizationService service, Guid oprUfrId, ITracingService tracing)
         {
+            var columns = new ColumnSet(
+                CommonAttributes.StateCode,
+                UnfundedRequestsAttributes.UFRType,
+                UnfundedRequestsAttributes.FiscalYear,
+                UnfundedRequestsAttributes.Requirement,
+                UnfundedRequestsAttributes.TotalValidatedAmount,
+                UnfundedRequestsAttributes.UnfundedAmountOpr);
+            columns.AddColumns(UfrRules.DecisionColumns);
+
             var parents = service.RetrieveMultiple(new QueryExpression(EntityNames.UnfundedRequests)
             {
-                ColumnSet = new ColumnSet(
-                    UnfundedRequestsAttributes.UFRType,
-                    UnfundedRequestsAttributes.FiscalYear,
-                    UnfundedRequestsAttributes.Requirement,
-                    UnfundedRequestsAttributes.TotalValidatedAmount,
-                    UnfundedRequestsAttributes.UnfundedAmountOpr),
+                ColumnSet = columns,
                 TopCount = 1,
                 Criteria =
                 {
@@ -101,6 +110,12 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             if (Differs(parent, UnfundedRequestsAttributes.TotalValidatedAmount, validated))
                 update[UnfundedRequestsAttributes.TotalValidatedAmount] = ToTotalValidatedValue(service, validated, tracing);
 
+            var active = UfrRules.IsActive(parent);
+            if (active && unfunded <= 0m)
+                UfrRules.SetActive(update, false);
+            else if (!active && unfunded > 0m && MayReactivate(service, parent, requirement.Id, tracing))
+                UfrRules.SetActive(update, true);
+
             if (update.Attributes.Count == 0)
             {
                 tracing.Trace($"UFR {oprUfrId} already unfunded {unfunded} / validated {validated} ({source}) — no write.");
@@ -108,7 +123,25 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             }
 
             service.Update(update);
-            tracing.Trace($"UFR {oprUfrId} amounts from {source}: unfunded {unfunded}, validated {validated}.");
+            tracing.Trace($"UFR {oprUfrId} amounts from {source}: unfunded {unfunded}, validated {validated} " +
+                          $"({string.Join(", ", update.Attributes.Keys)}).");
+        }
+
+        /// <summary>False when the OPR UFR was closed by a decision or its Requirement is inactive.</summary>
+        private static bool MayReactivate(
+            IOrganizationService service, Entity oprUfr, Guid requirementId, ITracingService tracing)
+        {
+            if (UfrRules.IsClosedByDecision(oprUfr))
+            {
+                tracing.Trace($"UFR {oprUfr.Id} was closed by a decision — not reactivated.");
+                return false;
+            }
+
+            var requirement = service.Retrieve(EntityNames.Requirements, requirementId, new ColumnSet(CommonAttributes.StateCode));
+            if (UfrRules.IsActive(requirement)) return true;
+
+            tracing.Trace($"Requirement {requirementId} is inactive — UFR {oprUfr.Id} not reactivated.");
+            return false;
         }
 
         /// <summary>

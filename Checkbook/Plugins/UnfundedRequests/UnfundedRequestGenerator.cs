@@ -26,7 +26,11 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// No UFR yet → create it. UFR exists but inactive → reactivate it, unless it was closed by a
     /// decision (<see cref="UfrRules.IsClosedByDecision"/>), which stays closed. Already active → no-op
     /// (a State UFR's parent link is repaired). A Prioritization whose parent OPR UFR was closed by a
-    /// decision gets no State UFR. Nothing is ever deactivated here.
+    /// decision gets no State UFR.
+    ///
+    /// Unfunded amount 0 → the active State UFR is deactivated, with no decision recorded, so it is
+    /// reactivated when the amount is above 0 again. The OPR UFR follows its own amount the same way in
+    /// <see cref="UfrRollupHelper"/>.
     ///
     /// OPR UFR = <c>book_requirement</c> + <c>book_fiscalyear</c> (alternate key
     /// <c>book_newrequirementufr</c>); State UFR = <c>book_prioritization</c> (alternate key
@@ -80,19 +84,32 @@ namespace Checkbook.Plugins.UnfundedRequests
             columns.AddColumns(UfrRules.PrioritizationAmountColumns);
             var prio = service.Retrieve(EntityNames.Prioritization, prioId, columns);
 
-            if (!UfrRules.IsActive(prio)) { tracing.Trace("Prioritization inactive — no UFR."); return; }
             if (UfrRules.IsLegacyPrioritization(prio)) { tracing.Trace("Legacy FY — left to the generation flows."); return; }
+
+            var unfunded = UfrRules.PrioritizationUnfunded(prio);
+            if (unfunded <= 0m)
+            {
+                DeactivateStateUfr(service, prioId, tracing);
+                return;
+            }
+
+            if (!UfrRules.IsActive(prio)) { tracing.Trace("Prioritization inactive — no UFR."); return; }
 
             var reqRef = prio.GetAttributeValue<EntityReference>(PrioritizationAttributes.Requirement);
             if (reqRef == null) { tracing.Trace("Prioritization has no Requirement — no UFR."); return; }
-
-            var unfunded = UfrRules.PrioritizationUnfunded(prio);
-            if (unfunded <= 0m) { tracing.Trace($"Prioritization unfunded amount {unfunded} — no UFR."); return; }
 
             var fy = UfrRules.FiscalYearOf(prio, PrioritizationAttributes.FiscalYear).Value; // not legacy ⇒ set
 
             var requirement = service.Retrieve(EntityNames.Requirements, reqRef.Id, new ColumnSet(UfrFactory.RequirementColumns));
             if (!UfrRules.IsActive(requirement)) { tracing.Trace("Requirement inactive — no UFR."); return; }
+
+            // Checked before the parent: a closed State UFR must not reactivate an OPR UFR that has nothing left to fund.
+            var existing = FindStateUfr(service, prioId);
+            if (existing != null && !UfrRules.IsActive(existing) && UfrRules.IsClosedByDecision(existing))
+            {
+                tracing.Trace($"State UFR {existing.Id} was closed by a decision — not reactivated.");
+                return;
+            }
 
             // The State UFR rolls up into the OPR UFR, so the parent must exist and be active.
             var oprId = EnsureOprUfr(service, requirement, fy, tracing);
@@ -102,7 +119,6 @@ namespace Checkbook.Plugins.UnfundedRequests
                 return;
             }
 
-            var existing = FindStateUfr(service, prioId);
             if (existing != null)
             {
                 ActivateIfNeeded(service, existing, oprId, tracing);
@@ -112,6 +128,25 @@ namespace Checkbook.Plugins.UnfundedRequests
             CreateOrRecover(service, UfrFactory.NewStateUfr(prio, oprId.Value), tracing,
                 () => FindStateUfr(service, prioId),
                 found => ActivateIfNeeded(service, found, oprId, tracing));
+        }
+
+        /// <summary>
+        /// Deactivates the Prioritization's active State UFR: nothing is left to fund. The status change
+        /// fires <see cref="UnfundedRequestRollup"/>, which refreshes the parent OPR UFR.
+        /// </summary>
+        private static void DeactivateStateUfr(IOrganizationService service, Guid prioId, ITracingService tracing)
+        {
+            var ufr = FindStateUfr(service, prioId);
+            if (ufr == null || !UfrRules.IsActive(ufr))
+            {
+                tracing.Trace("Prioritization unfunded amount is 0 — no active State UFR to deactivate.");
+                return;
+            }
+
+            var update = new Entity(EntityNames.UnfundedRequests, ufr.Id);
+            UfrRules.SetActive(update, false);
+            service.Update(update);
+            tracing.Trace($"Prioritization unfunded amount is 0 — State UFR {ufr.Id} deactivated.");
         }
 
         // ── Requirement Funding of a directly funded Requirement → OPR UFR ───
@@ -153,7 +188,7 @@ namespace Checkbook.Plugins.UnfundedRequests
                 tracing.Trace($"Directly funded Requirement unfunded total {total}.");
             }
 
-            // Write the amount — including 0 — on whatever OPR UFR exists, closed or not.
+            // Write the amount — including 0, which also deactivates it — on whatever OPR UFR exists, closed or not.
             if (oprId.HasValue)
                 UfrRollupHelper.Recalculate(service, new[] { oprId.Value }, tracing);
         }
@@ -225,11 +260,7 @@ namespace Checkbook.Plugins.UnfundedRequests
 
             var update = new Entity(EntityNames.UnfundedRequests, ufr.Id);
 
-            if (!UfrRules.IsActive(ufr))
-            {
-                update[CommonAttributes.StateCode] = new OptionSetValue(StateCodeValues.Active);
-                update[CommonAttributes.StatusCode] = new OptionSetValue(1); // book_unfundedrequests' only Active reason
-            }
+            if (!UfrRules.IsActive(ufr)) UfrRules.SetActive(update, true);
 
             if (parentId.HasValue &&
                 ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.HigherLevelUFR)?.Id != parentId.Value)

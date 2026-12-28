@@ -1,6 +1,6 @@
 FY2027 UFR - PRODUCTION DEPLOYMENT NOTE
 =======================================
-Updated 2026-12-23. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
+Updated 2026-12-25. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
 Design: "2027 UFR.md". Plugin steps: Markdown\Plugins\PLUGIN-REGISTRATION.md > Unfunded Requests.
 Backfill and counter meanings: devtools\ufr-backfill\README.md.
 
@@ -8,6 +8,8 @@ WHAT CHANGES
 ------------
 - One OPR UFR per Requirement per fiscal year; one State UFR per Prioritization under it.
   A directly funded Requirement gets an OPR UFR only.
+- A UFR (State or OPR) is deactivated when its unfunded amount reaches 0 and reactivated when it is
+  above 0 again, unless the State, NPM or RI closed it.
 - A one-time backfill creates UFRs for rows that are already unfunded.
 - The 324 old-flow FY27 OPR UFRs are deleted by hand.
 - FY27+ State UFRs use a new lookup, book_prioritization. FY26 stays on book_staterequirement;
@@ -17,7 +19,7 @@ WHAT CHANGES
 
 BRING
 -----
-- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-23 or later, with UnfundedRequestActions)
+- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-25 or later)
 - The DLL now registered in Production (for rollback)
 - devtools\ufr-backfill\ create-api-parameters.js, ufr-backfill-console.js, ufr-rollup-console.js
 Sign in as System Administrator or Book - Checkbook Administrator.
@@ -51,6 +53,12 @@ Columns:
             book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp),
          If(book_Prioritization.book_validatedamount - book_Prioritization.book_newfundedamounttdp <= 0, 0,
             book_Prioritization.book_validatedamount - book_Prioritization.book_newfundedamounttdp))
+[ ] book_stateprocess .......... Choice, global UFR State Process (book_ufrstateprocess):
+      1 State Input, 2 State Reviewed, 3 State Approved. No default value
+[ ] book_oprprocess ............ Choice, global UFR OPR Process (book_ufroprprocess): 1 NPM Input,
+      2 RI Validation, 3 UFR Adjudication. No default value
+      (RWG, RCoC, RISC and PPBG-C left out for now; if added, 4 onward)
+    Both must exist before the DLL is updated: UFR creation fails without them.
 Keys (all must show Active):
 [ ] book_newrequirementufr ..... Fiscal Year + Requirement + UFR Type
 [ ] new key .................... Prioritization + UFR Type (FY27+)
@@ -58,6 +66,14 @@ Keys (all must show Active):
     Keep book_requirementufr. Delete book_prioritizationfunding key if present.
 Forms and views:
 [ ] Show both Prioritization lookups on the UFR main forms and in "UFR - State View"
+
+[ ] Import ARNGCheckbookExtensions.zip (controls UfrApprovalProcess, UnfundedRequestsGridOpr)
+[ ] Both UFR main forms: put UfrApprovalProcess on a Name field at the top, full width, and use
+    web resource book_ufrformbehavior (Book.UFR.onLoad) instead of crbc0_swapFormsUFR
+[ ] Fields that were only on the process bar must now be on the forms:
+      UFR - State: Justification, State Recommendation, Unresourced Actions
+      UFR - OPR:   Justification, Outcome Amount, Outcome Narrative
+[ ] Do NOT deactivate the UFR Acceptance / UFR Validation process flows: FY26 UFRs use them
 
 2. STOP THE OLD FLOWS FOR FY27
 ------------------------------
@@ -88,20 +104,26 @@ Then:
         book_newrequestedamount, book_newfundedamounttdp, book_requirement, statecode
     UnfundedRequestGenerator   Update  book_requirementfunding  Async
         book_newvalidatedamount, book_newfundedamount, statecode
+
     UnfundedRequestRollup      Create  book_unfundedrequests    Sync   no filter
     UnfundedRequestRollup      Update  book_unfundedrequests    Sync
         book_prioritization, book_higherlevelufr, statecode
         PreImage named PreImage: book_higherlevelufr
     UnfundedRequestRollup      Delete  book_unfundedrequests    Sync
         PreImage named PreImage: book_higherlevelufr
+
     PrioritizationUfrRollup    Update  book_prioritization      Sync
         book_newrequestedamount, book_newfundedamounttdp, book_validatedamount
+        
 [ ] UnfundedRequestNameSetter step exists: Update book_unfundedrequests, Pre-Operation, Sync,
     filter book_requirementupdatedon, no image
 [ ] Add these steps (Update, book_unfundedrequests, Post-Operation, Sync, Calling User, no image,
     filter book_stateaction, book_npmstaterecommendation):
     UnfundedRequestActions        (FY27+)
     UnfundedRequestActionsLegacy  (FY26)
+[ ] Add UnfundedRequestProcess, one step (Update, book_unfundedrequests, Sync, Calling User, no image):
+    Pre-Operation, filter: book_fundcenterreview, book_stateaction, book_npmstaterecommendation,
+        book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess
 [ ] At the same time, deactivate "UFR - Remove State UFR" and "UFR - NPM State Actions"
 [ ] Delete lookup book_prioritizationfunding on Unfunded Requests, if present
 
@@ -165,8 +187,24 @@ Requested above Funded, signed in as a State user / NPM user (not only System Ad
 [ ] FY27 parent OPR UFR: removed / rejected State UFRs leave its two totals
 [ ] A removed or rejected UFR stays inactive
 
+FY27 approval process - sign in with each role, not only as an administrator:
+[ ] New State UFR shows State Input; new OPR UFR shows NPM Input; no process bar on either
+[ ] State UFR: FC Reviewer, then State Approver (Send Forward), then NPM. An NPM decision before
+    Send Forward is refused
+[ ] A missing required field is refused, and the message names it
+[ ] OPR UFR: NPM Input, RI Validation (Accept), UFR Adjudication, Outcome. State UFRs get the outcome
+[ ] Outcome without Amount or Narrative is refused
+[ ] State UFR list on the OPR form: State name opens the State UFR; Fund Center and Mode chips show
+[ ] RI Reject: OPR UFR closes
+[ ] Return to State Input; Return to NPM Input (Checkbook Administrator)
+[ ] FY26 UFR: process bar still shows and works
+
 Other:
 [ ] Prioritized Requirement: create, change amounts, deactivate / reactivate, deny the OPR UFR
-[ ] Directly funded Requirement: amount up, then back to 0
+[ ] Directly funded Requirement: amount up, then back to 0; OPR UFR goes inactive, then active again
+[ ] Two State UFRs under one OPR UFR: fund one fully; only that State UFR goes inactive
+[ ] Fund the second one; it and the OPR UFR go inactive, Outcome unchanged
+[ ] Lower Funded on one; that State UFR and the OPR UFR go active again
+[ ] Raise Requested on a Prioritization whose State UFR was denied; the UFR stays inactive
 [ ] Rename a Requirement and a Prioritization; UFR names follow
 [ ] Both backfill modes, dry run and write

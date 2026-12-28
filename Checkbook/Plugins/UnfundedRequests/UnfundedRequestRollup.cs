@@ -17,7 +17,8 @@ namespace Checkbook.Plugins.UnfundedRequests
     ///
     /// Every parent the row had before or has after is refreshed; <see cref="UfrRollupHelper"/> skips
     /// anything that is not an FY27+ OPR UFR, so FY26 parents are never written. The write goes to the
-    /// parent's amount columns, which are not in this step's filter — no loop, so no depth guard.
+    /// parent's amounts and status. A status change fires this step once more for the OPR UFR, which has
+    /// no parent, so it stops there — no loop, so no depth guard.
     ///
     /// Registration (Plugin Registration Tool — see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   • Create — book_unfundedrequests — PostOperation, Sync

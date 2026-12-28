@@ -14,14 +14,16 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// its State UFR (<c>book_unfundedamountopr</c>, <c>book_totalvalidatedamount</c>). The State UFR's own
     /// amount and Validated Amount are formula columns, so they follow the Prioritization by themselves
     /// but fire no event — this plugin is the trigger. A State UFR created / re-linked / (de)activated /
-    /// deleted is handled by <see cref="UnfundedRequestRollup"/>. Replaces PrioritizationFundingUfrRollup
+    /// deleted is handled by <see cref="UnfundedRequestRollup"/>. The OPR UFR's status follows its amount
+    /// (see <see cref="UfrRollupHelper"/>); the State UFR's status is set by
+    /// <see cref="UnfundedRequestGenerator"/>. Replaces PrioritizationFundingUfrRollup
     /// (the PF design).
     ///
     /// A Prioritization has at most one State UFR (alternate key <c>book_prioritizationufr</c>), but the
     /// lookup is read as a list so a stray duplicate still gets its parent refreshed. Non-FY27 parents are
     /// skipped by <see cref="UfrRollupHelper"/>. No depth guard: the Prioritization's amounts are written
     /// by roll-up plugins at depth 2+ (PrioritizationFundingRollup, the Itemized roll-up), and those
-    /// writes must reach the UFR too. The write goes to UFR columns only — no loop.
+    /// writes must reach the UFR too. The write goes to the OPR UFR only — no loop.
     ///
     /// Registration (Plugin Registration Tool — see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   • Update — book_prioritization — PostOperation, Sync

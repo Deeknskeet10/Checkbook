@@ -18,6 +18,7 @@ import {
   MessageBarActions,
   MessageBarBody,
   Option,
+  Portal,
   Spinner,
   Text,
   Tooltip,
@@ -261,6 +262,15 @@ const useStyles = makeStyles({
     ...fillInput,
     minWidth: "140px",
     "::after": { display: "none" },
+  },
+
+  // Caps the State list so a long one scrolls inside itself.
+  stateListbox: { maxHeight: "260px", overflowY: "auto" },
+  noMatches: {
+    display: "block",
+    ...shorthands.padding("8px"),
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
   },
 
   // ── TDP guardrail cards ──
@@ -593,6 +603,68 @@ function isFundable(prio: PrioRow): boolean {
   return (prio.approvalStatus ?? "").trim().toLowerCase() === NPM_REVIEW_LABEL.toLowerCase();
 }
 
+const STATE_ALL = "";
+
+/** Searchable State filter: typing narrows the list, picking filters the grid. */
+const StateFilter: React.FC<{
+  states: string[];
+  selected: string;
+  onSelect: (state: string) => void;
+}> = ({ states, selected, onSelect }) => {
+  const styles = useStyles();
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState(selected);
+  const [popupRoot, setPopupRoot] = React.useState<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (!open) setQuery(selected);
+  }, [selected, open]);
+
+  // While the field still shows the committed pick, list everything.
+  const q = query === selected ? "" : query.trim().toLowerCase();
+  const matches = q ? states.filter((n) => n.toLowerCase().includes(q)) : states;
+
+  return (
+    <>
+      {/* The list must not sit inside the form's scrolling area: Fluent scrolls
+          the highlighted option into view, and on a list too short to scroll
+          that moves the whole form. */}
+      <Portal>
+        <FluentProvider theme={checkbookTheme}>
+          <div ref={setPopupRoot} />
+        </FluentProvider>
+      </Portal>
+      <Combobox
+        className={styles.combo}
+        aria-label="State"
+        placeholder="All states"
+        freeform
+        mountNode={popupRoot}
+        value={query}
+        selectedOptions={[selected]}
+        listbox={{ className: styles.stateListbox }}
+        onChange={(e) => setQuery(e.target.value)}
+        onOpenChange={(_e, data) => setOpen(data.open)}
+        onOptionSelect={(_e, data) => {
+          const state = data.optionValue ?? STATE_ALL;
+          onSelect(state);
+          setQuery(state);
+        }}
+      >
+        <Option value={STATE_ALL} text="All states">
+          All states
+        </Option>
+        {matches.map((n) => (
+          <Option key={n} value={n} text={n}>
+            {n}
+          </Option>
+        ))}
+        {matches.length === 0 && <Text className={styles.noMatches}>No matches</Text>}
+      </Combobox>
+    </>
+  );
+};
+
 export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridProps> = (
   props
 ) => {
@@ -808,6 +880,25 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
     if (fyFilter === FY_FILTER_ALL) return initialPrioRows;
     return initialPrioRows.filter((p) => p.fiscalYear === fyFilter);
   }, [initialPrioRows, fyFilter]);
+
+  // ---- State search: narrows the rows and totals row, never the TDP cards ----
+  const [stateFilter, setStateFilter] = React.useState(STATE_ALL);
+  const stateOptions = React.useMemo(
+    () =>
+      Array.from(new Set(visiblePrios.map((p) => p.stateName ?? "")))
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b)),
+    [visiblePrios]
+  );
+  // A state with no rows in the chosen FY counts as no filter.
+  const activeState = stateOptions.includes(stateFilter) ? stateFilter : STATE_ALL;
+  const shownPrios = React.useMemo(
+    () =>
+      activeState === STATE_ALL
+        ? visiblePrios
+        : visiblePrios.filter((p) => p.stateName === activeState),
+    [visiblePrios, activeState]
+  );
 
   // ---- Editable V&F state (batch Edit/Save mode for the main grid) ----
   const [prioRows, setPrioRows] = React.useState<PrioRow[]>(initialPrioRows);
@@ -1077,14 +1168,14 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
     [itemsFor]
   );
 
-  const totals = React.useMemo(() => {
+  const sumRows = (rows: PrioRow[]) => {
     let requested = 0,
       validated = 0,
       funded = 0,
       unfunded = 0;
     // Pending edits count, so the totals and the TDP guardrail warn before Save.
     const edited = new Map(prioRows.map((r) => [r.id, r]));
-    for (const vp of visiblePrios) {
+    for (const vp of rows) {
       const p = edited.get(vp.id) ?? vp;
       const eff = effective(p);
       requested += p.requestedAmount;
@@ -1093,7 +1184,11 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
       unfunded += Math.max(p.requestedAmount - eff.funded, 0);
     }
     return { requested, validated, funded, unfunded };
-  }, [visiblePrios, prioRows, effective]);
+  };
+  // Every state in the FY: drives the TDP cards and the over-allocation check.
+  const totals = sumRows(visiblePrios);
+  // The rows on screen: drives the totals row.
+  const shownTotals = sumRows(shownPrios);
 
   // Whole-cent comparison: totals.funded is a running JS-float sum, so a total
   // that exactly equals TDP can land a sub-cent epsilon high and trip a strict
@@ -1787,9 +1882,9 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
               {!hideTitle && "Validate & Fund"}
               <span className={hideTitle ? styles.muted : styles.count}>
                 {hideTitle ? "" : "("}
-                {visiblePrios.length === initialPrioRows.length
+                {shownPrios.length === initialPrioRows.length
                   ? initialPrioRows.length
-                  : `${visiblePrios.length} of ${initialPrioRows.length}`}
+                  : `${shownPrios.length} of ${initialPrioRows.length}`}
                 {hideTitle
                   ? ` prioritization${initialPrioRows.length === 1 ? "" : "s"}`
                   : ")"}
@@ -1820,6 +1915,16 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                     </Option>
                   ))}
                 </Combobox>
+              </div>
+            )}
+            {stateOptions.length > 0 && (
+              <div className={styles.fyFilter}>
+                <Text size={200}>State</Text>
+                <StateFilter
+                  states={stateOptions}
+                  selected={activeState}
+                  onSelect={setStateFilter}
+                />
               </div>
             )}
           </div>
@@ -1951,7 +2056,7 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                 </tr>
               </thead>
               <tbody>
-                {visiblePrios.map((vp) => {
+                {shownPrios.map((vp) => {
                   // Use editable copy from prioRows for V/F so edit mode reflects.
                   const editable = prioRows.find((r) => r.id === vp.id) ?? vp;
                   const eff = effective(editable);
@@ -2223,18 +2328,18 @@ export const PrioritizationFundingGridApp: React.FC<PrioritizationFundingGridPro
                 <tr className={styles.totalsRow}>
                   <td>Total</td>
                   <td />
-                  <td className={styles.num}>{formatCurrency(totals.requested)}</td>
-                  <td className={styles.num}>{formatCurrency(totals.validated)}</td>
+                  <td className={styles.num}>{formatCurrency(shownTotals.requested)}</td>
+                  <td className={styles.num}>{formatCurrency(shownTotals.validated)}</td>
                   <td className={mergeClasses(styles.num, overAllocated && styles.unfunded)}>
-                    {formatCurrency(totals.funded)}
+                    {formatCurrency(shownTotals.funded)}
                   </td>
                   <td
                     className={mergeClasses(
                       styles.num,
-                      totals.unfunded > 0 ? styles.unfunded : styles.muted
+                      shownTotals.unfunded > 0 ? styles.unfunded : styles.muted
                     )}
                   >
-                    {formatCurrency(totals.unfunded)}
+                    {formatCurrency(shownTotals.unfunded)}
                   </td>
                   <td />
                   {showActions && <td />}

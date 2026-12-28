@@ -118,6 +118,65 @@ namespace Checkbook.Plugins.Constants
 
         /// <summary>Choice (book_npmstateufr) — see <see cref="NpmStateRecommendationValues"/>. Handled by the UnfundedRequestActions plugins.</summary>
         public const string NPMStateRecommendation = "book_npmstaterecommendation";
+
+        // ── FY27+ approval process (UnfundedRequestProcess; steps in UfrProcess) ──
+
+        /// <summary>Choice (book_ufrstateprocess), State UFRs only — see <see cref="UfrStateProcessValues"/>.
+        /// Set by UnfundedRequestProcess from the decision columns. Empty on FY26 and OPR UFRs.</summary>
+        public const string StateProcess = "book_stateprocess";
+
+        /// <summary>Choice (book_ufroprprocess), OPR UFRs only — see <see cref="UfrOprProcessValues"/>.
+        /// Set by UnfundedRequestProcess from the decision columns. Empty on FY26 and State UFRs.</summary>
+        public const string OprProcess = "book_oprprocess";
+
+        /// <summary>Choice (book_stateufractions): the Fund Center's recommendation. Any value moves the UFR on.</summary>
+        public const string FundCenterReview = "book_fundcenterreview";
+
+        /// <summary>Choice (book_stateufractions): the State PM's recommendation.</summary>
+        public const string StateRecommendation = "book_staterecommendation";
+
+        public const string UnresourcedActions = "book_unresourcedactions";
+        public const string Risk = "book_risk";
+        public const string RiskStatement = "book_newriskstatement";
+
+        /// <summary>Choice (book_ufrnpmrecommendation), OPR UFR. Any value moves the UFR on to the RI.</summary>
+        public const string NPMRecommendation = "book_npmrecommendation";
+
+        /// <summary>Choice — see <see cref="UfrRiActionValues"/>.</summary>
+        public const string RIAction = "book_riaction";
+
+        public const string OutcomeAmount = "book_outcomeamount";
+    }
+
+    /// <summary>book_ufrstateprocess option values: the last State step that is done.</summary>
+    public static class UfrStateProcessValues
+    {
+        public const int StateInput = 1;
+        public const int StateReviewed = 2;
+
+        /// <summary>Sent forward: with the NPM.</summary>
+        public const int StateApproved = 3;
+    }
+
+    /// <summary>book_ufroprprocess option values: the step the OPR UFR is waiting at.</summary>
+    public static class UfrOprProcessValues
+    {
+        public const int NPMInput = 1;
+        public const int RIValidation = 2;
+
+        /// <summary>Last step. The UFR is finished once its Outcome is final; there is no Completed value.</summary>
+        public const int UFRAdjudication = 3;
+
+        // RWG, RCoC, RISC and PPBG-C reviews are not in the process for now. If added, they are numbered 4 onward.
+    }
+
+    /// <summary>book_ufrriactions option values (book_riaction).</summary>
+    public static class UfrRiActionValues
+    {
+        public const int UnsubstantiatedReject = 0;
+        public const int ValidatedButUnfunded = 1;
+        public const int FundInternalToOpr = 2;
+        public const int AcceptSendToPpbcG = 3;
     }
 
     /// <summary>book_outcome option values.</summary>
