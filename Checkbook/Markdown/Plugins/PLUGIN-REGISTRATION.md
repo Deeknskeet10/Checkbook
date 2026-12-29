@@ -642,13 +642,13 @@ year), and Planned frozen afterwards by `SpendPlanPlannedLockGuard`;
 (4) **Adjusted** (`book_rowtype = 2`) — must pair with an active Planned row of
 the same anchor (and Fund Center for Breakout); on Create it must equal Planned
 month for month; on Update a month is editable until it **ends** (Eastern time,
-`SpendPlanCalendar`), amounts are non-negative, and **Σ Adjusted must equal
-Σ Planned** on every save. Actual is not checked against Adjusted;
+`SpendPlanCalendar`; past months locked for every user, automation exempt), amounts are non-negative, and **Σ Adjusted must equal
+the Funded amount** on every save. Actual is not checked against Adjusted;
 **Breakout plans override (3)** (needs the Yes/No column `book_plannedcompleted`): a new Planned row
 needs all 12 months totalling the PF funded amount, with no month lock; a complete row is locked (System
 Administrators exempt) and flagged; an unfinished older row is editable in every month until complete;
 and Adjusted / Actual amounts cannot change until Planned is complete. On Breakout, a
-month with an Actual (0 included) locks its Adjusted amount, the Adjusted total may differ from the PF funded amount (the grid
+month with an Actual (0 included) locks its Adjusted amount even before the month ends, the Adjusted total may differ from the PF funded amount (the grid
 warns), and no single Actual month may exceed it (checked when Actual changes);
 (5) **Actual month locks** — Actual for passed months from any writer, for unfinished months only for State PM /
 State Approver / State Administrator / Checkbook Administrator / System Administrator (FY resolved per anchor: Prio for Breakout, RF for Central, explicit
@@ -789,7 +789,7 @@ Adjusted instead of carrying the difference. (Renamed from the draft name
   (made before these steps were registered) gets one created from its current months.
 
 Post-Operation / Sync, so a rejected Adjusted write rolls the Planned write back. The
-Adjusted write runs through `SpendPlanValidator` (pairing, month-end lock, balance).
+Adjusted write runs through `SpendPlanValidator` (pairing; the month locks and balance apply to user edits only).
 Actual, Adjusted and FY26 rows return immediately.
 
 | # | Message | Primary entity   | Stage          | Mode | Filtering attributes | Notes |

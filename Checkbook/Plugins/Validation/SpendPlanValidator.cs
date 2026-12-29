@@ -31,8 +31,9 @@ namespace Checkbook.Plugins.Validation
     ///           still covers the whole year; frozen afterwards by
     ///           SpendPlanPlannedLockGuard.
     ///   • Adjusted (Adjusted Planned) — the working plan (book_rowtype = 2). Created
-    ///     equal to Planned (by SpendPlanAdjustedSync); afterwards every month is
-    ///     editable with no month lock, amounts are not negative, and Σ Adjusted must
+    ///     equal to Planned (by SpendPlanAdjustedSync); afterwards a month is editable
+    ///     until it ENDS (Eastern time; past months are locked for every user, the
+    ///     current month stays open), amounts are not negative, and Σ Adjusted must
     ///     equal the FUNDED amount on every save (not Planned: Funded can change after
     ///     the plan is created, and the state then adjusts to it). Breakout is not
     ///     held to that total (below).
@@ -47,7 +48,7 @@ namespace Checkbook.Plugins.Validation
     ///   • An older, unfinished Planned row stays editable in every month until complete.
     ///   • Adjusted and Actual cannot be changed until Planned is complete.
     ///   • A month with an Actual (0 included) overrides Adjusted: its Adjusted amount is
-    ///     locked. The plan may be saved with a deficit or surplus against the PF funded
+    ///     locked, even before the month ends. The plan may be saved with a deficit or surplus against the PF funded
     ///     amount; the grid shows a warning.
     ///   • No Actual month may exceed the PF funded amount. Checked when an Actual amount
     ///     changes.
@@ -607,8 +608,8 @@ namespace Checkbook.Plugins.Validation
                 if (Math.Abs(newValue - oldValue) < Tolerance)
                     continue;
 
-                // Actual only (Planned is write-once, Adjusted has its own month-end
-                // lock in EnforceAdjusted). Completed months are open to every writer; a month that has
+                // Actual only (Planned is write-once, Adjusted has its own
+                // month-end lock in EnforceAdjusted). Completed months are open to every writer; a month that has
                 // not finished yet needs one of the ActualAnytimeRoles. Role lookup
                 // runs only in that case.
                 if (rowType == SpendPlanRowTypeValues.Actual &&
@@ -758,10 +759,10 @@ namespace Checkbook.Plugins.Validation
         ///   Create  — must pair with an active Planned row and start equal to it,
         ///             month for month (the creator plugin and the cutover flow both
         ///             copy Planned exactly).
-        ///   Update  — any month is editable (no month-end lock); amounts are not
-        ///             negative; and the 12 Adjusted months must total exactly the
+        ///   Update  — a month is editable until it ends (Eastern time), then
+        ///             locked for every user; amounts are not negative; and the 12 Adjusted months must total exactly the
         ///             Funded amount of the anchor. Breakout: a month with an Actual
-        ///             is locked, and the total is not enforced.
+        ///             is locked too, whether or not it has ended, and the total is not enforced.
         /// </summary>
         private void EnforceAdjusted(
             IOrganizationService service, ITracingService tracing, IPluginExecutionContext context,
@@ -807,9 +808,11 @@ namespace Checkbook.Plugins.Validation
             // legitimately differ from a since-changed Funded amount.
             if (HasNonWrapperAncestor(context))
             {
-                tracing.Trace("Adjusted written by automation; Funded balance not applied.");
+                tracing.Trace("Adjusted written by automation; month locks and Funded balance not applied.");
                 return;
             }
+
+            EnforceAdjustedMonthLocks(tracing, target, preImage, resolved);
 
             // Breakout: a month with an Actual (0 included) is locked and counts at its Actual.
             var actual = resolved.Mode == Mode.Breakout
@@ -831,7 +834,7 @@ namespace Checkbook.Plugins.Validation
                 if (Math.Abs(amount - stored) > Tolerance)
                     throw new InvalidPluginExecutionException(
                         $"Planned Adjustments for {MonthLabel(idx)} is locked because that month has " +
-                        "an Actual amount. Change a month with no Actual instead.");
+                        "an Actual amount. Change a month that has not ended and has no Actual instead.");
                 adjustedTotal += NumericHelper.ToDecimal(actual[attr], 0m);
             }
 
@@ -849,6 +852,39 @@ namespace Checkbook.Plugins.Validation
                     "Adjustments total must equal the Funded amount.");
 
             tracing.Trace($"Adjusted balance OK: {adjustedTotal} == {resolved.Funded}.");
+        }
+
+        /// <summary>
+        /// An Adjusted amount cannot change once its month has ended (the current month
+        /// stays open). Only months whose value really changes are checked, so a re-sent
+        /// value passes.
+        /// </summary>
+        private static void EnforceAdjustedMonthLocks(
+            ITracingService tracing, Entity target, Entity preImage, Resolved resolved)
+        {
+            if (resolved.FiscalYear == null)
+            {
+                tracing.Trace("Fiscal year unknown; skipping Adjusted month lock.");
+                return;
+            }
+
+            for (var idx = 0; idx < SpendPlanAttributes.DecimalMonths.Length; idx++)
+            {
+                var attr = SpendPlanAttributes.DecimalMonths[idx];
+                if (!target.Contains(attr))
+                    continue;
+
+                var newValue = NumericHelper.ToDecimal(target[attr], 0m);
+                var oldValue = NumericHelper.ToDecimal(preImage.Contains(attr) ? preImage[attr] : null, 0m);
+                if (Math.Abs(newValue - oldValue) < Tolerance)
+                    continue;
+
+                if (SpendPlanCalendar.MonthHasEnded(resolved.FiscalYear.Value, idx))
+                    throw new InvalidPluginExecutionException(
+                        $"Planned Adjustments for {MonthLabel(idx)} is locked: {MonthLabel(idx)} has " +
+                        $"ended for FY {resolved.FiscalYear}, and an adjustment locks when its month " +
+                        "ends. Change the current or a later month instead.");
+            }
         }
 
         /// <summary>

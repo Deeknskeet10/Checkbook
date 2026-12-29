@@ -3,13 +3,14 @@ using System;
 namespace Checkbook.Plugins.Helpers
 {
     /// <summary>
-    /// Month-end logic for the FY27 Adjusted spend plan line.
+    /// Month cutoffs for the FY27 spend plan lines.
     ///
-    /// An Adjusted amount stays editable through its month and locks when the
-    /// month ends. Bills tend to arrive near month end, so the cutoff is judged
-    /// in a fixed US time zone rather than UTC: at 8 pm Eastern on the last day
-    /// of the month it is already the next month in UTC, which would close the
-    /// window several hours early.
+    /// Planned (month-by-month plans) locks on the first day of its month
+    /// (<see cref="MonthHasStarted"/>). Adjusted stays editable through its month and
+    /// locks when the month ends (<see cref="MonthHasEnded(int,int)"/>). The cutoff is
+    /// judged in a fixed US time zone rather than UTC: at 8 pm Eastern on the last day
+    /// of a month it is already the next month in UTC, which would close the window
+    /// several hours early.
     /// </summary>
     public static class SpendPlanCalendar
     {
@@ -55,8 +56,8 @@ namespace Checkbook.Plugins.Helpers
 
         /// <summary>
         /// True from the first day of the federal FY month (0 = October … 11 = September)
-        /// onward, so the current month counts as started. Planned locks here while the
-        /// Planned freeze switch is off.
+        /// onward, so the current month counts as started. Planned on Requirement and
+        /// State plans locks here while the freeze switch is off.
         /// </summary>
         public static bool MonthHasStarted(int fiscalYear, int monthIdx)
         {

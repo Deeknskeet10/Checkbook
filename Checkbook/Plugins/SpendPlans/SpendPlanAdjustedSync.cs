@@ -37,7 +37,8 @@ namespace Checkbook.Plugins.SpendPlans
     /// calls cannot create a Planned row without an Adjusted row, or edit Planned and
     /// leave Adjusted behind. Post-Operation and Sync: a rejected Adjusted write rolls the
     /// Planned write back. The Adjusted write runs through SpendPlanValidator like any
-    /// other, which re-checks pairing, the month-end lock and the balance.
+    /// other, which re-checks pairing (the month locks and the balance
+    /// apply to user edits only).
     ///
     /// Only Planned rows trigger it; Actual, Adjusted and FY26 (legacy) rows return at once.
     /// </summary>

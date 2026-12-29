@@ -51,6 +51,10 @@ export class PrioritizationSpendPlanGrid
     const contextInfo = (context.mode as unknown as {
       contextInfo?: { entityId?: string };
     }).contextInfo;
+    // Also undocumented: the org URL, for the audit calls webAPI cannot make. Empty = same origin.
+    const page = (context as unknown as {
+      page?: { getClientUrl?: () => string };
+    }).page;
     const props: PrioritizationSpendPlanGridProps = {
       dataset: context.parameters.prioritizationFunding,
       webAPI: context.webAPI,
@@ -58,6 +62,7 @@ export class PrioritizationSpendPlanGrid
       width: context.mode.allocatedWidth,
       prioritizationId: contextInfo?.entityId ?? null,
       userId: context.userSettings.userId,
+      clientUrl: page?.getClientUrl?.() ?? "",
     };
     return React.createElement(PrioritizationSpendPlanGridApp, props);
   }

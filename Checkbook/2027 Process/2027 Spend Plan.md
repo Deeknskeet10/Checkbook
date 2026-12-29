@@ -1,6 +1,6 @@
 # FY2027 Spend Plan: Planned / Planned Adjustments / Actual
 
-Status: **coded; import and registration not confirmed.** Last updated 2026-12-23.
+Status: **coded; import and registration not confirmed.** Last updated 2026-12-28.
 
 Scope: FY2027 and later spend plans (rows with `book_rowtype` set). FY26 plans stay on the legacy page. Plan
 grain and modes (Breakout by Prioritization, Centrally Managed by Requirement, State-Rollup) are unchanged:
@@ -38,12 +38,16 @@ time). A change to a Planned month moves the same month of Planned Adjustments b
 
 ### Planned Adjustments
 
-- Any month can be edited, past months included. No negative amounts.
+- No negative amounts. A month locks in either of two ways:
+  1. **Month ended** (Eastern time): past months are locked for every user, System Administrators
+     included, and shown with a grey lock. The current month stays open until the 1st of the next month.
+     All plan types.
+  2. **Actual entered** (Prioritization plans, next bullet), even before the month ends.
 - **Prioritization plans: Actual overrides the adjustment.** A month with an Actual (0 included) has its
   adjustment locked and shown grey with a blue **O**, and the total below counts the Actual instead. Clearing the Actual unlocks
-  the month.
+  the month only if it has not ended.
 - The 12 months should total the **Funded** amount (not Planned). **Prioritization plans** can be saved with a
-  deficit or surplus; the grid warns in orange until the state rebalances. Requirement and State plans must
+  deficit or surplus; the grid warns in orange until the state rebalances (in months still open). Requirement and State plans must
   match on every save. A yellow notice shows when only Planned is out of step with Funded.
 - The row cannot be deleted, moved, or deactivated on its own.
 
@@ -62,6 +66,23 @@ time). A change to a Planned month moves the same month of Planned Adjustments b
 Green when under-executed (positive), red when over-executed (negative). Shown only for months with an
 Actual (0 included); a blank Actual has no variance, past months too. Month cutoffs use Eastern time, except the
 Actual rules, which use UTC.
+
+### History (Prioritization grid)
+
+An adjustment can still be changed just before its Actual is entered, which makes the variance look better.
+That is allowed, but it is visible: the **History** button on each funding line opens a read-only list of
+every saved change to Planned Adjustments and Actual (date, user, month, from, to, difference), newest
+first, with Month and Line filters. Only Checkbook Administrators and System Administrators see the button
+(assigned directly or through a team).
+
+- Source: the Dataverse audit log, through the `audits` table and `RetrieveAuditDetails`. It needs auditing on
+  for the environment, the Spend Plan table and its 12 month columns, plus the `prvReadAuditSummary` and
+  `prvReadRecordAuditHistory` privileges (all Book roles have both in the repo export).
+  Hiding the button does not remove those privileges, so other roles can still read the audit log elsewhere.
+- It goes back only as far as auditing has been on and the environment's audit retention allows. The latest
+  200 saves per funding line are shown.
+- "Starting amount" is the copy of Planned the server made; its user can be a system account.
+- Deactivated rows are included. **Deleted rows are not:** see Note 4.
 
 ## Lock switches (environment variables, default No)
 
@@ -89,11 +110,17 @@ Adjustments can be rebalanced, but Requirement and State pages do not show it ye
 `book_FreezePlannedSpendPlan`. Preferred option: a Checkbook Administrator unlocks one row once, with a logged
 reason. Funding Lock (`book_fundinglock`) on the Prioritization or Requirement prevents the change.
 
-**Note 2. Plan drift.** Planned Adjustments − Planned is not reported anywhere. Turning on auditing for
-`book_spendplan` now would keep the history for later analysis.
+**Note 2. Plan drift.** Planned Adjustments − Planned is not reported anywhere. Auditing is on for
+`book_spendplan`, so the changes themselves are kept (see History).
 
 **Note 3. *Prioritization - Deactivation* flow.** It deactivates only the first spend plan it finds for a
 Prioritization, so FY27 rows can be left active. It needs to deactivate all of them.
+
+**Note 4. Deleting an Actual row removes it from History (decided 2026-12-28: no block for now).** Users do not
+currently have delete access to Spend Plan, so no plugin block was added. The exported State Administrator and
+Checkbook Administrator roles still include Delete on `book_spendplan`; confirm this against the live roles. If
+an Actual row is deleted, the audit log keeps the deletion, but the History window cannot find the row. If
+delete access is ever needed, block it for Actual rows in `SpendPlanPlannedLockGuard`.
 
 ## Rollout
 

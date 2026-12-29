@@ -31,6 +31,7 @@ import {
   SplitTwoIcon,
 } from "./dataGrid";
 import { ConfirmCreateDialog, PlanToCreate } from "./confirmCreateDialog";
+import { HistoryDialog, HistoryIcon } from "./historyDialog";
 
 type DataSet = ComponentFramework.PropertyTypes.DataSet;
 type WebApi = ComponentFramework.WebApi;
@@ -44,6 +45,8 @@ export interface PrioritizationSpendPlanGridProps {
   prioritizationId: string | null;
   /** The signed-in user; used to look up roles (who may record Actual any time). */
   userId: string;
+  /** Org URL for the audit history calls; empty = same origin. */
+  clientUrl: string;
 }
 
 /** Property-set aliases declared in ControlManifest.Input.xml. */
@@ -85,6 +88,8 @@ const ACTUAL_ANYTIME_ROLES = [
   "Book - Checkbook Administrator",
   "System Administrator",
 ];
+/** Roles that see the History button. Display only: Dataverse's audit privileges are the real gate. */
+const HISTORY_ROLES = ["Book - Checkbook Administrator", "System Administrator"];
 
 const FV = "@OData.Community.Display.V1.FormattedValue";
 
@@ -108,8 +113,8 @@ const ROW_TYPE_PLANNED = 0;
 const ROW_TYPE_ACTUAL = 1;
 /**
  * Planned Adjustments: the working plan. The server creates it with each Planned row (equal to it,
- * month for month); the state then edits any month that has no Actual. A month with an Actual (0
- * included) is overridden: locked, and counted at its Actual. That total (Actual where there is
+ * month for month); the state then edits any month that has not ended and has no Actual. A month
+ * locks when it ends (Eastern time). A month with an Actual (0 included) is overridden: locked, and counted at its Actual. That total (Actual where there is
  * one, else the adjustment) must equal the Prioritization Funding's Funded amount (not Planned:
  * Funded can drift from Planned after the plan is created).
  */
@@ -126,6 +131,23 @@ const toRowType = (v: number | null): RowType =>
     : v === ROW_TYPE_ADJUSTED
       ? ROW_TYPE_ADJUSTED
       : ROW_TYPE_PLANNED;
+
+/**
+ * True once the FY month (0 = Oct … 11 = Sep) is over, in Eastern time; the current month is not.
+ * Mirrors SpendPlanCalendar.MonthHasEnded on the server, which is the real gate.
+ */
+const monthHasEnded = (fiscalYear: number, idx: number): boolean => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(new Date());
+  const part = (type: string): number =>
+    Number(parts.find((p) => p.type === type)?.value);
+  const calYear = idx < 3 ? fiscalYear - 1 : fiscalYear;
+  const monthNum = ((idx + 9) % 12) + 1; // Oct=10 … Sep=9
+  return part("year") * 12 + part("month") > calYear * 12 + monthNum;
+};
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -697,9 +719,10 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   const [locked, setLocked] = React.useState(false);
   const [plannedLocked, setPlannedLocked] = React.useState(false);
   const [actualEditor, setActualEditor] = React.useState(false);
+  const [canViewHistory, setCanViewHistory] = React.useState(false);
 
   // Roles: direct assignments OR team-derived (mirrors UserRoleHelper). A failed
-  // lookup leaves Actual read-only; the server enforces the rule either way.
+  // lookup leaves Actual read-only (the server enforces the rule either way) and hides History.
   React.useEffect(() => {
     const userId = stripGuid(props.userId);
     if (!userId) return;
@@ -711,13 +734,16 @@ export const PrioritizationSpendPlanGridApp: React.FC<
       .retrieveMultipleRecords("role", `?$select=name&$filter=${roleFilter}`)
       .then((resp) => {
         if (cancelled) return undefined;
-        setActualEditor(
-          resp.entities.some((r) => ACTUAL_ANYTIME_ROLES.includes(r.name as string))
-        );
+        const hasAny = (names: string[]): boolean =>
+          resp.entities.some((r) => names.includes(r.name as string));
+        setActualEditor(hasAny(ACTUAL_ANYTIME_ROLES));
+        setCanViewHistory(hasAny(HISTORY_ROLES));
         return undefined;
       })
       .catch(() => {
-        if (!cancelled) setActualEditor(false);
+        if (cancelled) return;
+        setActualEditor(false);
+        setCanViewHistory(false);
       });
     return () => {
       cancelled = true;
@@ -962,7 +988,9 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   const [saveSuccess, setSaveSuccess] = React.useState(false);
   // New Spend Plans waiting on the "Planned is FINAL" confirmation; null = modal closed.
   const [confirmPlans, setConfirmPlans] = React.useState<PlanToCreate[] | null>(null);
-  // Where the confirmation modal mounts: inside the FluentProvider, so it inherits its theme.
+  // Funding line whose history modal is open; null = closed.
+  const [historyPf, setHistoryPf] = React.useState<PfRow | null>(null);
+  // Where the modals mount: inside the FluentProvider, so they inherit its theme.
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
   // Fund Center breakdown (only reachable when ENABLE_FC_BREAKOUT is on).
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
@@ -1285,9 +1313,14 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     return Math.abs(pfPlannedTotal(pfId) - funded) >= 0.005 ? "drift" : null;
   };
 
-  /** Planned Adjustments months that can still change: the ones with no Actual. */
+  /** A Planned Adjustments month that can still change: not ended yet, and no Actual. */
+  const adjustmentOpen = (pfId: string, fcKey: string, idx: number): boolean =>
+    fiscalYear !== null &&
+    !monthHasEnded(fiscalYear, idx) &&
+    effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx) === null;
+
   const hasOpenMonth = (pfId: string): boolean =>
-    MONTHS.some((_m, idx) => effectiveCell(pfId, "", ROW_TYPE_ACTUAL, idx) === null);
+    MONTHS.some((_m, idx) => adjustmentOpen(pfId, "", idx));
 
   /** True when this funding line has cells of this row the user has typed into and not saved. */
   const pfRowEdited = (pfId: string, row: RowType): boolean =>
@@ -1475,9 +1508,9 @@ export const PrioritizationSpendPlanGridApp: React.FC<
   /**
    * Planned: every month, until the line is complete (or the Lock Spend Plan switch is on).
    * Planned Adjustments and Actual: only once Planned is complete. Planned Adjustments is then
-   * editable in every month that has no Actual (past months included), so the state can bring
-   * the plan back to the Funded amount; clearing the Actual opens the month again. Actual is
-   * for the roles that may record it.
+   * editable in every month that has not ended and has no Actual, so the state can bring the
+   * plan back to the Funded amount; clearing the Actual opens the month again only if it has
+   * not ended. Actual is for the roles that may record it.
    */
   const cellEditable = (
     rowType: RowType,
@@ -1489,8 +1522,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     const complete = plannedComplete(pfId, fcKey);
     if (rowType === ROW_TYPE_PLANNED) return !plannedLocked && !complete;
     if (!complete) return false;
-    if (rowType === ROW_TYPE_ADJUSTED)
-      return effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx) === null;
+    if (rowType === ROW_TYPE_ADJUSTED) return adjustmentOpen(pfId, fcKey, idx);
     return actualEditor;
   };
 
@@ -1506,7 +1538,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
     const isAdjusted = rowType === ROW_TYPE_ADJUSTED;
     // Planned: editable in every month until the line is complete, then locked.
     // Planned Adjustments and Actual open only then: Planned Adjustments is editable in
-    // every month that has no Actual; Actual is editable at any time, but only for State
+    // every month that has not ended and has no Actual; Actual is editable at any time, but only for State
     // PM / State Approver / State Administrator / Checkbook Administrator (what the
     // state really spent). Variance is always read-only (monthVariance).
     const editable = cellEditable(rowType, idx, pfId, fcKey);
@@ -1549,6 +1581,22 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                   O
                 </span>
                 <span className={styles.srOnly}>Overridden by Actual</span>
+              </>
+            }
+          />
+        );
+      }
+      // An adjustment whose month has ended: grey lock, like Planned.
+      if (isAdjusted && complete && fiscalYear !== null && monthHasEnded(fiscalYear, idx)) {
+        return (
+          <MoneyText
+            value={value}
+            className={styles.lockedCell}
+            title="Locked: an adjustment locks when its month ends"
+            trailing={
+              <>
+                <LockIcon className={styles.lockIcon} />
+                <span className={styles.srOnly}>Locked</span>
               </>
             }
           />
@@ -1660,7 +1708,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
       if (mismatchMonths.includes(idx)) return styles.mismatchCell;
       return rowType === ROW_TYPE_ADJUSTED &&
         adjustAlert &&
-        effectiveCell(pfId, fcKey, ROW_TYPE_ACTUAL, idx) === null
+        adjustmentOpen(pfId, fcKey, idx)
         ? styles.warnCell
         : undefined;
     };
@@ -2069,6 +2117,22 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                                 Unbalanced Planned Adjustments and Funded
                               </span>
                             )}
+                            {canViewHistory && hasPlannedRow(pf.id) && (
+                              <Button
+                                size="small"
+                                appearance="subtle"
+                                className={mergeClasses(styles.toolbarButtonText, bordered)}
+                                icon={<HistoryIcon />}
+                                title="See who changed Planned Adjustments and Actual, and when"
+                                aria-label={`History of ${pf.rfName}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setHistoryPf(pf);
+                                }}
+                              >
+                                History
+                              </Button>
+                            )}
                             {multiFc && !isCollapsed && (
                               <Button
                                 size="small"
@@ -2099,7 +2163,7 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                                 .{" "}
                                 {openMonth
                                   ? "Please adjust the remaining months to balance the plan."
-                                  : "Every month has an Actual amount, so there is nothing left to adjust."}
+                                  : "Every month has ended or has an Actual amount, so there is nothing left to adjust."}
                               </div>
                             ) : (
                               <div
@@ -2152,7 +2216,8 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                               </div>
                               <div className={styles.lockNote} style={bannerStyle}>
                                 Adjustment amount for a month will be <strong>LOCKED</strong> when
-                                Actual amount is entered and saved.
+                                that month ends, or earlier when Actual amount is entered
+                                and saved.
                               </div>
                             </td>
                           </tr>
@@ -2203,7 +2268,9 @@ export const PrioritizationSpendPlanGridApp: React.FC<
                                           : openEmpty === 0
                                             ? unallocated === 0
                                               ? "Nothing is unallocated"
-                                              : "Clear a Planned Adjustments month to distribute into it"
+                                              : !openMonth
+                                                ? "No month is left to adjust"
+                                                : "Clear a Planned Adjustments month to distribute into it"
                                             : unallocated === 0
                                               ? `Enter 0 in the ${openEmpty} empty month${openEmpty === 1 ? "" : "s"}`
                                               : `Split ${formatMoney(unallocated)} Unallocated equally across ${openEmpty} empty month${openEmpty === 1 ? "" : "s"}`
@@ -2276,6 +2343,16 @@ export const PrioritizationSpendPlanGridApp: React.FC<
           }}
           onCancel={() => setConfirmPlans(null)}
         />
+        {historyPf !== null && (
+          <HistoryDialog
+            clientUrl={props.clientUrl}
+            pfId={historyPf.id}
+            name={historyPf.rfName}
+            months={MONTHS}
+            mountNode={portalRoot}
+            onClose={() => setHistoryPf(null)}
+          />
+        )}
         <div ref={setPortalRoot} />
       </div>
     </FluentProvider>
