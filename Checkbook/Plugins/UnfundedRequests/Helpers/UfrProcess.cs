@@ -58,8 +58,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         public static readonly UfrDecision[] State =
         {
             new UfrDecision(UnfundedRequestsAttributes.FundCenterReview, "Fund Center Review", null, FundCenterRoles,
-                UnfundedRequestsAttributes.RiskStatement, UnfundedRequestsAttributes.Justification,
-                UnfundedRequestsAttributes.StateRecommendation),
+                UnfundedRequestsAttributes.RiskStatement, UnfundedRequestsAttributes.Justification),
             new UfrDecision(UnfundedRequestsAttributes.StateAction, "State Action", new[] { StateUfrActionValues.SendForward }, StateRoles,
                 UnfundedRequestsAttributes.UnresourcedActions),
             new UfrDecision(UnfundedRequestsAttributes.NPMStateRecommendation, "NPM State Recommendation", null, NpmRoles),
@@ -83,7 +82,6 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             [UnfundedRequestsAttributes.Priority] = "Priority",
             [UnfundedRequestsAttributes.RiskStatement] = "Risk Statement",
             [UnfundedRequestsAttributes.Justification] = "Justification",
-            [UnfundedRequestsAttributes.StateRecommendation] = "State Recommendation",
             [UnfundedRequestsAttributes.UnresourcedActions] = "Unresourced Actions",
             [UnfundedRequestsAttributes.OutcomeAmount] = "Outcome Amount",
             [UnfundedRequestsAttributes.OutcomeNarrative] = "Outcome Narrative",

@@ -5,14 +5,18 @@ var Book = Book || {};
 // Replaces crbc0_swapFormsUFR (old global → new handler):
 //   SwitchUFRForm → Book.UFR.onLoad
 //
-// Intent (unchanged): a UFR with a Higher Level UFR parent is a STATE-side
-// request — show the "UFR - State" form and run the UFR Acceptance BPF; a
-// UFR without a parent is the OPR-side original — show the "UFR - OPR" form
-// and run the UFR Validation BPF.
+// Picks the form from two facts about the UFR:
+//   - Higher Level UFR filled → STATE side; empty → OPR side.
+//   - Fiscal Year filled → FY27+, "(New)" forms; empty → FY26, original forms.
 //
-// FY27+: the UfrApprovalProcess control on the form replaces both BPFs, so the
-// process bar is hidden and no BPF is set. An FY27+ UFR has a Fiscal Year; FY26
-// UFRs leave it empty and keep their BPF.
+//                 FY26 (no Fiscal Year)    FY27+ (Fiscal Year set)
+//   State side    UFR - State              UFR - State (New)
+//   OPR side      UFR - OPR                UFR - OPR (New)
+//
+// The other three forms are then hidden from the form selector.
+//
+// FY26 UFRs run a BPF (State: UFR Acceptance, OPR: UFR Validation). On FY27+ the
+// UfrApprovalProcess control replaces both, so the process bar is hidden.
 //
 // Rewritten from the deployed script to:
 //   - use the executionContext/formContext API (no Xrm.Page),
@@ -26,8 +30,13 @@ var Book = Book || {};
 Book.UFR = (function () {
 
     // Form labels exactly as they appear in the form selector.
-    var STATE_FORM_LABEL = "UFR - State";
-    var OPR_FORM_LABEL   = "UFR - OPR";
+    var STATE_FORM_LABEL      = "UFR - State";
+    var OPR_FORM_LABEL        = "UFR - OPR";
+    var STATE_FORM_LABEL_FY27 = "UFR - State (New)";
+    var OPR_FORM_LABEL_FY27   = "UFR - OPR (New)";
+    var UFR_FORM_LABELS = [
+        STATE_FORM_LABEL, OPR_FORM_LABEL, STATE_FORM_LABEL_FY27, OPR_FORM_LABEL_FY27
+    ];
 
     // BPF unique names (workflow.uniquename — stable across environments).
     var STATE_BPF = "book_arngcheckbookufr";           // "ARNG Checkbook - UFR Acceptance"
@@ -43,23 +52,33 @@ Book.UFR = (function () {
         if (!parentAttr) return;
 
         var isStateSide = parentAttr.getValue() !== null;
-        var targetFormLabel = isStateSide ? STATE_FORM_LABEL : OPR_FORM_LABEL;
-        var targetBpfName   = isStateSide ? STATE_BPF : OPR_BPF;
-
-        // navigate() reloads the page, so when we switch forms this handler
-        // runs again on the target form and sets the BPF on that pass.
-        if (switchToFormByLabel(formContext, targetFormLabel)) return;
 
         isFy27(formContext).then(function (fy27) {
+            // Fiscal year unknown (lookup failed): leave the form as it is.
+            if (fy27 === null) return;
+
+            var targetFormLabel = fy27
+                ? (isStateSide ? STATE_FORM_LABEL_FY27 : OPR_FORM_LABEL_FY27)
+                : (isStateSide ? STATE_FORM_LABEL : OPR_FORM_LABEL);
+
+            // navigate() reloads the page, so when we switch forms this handler
+            // runs again on the target form and does the rest on that pass.
+            if (switchToFormByLabel(formContext, targetFormLabel)) return;
+
+            hideOtherForms(formContext, targetFormLabel);
+
             if (fy27) {
                 if (formContext.ui.process) formContext.ui.process.setVisible(false);
                 return;
             }
-            ensureActiveProcess(formContext, targetBpfName);
+            ensureActiveProcess(formContext, isStateSide ? STATE_BPF : OPR_BPF);
+        }).catch(function (error) {
+            console.error("Book.UFR: form setup failed: " + (error && error.message));
         });
     }
 
-    /** Resolves true for an FY27+ UFR. Reads the record when Fiscal Year is not on the form. */
+    /** Resolves true for an FY27+ UFR, false for FY26, null when it cannot be read.
+     *  Reads the record when Fiscal Year is not on the form. */
     function isFy27(formContext) {
         var fyAttr = formContext.getAttribute(FISCAL_YEAR);
         if (fyAttr) return Promise.resolve(fyAttr.getValue() !== null);
@@ -73,7 +92,7 @@ Book.UFR = (function () {
             return ufr[FISCAL_YEAR] !== null && ufr[FISCAL_YEAR] !== undefined;
         }, function (error) {
             console.error("Book.UFR: fiscal year lookup failed: " + (error && error.message));
-            return false;
+            return null;
         });
     }
 
@@ -99,6 +118,22 @@ Book.UFR = (function () {
 
         target.navigate();
         return true;
+    }
+
+    /** Hides the UFR forms that do not apply to this record from the form selector.
+     *  Does nothing unless the record is on its own form, so a user whose roles
+     *  do not expose that form can still switch. Other forms are not touched. */
+    function hideOtherForms(formContext, label) {
+        var selector = formContext.ui.formSelector;
+        var current = selector && selector.getCurrentItem();
+        if (!current || current.getLabel() !== label) return;
+
+        selector.items.forEach(function (item) {
+            var itemLabel = item.getLabel();
+            if (itemLabel !== label && UFR_FORM_LABELS.indexOf(itemLabel) !== -1) {
+                item.setVisible(false);
+            }
+        });
     }
 
     function ensureActiveProcess(formContext, bpfUniqueName) {

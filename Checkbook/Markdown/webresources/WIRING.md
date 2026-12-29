@@ -192,25 +192,29 @@ Delete when done: `book_spendPlanValidate`.
 
 ## 7. book_ufrformbehavior  (file: `book_ufrformbehavior.js`)
 
-Create WR `book_ufrformbehavior`, publish. Edit **both Unfunded Request main
-forms** — "UFR - State" `{290d4184-6941-f011-b4cc-001dd8059413}` and
-"UFR - OPR" `{8e52c793-6941-f011-b4cc-001dd805a06b}`:
+Create WR `book_ufrformbehavior`, publish. Edit **all four Unfunded Request main
+forms** — "UFR - State" `{290d4184-6941-f011-b4cc-001dd8059413}`,
+"UFR - OPR" `{8e52c793-6941-f011-b4cc-001dd805a06b}`, "UFR - State (New)" and
+"UFR - OPR (New)". Each form must contain Higher Level UFR (it can be hidden):
 
 | Event | Remove handler (library) | Add handler | Pass exec ctx | Parameters |
 |---|---|---|---|---|
 | Form OnLoad | `SwitchUFRForm` (crbc0_swapFormsUFR) | `Book.UFR.onLoad` | yes | (none) |
 
-Swap the form library `crbc0_swapFormsUFR` → `book_ufrformbehavior` on both
-forms.
+Swap the form library `crbc0_swapFormsUFR` → `book_ufrformbehavior` on all
+four forms.
 
-The form labels ("UFR - State", "UFR - OPR") and BPF unique names
+The four form labels and the BPF unique names
 (`book_arngcheckbookufr` = UFR Acceptance, `book_arngcheckbookufrvalidation`
 = UFR Validation) are constants at the top of the file — if a form or BPF is
 renamed, update the constants and re-upload; no GUID hunting needed.
 
 **FY27+ UFRs (2026-12-24):** the script hides the process bar and sets no BPF; the
-`UfrApprovalProcess` control on both forms replaces it. A UFR is FY27+ when
+`UfrApprovalProcess` control on the "(New)" forms replaces it. A UFR is FY27+ when
 `book_fiscalyear` is filled.
+
+**Form choice (2026-12-29):** FY27+ UFRs open on the "(New)" forms, FY26 on the original
+ones. The other three UFR forms are hidden from the form selector.
 
 Verify (FY26 UFR): opening a UFR **with** a Higher Level UFR lands on "UFR - State" with
 the UFR Acceptance BPF; one **without** lands on "UFR - OPR" with the UFR

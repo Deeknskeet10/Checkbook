@@ -42,6 +42,7 @@ export class UnfundedRequestsGridOpr
       dataset: context.parameters.unfundedRequests,
       webAPI: context.webAPI,
       navigation: context.navigation,
+      userSettings: context.userSettings,
     };
     return React.createElement(UnfundedRequestsGridOprApp, props);
   }

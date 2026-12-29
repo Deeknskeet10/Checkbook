@@ -236,8 +236,8 @@ const DotCircleIcon: React.FC = () => (
     <circle cx="320" cy="320" r="80" fill="currentColor" />
   </Svg>
 );
-const MinusCircleIcon: React.FC = () => (
-  <Svg size={14}>
+export const MinusCircleIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
+  <Svg size={size}>
     <circle cx="320" cy="320" r="232" fill="none" stroke="currentColor" strokeWidth={56} />
     <path d="M216 320L424 320" fill="none" stroke="currentColor" strokeWidth={56} strokeLinecap="round" />
   </Svg>

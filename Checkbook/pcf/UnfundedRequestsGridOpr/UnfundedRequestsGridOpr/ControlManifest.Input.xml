@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="ARNGCheckbook" constructor="UnfundedRequestsGridOpr" version="0.1.8"
+  <control namespace="ARNGCheckbook" constructor="UnfundedRequestsGridOpr" version="0.1.9"
            display-name-key="UnfundedRequestsGridOpr"
-           description-key="Grid of the State Unfunded Requests under an OPR Unfunded Request: Priority, State (links to the State UFR, with Fund Center and Mode chips), Drop Dead Date, Validated, Funded, Unfunded, Risk, Risk Statement and Outcome, with Validated, Funded and Unfunded summary cards and a State filter."
+           description-key="Grid of the State Unfunded Requests under an OPR Unfunded Request: Priority, State (links to the State UFR, with Fund Center and Mode chips), Drop Dead Date, Requested Amount, Validated, Funded, Unfunded, Risk, Risk Statement and Outcome, with matching summary cards and a State filter. NPMs can Accept, Concur / Non-Conduct or Reject the State UFRs waiting for the NPM recommendation."
            control-type="virtual" >
     <external-service-usage enabled="false">
     </external-service-usage>

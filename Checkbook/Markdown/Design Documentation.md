@@ -11,7 +11,7 @@ this document.
 | **Visual + code reference** | [Design/checkbook-design-system.html](Design/checkbook-design-system.html): 8.5in, printable to PDF, has live samples, the HTML CSS kit, and the raw SVG icon library |
 | **UI framework (PCF)** | Fluent UI v9 (`@fluentui/react-components`), `checkbookTheme` (= `webLightTheme` with brand `#046ce4`, §2), `makeStyles` |
 | **UI framework (HTML)** | Plain HTML/CSS using the `checkbook-kit` style block from the reference HTML |
-| **Version** | 1.10 (December 2026): **Priority** icon and icon-only column headers (§7, §10), white select-all box on the header band (§6.1). First used by `UnfundedRequestsGridOpr`. 1.9 (December 2026): **Page tabs** (§9), **Filter bar**, **Toggle filter** and HTML **Combo box** (§6.3), **Expandable row** (§7), Fund / PG / SAG chip hues (§8), HTML `cb-tag-label` class. First used by the BE Approval Queue mock-up (`Design/be-approval-queue.html`). 1.8: **Status banner** and **Waiting-for-data panel** named (§8), Spend Plan **Unallocated** chip and two Auto Distribute buttons (§7, §8). 1.7: **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
+| **Version** | 1.11 (December 2026): **Selectable chip** for multi-select (§8). 1.10 (December 2026): **Priority** icon and icon-only column headers (§7, §10), white select-all box on the header band (§6.1). First used by `UnfundedRequestsGridOpr`. 1.9 (December 2026): **Page tabs** (§9), **Filter bar**, **Toggle filter** and HTML **Combo box** (§6.3), **Expandable row** (§7), Fund / PG / SAG chip hues (§8), HTML `cb-tag-label` class. First used by the BE Approval Queue mock-up (`Design/be-approval-queue.html`). 1.8: **Status banner** and **Waiting-for-data panel** named (§8), Spend Plan **Unallocated** chip and two Auto Distribute buttons (§7, §8). 1.7: **Datagrid** table type (§7) and the **Label | Value chip with a solid label** (§8). 1.6 (December 2026): inputs on a grey surface go white with a `#ddd` border (§6.1 exception). 1.5 (November 2026): three-tier tags (chip / status label / badge), no table legend, borderless numeric box at rest. 1.4: numeric box (grey fill, bold `$` / `#` prefix), Quantity subtype. 1.3: spacious tables, 11px bold uppercase headers, status pills. 1.2: money / currency inputs (§6.2). 1.1: brand blue `#046ce4`, checkbox / radio / switch restyled |
 
 > **About the `Design/` folder**
 > - `checkbook-design-system.html` is the **Checkbook** reference. Open it in a
@@ -104,6 +104,7 @@ shared `const` (see §9) instead of repeating them inline.
 | Chip dot hues, in order | `--cb-hue-category` · `-qtytype` · `-class` · `-origin` · `-phase` · `-priority` · `-fundingmode` · `-lin` · `-country` | `CHIP_HUES` map | `#16a34a` · `#2563eb` · `#7c3aed` · `#d97706` · `#0d9488` · `#db2777` · `#4f46e5` · `#0891b2` · `#65a30d` |
 | Chip dot hue, Fund Center | (not in the HTML yet) | `CHIP_HUES.fundCenter` | `#92400e` |
 | Chip dot hues, funding attributes (v1.9) | `data-type=fund` · `pg` · `sag` | `CHIP_HUES.fund` / `.pg` / `.sag` | `#2563eb` · `#16a34a` · `#d97706` |
+| Selectable chip fill, neutral / hover (v1.11) | `--cb-select-bg` / `--cb-select-bg-hover` | `CB.selectBg` / `CB.labelBgHover` | `#e0e0e0` with text `#424242` (7.6:1) / `#d3e6ff` with text `#104079` (8.1:1) |
 | Saved / Error badge | `--cb-badge-saved` / `--cb-badge-error` | `CB.badgeSaved` / `CB.badgeError` | `#15803d` (5.0:1) / `#b91c1c` (6.5:1), white text |
 | Label / hyperlink label fill, hover | `--cb-label-bg` / `--cb-label-bg-hover` | `CB.labelBg` / `CB.labelBgHover` | `#e8f2ff` / `#d3e6ff`, text `CB.brandPressed` `#0350a9` |
 | Status success | `--cb-status-success-bg` / `-fg` | `STATUS.success` | `#e2fcdc` / `#14532d` (8.3:1) |
@@ -962,6 +963,25 @@ figures = two chips), never one chip holding both. It keeps the chip's size
   says what something *is*); use it for figures, not attributes.
 - PCF: `PairChip` in `dataGrid.tsx` (Spend Plan grids).
 
+### Selectable chip (multi-select) *(v1.11)*
+
+For picking **any number** of short options. It is a **control, not a tag**, so the
+three-tier rules above don't apply to it. Never use it to display an attribute.
+
+| State | Background | Text | Icon |
+|---|---|---|---|
+| **Neutral** | gray `#e0e0e0` | dark gray `#424242` (7.6:1) | white circle |
+| **Hover** | light blue `#d3e6ff` | dark blue `#104079` (8.1:1) | white circle |
+| **Selected** | brand `#046ce4`, hover `#035fc9` | white (4.9:1) | white checkmark, no circle |
+| **Disabled** | same look at `opacity: .7; filter: saturate(0)`, no hover change | | |
+
+- 32px tall, full pill radius, **no border**, padding `0 14px 0 10px`, 14px / **600**
+  text, 16px icon, 8px gap inside and between chips. Chips wrap.
+- The icon slot and the font weight never change, so selecting doesn't move the neighbors.
+- Each chip is a native checkbox inside a `<label>`: Tab moves, Space toggles, and focus
+  shows a 2px `#046ce4` ring. Name the group with `role="group"` and `aria-label`.
+- HTML: `cb-select-chip` (no script needed). PCF: `SelectChip` (below).
+
 ### Status label
 
 Tinted pill: 24px tall, full radius, `0 12px` padding, 11px / **600**, 6px
@@ -1202,6 +1222,47 @@ export const ChipList: React.FC<{ chips: ChipData[] }> = ({ chips }) => {
         </Popover>
       )}
     </div>
+  );
+};
+
+// ── Selectable chip (multi-select) ───────────────────────────────────────
+// Wrap in <div role="group" aria-label="…" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>.
+const useSelectChipStyles = makeStyles({
+  chip: {
+    display: "inline-flex", alignItems: "center", columnGap: "8px", height: "32px", padding: "0 14px 0 10px",
+    boxSizing: "border-box", borderRadius: "999px", backgroundColor: CB.selectBg, color: tokens.colorNeutralForeground2,
+    fontSize: "14px", fontWeight: 600, lineHeight: 1, whiteSpace: "nowrap", cursor: "pointer", userSelect: "none",
+    ":hover": { backgroundColor: CB.labelBgHover, color: "#104079" },
+    ":focus-within:has(input:focus-visible)": { outline: `2px solid ${CB.brand}`, outlineOffset: "2px" },
+  },
+  on: {
+    backgroundColor: CB.brand, color: "#fff",
+    ":hover": { backgroundColor: tokens.colorBrandBackgroundHover, color: "#fff" },
+  },
+  disabled: { opacity: 0.7, filter: "saturate(0)", pointerEvents: "none" },
+  input: {
+    appearance: "none", display: "grid", placeItems: "center", flexShrink: 0, width: "16px", height: "16px",
+    margin: 0, border: "none", borderRadius: "50%", backgroundColor: "#fff", outline: "none", cursor: "inherit",
+  },
+  inputOn: {
+    backgroundColor: "transparent",
+    "::after": {
+      content: '""', boxSizing: "border-box", width: "13px", height: "7px", marginTop: "-4px",
+      borderLeft: "2px solid #fff", borderBottom: "2px solid #fff", transform: "rotate(-45deg)",
+    },
+  },
+});
+
+export const SelectChip: React.FC<{
+  label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void;
+}> = ({ label, checked, disabled, onChange }) => {
+  const s = useSelectChipStyles();
+  return (
+    <label className={mergeClasses(s.chip, checked && s.on, disabled && s.disabled)}>
+      <input type="checkbox" className={mergeClasses(s.input, checked && s.inputOn)} checked={checked}
+        disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>{label}</span>
+    </label>
   );
 };
 
@@ -1642,6 +1703,7 @@ export const CB = {
   chipValue:  "#111827",
   chipMoreLine: "#6b7280",
   chipMoreText: "#374151",
+  selectBg:   "#e0e0e0",
   badgeSaved: "#15803d",
   badgeError: "#b91c1c",
   focusRing:  "rgba(4, 108, 228, .18)",
@@ -1694,6 +1756,7 @@ HTML web resources can't use Fluent React, so they use the CSS kit instead:
 | Checkbox / radio / switch | `label.cb-checkbox` · `label.cb-radio` (group: `cb-radio-group`, add `.inline` for horizontal) · `label.cb-switch` · `label.cb-switch.goodbad`. Mixed state: set `input.indeterminate = true` in script. |
 | Grid | `cb-table-scroll` > `table.cb-table` (add `.compact` in dialogs). Cells: `num`, `ctx`, `sel`, `act`. Rows: `is-selected`, `cb-loadmore`, `cb-totals`. Sortable header: `th.sortable[aria-sort]` + the Sort icon with class `cb-sort` |
 | Chips | `div.cb-chips` > `span.cb-chip[data-type=category\|qtytype\|class\|origin\|phase\|fund\|pg\|sag]` with `Label: <b>Value</b>`. Overflow: `button.cb-chip-more` + `div.cb-chip-popover` and the `checkbook-chips` script |
+| Selectable chips | `div.cb-select-chips[role=group][aria-label]` > `label.cb-select-chip` > `input[type=checkbox]` + `span` |
 | Status label | `span.cb-status.cb-status-success\|warning\|danger\|info\|neutral` with its icon first |
 | Badge | `div.cb-item-name` > name + `span.cb-badge.cb-badge-saved\|error` with its icon first |
 | Feedback | `cb-loading` + `cb-spinner` · `cb-empty` · `cb-banner cb-banner-error\|warn\|success` (error = Status banner; add `cb-banner-row` beside a button) · `cb-awaiting` |

@@ -277,6 +277,9 @@ npm run build
 # builds, and copies the zip into solutions/.
 powershell -NoProfile -ExecutionPolicy Bypass -File devtools/build-extensions.ps1
 
+# Reusable controls in the repo-root Shared/ folder (GUI: the Shared tab)
+powershell -NoProfile -ExecutionPolicy Bypass -File devtools/Build-shared-extension.ps1
+
 # Plain build (no solution version bump):
 cd solution/ARNGCheckbookExtensions
 dotnet build -c Release

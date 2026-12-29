@@ -109,7 +109,7 @@ namespace Checkbook.Plugins.UnfundedRequests
 
                 // Removing a UFR needs no explanation of what happens if it is not resourced.
                 var removing = step.Column == UnfundedRequestsAttributes.StateAction && after != StateUfrActionValues.SendForward;
-                if (!removing) RequireFilled(merged, step.Required, $"setting the {step.Label}");
+                if (!removing) RequireFilled(merged, step.Required);
             }
 
             if (isState)
@@ -128,11 +128,11 @@ namespace Checkbook.Plugins.UnfundedRequests
                 : $"{step.Label} cannot be set yet: this UFR is waiting for the {steps[open].Label}.";
         }
 
-        private static void RequireFilled(Entity ufr, IEnumerable<string> columns, string action)
+        private static void RequireFilled(Entity ufr, IEnumerable<string> columns)
         {
             var missing = UfrProcess.Missing(ufr, columns);
             if (missing.Count > 0)
-                throw new InvalidPluginExecutionException($"Fill in and save these before {action}: {string.Join(", ", missing)}.");
+                throw new InvalidPluginExecutionException($"Fill in and save these before continuing: {string.Join(", ", missing)}.");
         }
 
         /// <summary>Checks the actual user (not the step's execution identity).</summary>

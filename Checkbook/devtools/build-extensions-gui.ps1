@@ -1,26 +1,31 @@
 ﻿<#
 .SYNOPSIS
-  Small local GUI for bumping PCF control versions and running the
-  ARNGCheckbookExtensions build.
+  Small local GUI for bumping PCF control versions and building the
+  delivery solutions.
 
 .DESCRIPTION
-  Lists every pcf/<Name>/<Name>/ControlManifest.Input.xml with its
-  <control version="x.y.z">.
+  One tab per solution:
+    Checkbook  pcf/ -> ARNGCheckbookExtensions      (build-extensions.ps1)
+    Shared     ../Shared/pcf/ -> SharedControls     (Build-shared-extension.ps1)
+
+  Each tab lists its pcf/<Name>/<Name>/ControlManifest.Input.xml files with their
+  <control version="x.y.z">. Reload and Build act on the open tab only.
     [+]     bumps the right-most number (0.4.8 -> 0.4.9). Not saved yet.
     [Save]  writes that row's version to its manifest.
-    Build   saves every unsaved row, then runs devtools/build-extensions.ps1
+    Build   saves the tab's unsaved rows, then runs its build script
             (npm install where needed, solution version bump, dotnet build,
-            copy the zip to solutions/) and streams its output below.
+            copy the zip to its solutions/) and streams the output below.
 
-  "In solution" shows whether the control is referenced by
-  solution/ARNGCheckbookExtensions — only those are packaged by Build.
+  "In solution" shows whether the control is referenced by the tab's
+  solution project — only those are packaged by Build.
 
   Start it with devtools/build-extensions-gui.cmd (double-click), or:
     powershell -NoProfile -ExecutionPolicy Bypass -STA -File devtools/build-extensions-gui.ps1
 #>
 param(
   # Test hook: render the window to a PNG and exit (no interaction).
-  [string]$SnapshotPath
+  [string]$SnapshotPath,
+  [int]$SnapshotTab = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,11 +33,23 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$root        = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$pcfRoot     = Join-Path $root "pcf"
-$cdsproj     = Join-Path $root "solution/ARNGCheckbookExtensions/ARNGCheckbookExtensions.cdsproj"
-$solutionXml = Join-Path $root "solution/ARNGCheckbookExtensions/src/Other/Solution.xml"
-$buildScript = Join-Path $PSScriptRoot "build-extensions.ps1"
+# One entry per tab. Grid and Page are added when the form is built.
+function New-Target([string]$name, [string]$root, [string]$solution, [string]$script) {
+  $root = [IO.Path]::GetFullPath($root)
+  @{
+    Name        = $name
+    Root        = $root
+    Solution    = $solution
+    PcfRoot     = Join-Path $root "pcf"
+    Cdsproj     = Join-Path $root "solution/$solution/$solution.cdsproj"
+    SolutionXml = Join-Path $root "solution/$solution/src/Other/Solution.xml"
+    BuildScript = Join-Path $PSScriptRoot $script
+  }
+}
+$targets = @(
+  (New-Target "Checkbook" (Join-Path $PSScriptRoot "..")           "ARNGCheckbookExtensions" "build-extensions.ps1"),
+  (New-Target "Shared"    (Join-Path $PSScriptRoot "../../Shared") "SharedControls"          "Build-shared-extension.ps1")
+)
 
 # Only the version attribute of the <control> element — never the XML
 # declaration or the <platform-library version="..."> entries.
@@ -64,15 +81,15 @@ function Step-Version([string]$version) {
   $parts -join '.'
 }
 
-function Get-SolutionVersion {
-  if (-not (Test-Path $solutionXml)) { return "?" }
-  $m = [regex]::Match([IO.File]::ReadAllText($solutionXml), '<Version>([^<]+)</Version>')
+function Get-SolutionVersion($target) {
+  if (-not (Test-Path $target.SolutionXml)) { return "?" }
+  $m = [regex]::Match([IO.File]::ReadAllText($target.SolutionXml), '<Version>([^<]+)</Version>')
   if ($m.Success) { $m.Groups[1].Value } else { "?" }
 }
 
-function Get-ReferencedControls {
-  if (-not (Test-Path $cdsproj)) { return @() }
-  [regex]::Matches([IO.File]::ReadAllText($cdsproj), 'pcf/([^/"]+)/[^"]+\.pcfproj') |
+function Get-ReferencedControls($target) {
+  if (-not (Test-Path $target.Cdsproj)) { return @() }
+  [regex]::Matches([IO.File]::ReadAllText($target.Cdsproj), 'pcf/([^/"]+)/[^"]+\.pcfproj') |
     ForEach-Object { $_.Groups[1].Value }
 }
 
@@ -163,59 +180,76 @@ $btnBuild.Location  = New-Object Drawing.Point(($form.ClientSize.Width - 14 - 96
 $btnReload.Location = New-Object Drawing.Point(($form.ClientSize.Width - 14 - 96 - 8 - 96), 12)
 $top.Controls.AddRange([Windows.Forms.Control[]]@($title, $solLabel, $btnReload, $btnBuild))
 
-# Grid
-$grid = New-Object Windows.Forms.DataGridView
-$grid.Dock = "Fill"
-$grid.BackgroundColor = [Drawing.Color]::White
-$grid.BorderStyle = "None"
-$grid.CellBorderStyle = "SingleHorizontal"
-$grid.GridColor = [Drawing.Color]::FromArgb(0xF0, 0xF0, 0xF0)
-$grid.RowHeadersVisible = $false
-$grid.AllowUserToAddRows = $false
-$grid.AllowUserToDeleteRows = $false
-$grid.AllowUserToResizeRows = $false
-$grid.SelectionMode = "CellSelect"
-$grid.MultiSelect = $false
-$grid.AutoSizeColumnsMode = "None"
-$grid.RowTemplate.Height = 34
-$grid.EnableHeadersVisualStyles = $false
-$grid.ColumnHeadersHeight = 34
-$grid.ColumnHeadersHeightSizeMode = "DisableResizing"
-$grid.ColumnHeadersBorderStyle = "None"
-$grid.ColumnHeadersDefaultCellStyle.BackColor = $headBg
-$grid.ColumnHeadersDefaultCellStyle.ForeColor = [Drawing.Color]::FromArgb(0x42, 0x42, 0x42)
-$grid.ColumnHeadersDefaultCellStyle.Font = $headFont
-$grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = $headBg
-$grid.DefaultCellStyle.SelectionBackColor = [Drawing.Color]::FromArgb(0xF5, 0xF9, 0xFF)
-$grid.DefaultCellStyle.SelectionForeColor = $textMain
-$grid.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(6, 0, 6, 0)
+# Tabs, one grid each
+function New-VersionGrid {
+  $grid = New-Object Windows.Forms.DataGridView
+  $grid.Dock = "Fill"
+  $grid.BackgroundColor = [Drawing.Color]::White
+  $grid.BorderStyle = "None"
+  $grid.CellBorderStyle = "SingleHorizontal"
+  $grid.GridColor = [Drawing.Color]::FromArgb(0xF0, 0xF0, 0xF0)
+  $grid.RowHeadersVisible = $false
+  $grid.AllowUserToAddRows = $false
+  $grid.AllowUserToDeleteRows = $false
+  $grid.AllowUserToResizeRows = $false
+  $grid.SelectionMode = "CellSelect"
+  $grid.MultiSelect = $false
+  $grid.AutoSizeColumnsMode = "None"
+  $grid.RowTemplate.Height = 34
+  $grid.EnableHeadersVisualStyles = $false
+  $grid.ColumnHeadersHeight = 34
+  $grid.ColumnHeadersHeightSizeMode = "DisableResizing"
+  $grid.ColumnHeadersBorderStyle = "None"
+  $grid.ColumnHeadersDefaultCellStyle.BackColor = $headBg
+  $grid.ColumnHeadersDefaultCellStyle.ForeColor = [Drawing.Color]::FromArgb(0x42, 0x42, 0x42)
+  $grid.ColumnHeadersDefaultCellStyle.Font = $headFont
+  $grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = $headBg
+  $grid.DefaultCellStyle.SelectionBackColor = [Drawing.Color]::FromArgb(0xF5, 0xF9, 0xFF)
+  $grid.DefaultCellStyle.SelectionForeColor = $textMain
+  $grid.DefaultCellStyle.Padding = New-Object Windows.Forms.Padding(6, 0, 6, 0)
 
-$colName = New-Object Windows.Forms.DataGridViewTextBoxColumn
-$colName.Name = "Component"; $colName.HeaderText = "COMPONENT"; $colName.ReadOnly = $true
-$colName.AutoSizeMode = "Fill"; $colName.SortMode = "NotSortable"
+  $colName = New-Object Windows.Forms.DataGridViewTextBoxColumn
+  $colName.Name = "Component"; $colName.HeaderText = "COMPONENT"; $colName.ReadOnly = $true
+  $colName.AutoSizeMode = "Fill"; $colName.SortMode = "NotSortable"
 
-$colIn = New-Object Windows.Forms.DataGridViewTextBoxColumn
-$colIn.Name = "InSolution"; $colIn.HeaderText = "IN SOLUTION"; $colIn.ReadOnly = $true; $colIn.Width = 100
-$colIn.DefaultCellStyle.Alignment = "MiddleCenter"; $colIn.SortMode = "NotSortable"
+  $colIn = New-Object Windows.Forms.DataGridViewTextBoxColumn
+  $colIn.Name = "InSolution"; $colIn.HeaderText = "IN SOLUTION"; $colIn.ReadOnly = $true; $colIn.Width = 100
+  $colIn.DefaultCellStyle.Alignment = "MiddleCenter"; $colIn.SortMode = "NotSortable"
 
-$colVer = New-Object Windows.Forms.DataGridViewTextBoxColumn
-$colVer.Name = "Version"; $colVer.HeaderText = "VERSION"; $colVer.Width = 110; $colVer.SortMode = "NotSortable"
-$colVer.DefaultCellStyle.Font = New-Object Drawing.Font("Consolas", 10)
+  $colVer = New-Object Windows.Forms.DataGridViewTextBoxColumn
+  $colVer.Name = "Version"; $colVer.HeaderText = "VERSION"; $colVer.Width = 110; $colVer.SortMode = "NotSortable"
+  $colVer.DefaultCellStyle.Font = New-Object Drawing.Font("Consolas", 10)
 
-$colPlus = New-Object Windows.Forms.DataGridViewButtonColumn
-$colPlus.Name = "Plus"; $colPlus.HeaderText = ""; $colPlus.Text = "+"; $colPlus.UseColumnTextForButtonValue = $true
-$colPlus.Width = 44; $colPlus.FlatStyle = "Flat"
+  $colPlus = New-Object Windows.Forms.DataGridViewButtonColumn
+  $colPlus.Name = "Plus"; $colPlus.HeaderText = ""; $colPlus.Text = "+"; $colPlus.UseColumnTextForButtonValue = $true
+  $colPlus.Width = 44; $colPlus.FlatStyle = "Flat"
 
-$colSave = New-Object Windows.Forms.DataGridViewButtonColumn
-$colSave.Name = "Save"; $colSave.HeaderText = ""; $colSave.Text = "Save"; $colSave.UseColumnTextForButtonValue = $true
-$colSave.Width = 70; $colSave.FlatStyle = "Flat"
+  $colSave = New-Object Windows.Forms.DataGridViewButtonColumn
+  $colSave.Name = "Save"; $colSave.HeaderText = ""; $colSave.Text = "Save"; $colSave.UseColumnTextForButtonValue = $true
+  $colSave.Width = 70; $colSave.FlatStyle = "Flat"
 
-$colPath = New-Object Windows.Forms.DataGridViewTextBoxColumn
-$colPath.Name = "Path"; $colPath.Visible = $false
-$colSaved = New-Object Windows.Forms.DataGridViewTextBoxColumn
-$colSaved.Name = "SavedVersion"; $colSaved.Visible = $false
+  $colPath = New-Object Windows.Forms.DataGridViewTextBoxColumn
+  $colPath.Name = "Path"; $colPath.Visible = $false
+  $colSaved = New-Object Windows.Forms.DataGridViewTextBoxColumn
+  $colSaved.Name = "SavedVersion"; $colSaved.Visible = $false
 
-$grid.Columns.AddRange([Windows.Forms.DataGridViewColumn[]]@($colName, $colIn, $colVer, $colPlus, $colSave, $colPath, $colSaved))
+  $grid.Columns.AddRange([Windows.Forms.DataGridViewColumn[]]@($colName, $colIn, $colVer, $colPlus, $colSave, $colPath, $colSaved))
+  $grid
+}
+
+$tabs = New-Object Windows.Forms.TabControl
+$tabs.Dock = "Fill"; $tabs.Padding = New-Object Drawing.Point(16, 6)
+foreach ($target in $targets) {
+  $target.Grid = New-VersionGrid
+  $target.Page = New-Object Windows.Forms.TabPage
+  $target.Page.Text = $target.Name
+  $target.Page.BackColor = [Drawing.Color]::White
+  $target.Page.Controls.Add($target.Grid)
+  $tabs.TabPages.Add($target.Page)
+}
+
+# SelectedIndex is -1 until the window is shown, and [-1] would be the last tab.
+function Get-ActiveTarget { $targets[[Math]::Max(0, $tabs.SelectedIndex)] }
 
 # Log
 $log = New-Object Windows.Forms.TextBox
@@ -229,7 +263,7 @@ $status = New-Object Windows.Forms.Label
 $status.Dock = "Bottom"; $status.Height = 28; $status.TextAlign = "MiddleLeft"
 $status.Padding = New-Object Windows.Forms.Padding(14, 0, 0, 0); $status.ForeColor = $textMuted
 
-$form.Controls.Add($grid)      # Fill must be added first so docked edges win
+$form.Controls.Add($tabs)      # Fill must be added first so docked edges win
 $form.Controls.Add($top)
 $form.Controls.Add($status)
 $form.Controls.Add($log)
@@ -252,14 +286,22 @@ function Update-RowState([Windows.Forms.DataGridViewRow]$row) {
   $row.Cells["Save"].Style.Font = if ($dirty) { $uiBold } else { $uiFont }
 }
 
-function Get-DirtyRows {
-  @($grid.Rows | Where-Object { [string]$_.Cells["Version"].Value -ne [string]$_.Cells["SavedVersion"].Value })
+function Get-DirtyRows($target) {
+  @($target.Grid.Rows | Where-Object { [string]$_.Cells["Version"].Value -ne [string]$_.Cells["SavedVersion"].Value })
 }
 
-function Import-Manifests {
+function Update-SolutionLabel {
+  $target = Get-ActiveTarget
+  $solLabel.Text = "Solution $($target.Solution)  ·  v$(Get-SolutionVersion $target)  (Build bumps the last number)"
+}
+
+function Import-Manifests($target) {
+  $grid = $target.Grid
   $grid.Rows.Clear()
-  $referenced = Get-ReferencedControls
-  Get-ChildItem -Path $pcfRoot -Directory | Sort-Object Name | ForEach-Object {
+  Update-SolutionLabel
+  if (-not (Test-Path $target.PcfRoot)) { Set-Status "Folder not found: $($target.PcfRoot)" $errText; return }
+  $referenced = Get-ReferencedControls $target
+  Get-ChildItem -Path $target.PcfRoot -Directory | Sort-Object Name | ForEach-Object {
     $manifest = Join-Path $_.FullName "$($_.Name)/ControlManifest.Input.xml"
     if (-not (Test-Path $manifest)) { return }
     $ver = Read-ManifestVersion $manifest
@@ -270,8 +312,7 @@ function Import-Manifests {
     if ($inSol -ne "Yes") { $row.Cells["Component"].Style.ForeColor = $textMuted; $row.Cells["InSolution"].Style.ForeColor = $textMuted }
     Update-RowState $row
   }
-  $solLabel.Text = "Solution ARNGCheckbookExtensions  ·  v$(Get-SolutionVersion)  (Build bumps the last number)"
-  Set-Status "$($grid.Rows.Count) controls loaded from pcf/" $textMuted
+  Set-Status "$($grid.Rows.Count) control(s) loaded from $($target.PcfRoot)" $textMuted
 }
 
 function Save-Row([Windows.Forms.DataGridViewRow]$row) {
@@ -289,37 +330,43 @@ function Save-Row([Windows.Forms.DataGridViewRow]$row) {
 
 # ─── Events ──────────────────────────────────────────────────────────────
 
-$grid.add_CellContentClick({
-  param($s, $e)
-  if ($e.RowIndex -lt 0 -or $script:building) { return }
-  $row = $grid.Rows[$e.RowIndex]
-  $col = $grid.Columns[$e.ColumnIndex].Name
-  try {
-    if ($col -eq "Plus") {
-      $grid.EndEdit() | Out-Null
-      $cur = ([string]$row.Cells["Version"].Value).Trim()
-      if (-not $versionFormatRx.IsMatch($cur)) { throw "'$cur' is not a version (expected e.g. 1.2.3)" }
-      $row.Cells["Version"].Value = Step-Version $cur
-      Update-RowState $row
-      Set-Status "$($row.Cells['Component'].Value): $cur -> $($row.Cells['Version'].Value)  (not saved)" $textMuted
-    }
-    elseif ($col -eq "Save") {
-      $grid.EndEdit() | Out-Null
-      if (Save-Row $row) { Set-Status "Saved $($row.Cells['Component'].Value) $($row.Cells['Version'].Value)" $okText }
-      else { Set-Status "$($row.Cells['Component'].Value): nothing to save" $textMuted }
-    }
-  } catch { Set-Status $_.Exception.Message $errText }
-})
+# The handlers get the grid that raised the event as their first argument.
+foreach ($target in $targets) {
+  $target.Grid.add_CellContentClick({
+    param($grid, $e)
+    if ($e.RowIndex -lt 0 -or $script:building) { return }
+    $row = $grid.Rows[$e.RowIndex]
+    $col = $grid.Columns[$e.ColumnIndex].Name
+    try {
+      if ($col -eq "Plus") {
+        $grid.EndEdit() | Out-Null
+        $cur = ([string]$row.Cells["Version"].Value).Trim()
+        if (-not $versionFormatRx.IsMatch($cur)) { throw "'$cur' is not a version (expected e.g. 1.2.3)" }
+        $row.Cells["Version"].Value = Step-Version $cur
+        Update-RowState $row
+        Set-Status "$($row.Cells['Component'].Value): $cur -> $($row.Cells['Version'].Value)  (not saved)" $textMuted
+      }
+      elseif ($col -eq "Save") {
+        $grid.EndEdit() | Out-Null
+        if (Save-Row $row) { Set-Status "Saved $($row.Cells['Component'].Value) $($row.Cells['Version'].Value)" $okText }
+        else { Set-Status "$($row.Cells['Component'].Value): nothing to save" $textMuted }
+      }
+    } catch { Set-Status $_.Exception.Message $errText }
+  })
 
-# Typing a version directly also marks the row unsaved.
-$grid.add_CellEndEdit({ param($s, $e) Update-RowState $grid.Rows[$e.RowIndex] })
+  # Typing a version directly also marks the row unsaved.
+  $target.Grid.add_CellEndEdit({ param($grid, $e) Update-RowState $grid.Rows[$e.RowIndex] })
+}
+
+$tabs.add_SelectedIndexChanged({ Update-SolutionLabel })
 
 $btnReload.add_Click({
-  if ((Get-DirtyRows).Count -gt 0) {
+  $target = Get-ActiveTarget
+  if ((Get-DirtyRows $target).Count -gt 0) {
     $r = [Windows.Forms.MessageBox]::Show("Discard unsaved version changes?", "Reload", "YesNo", "Question")
     if ($r -ne "Yes") { return }
   }
-  Import-Manifests
+  Import-Manifests $target
 })
 
 $form.add_FormClosing({
@@ -329,17 +376,18 @@ $form.add_FormClosing({
     [Windows.Forms.MessageBox]::Show("A build is still running.", "Build Extensions") | Out-Null
     $e.Cancel = $true; return
   }
-  if ((Get-DirtyRows).Count -gt 0) {
+  if (@($targets | ForEach-Object { Get-DirtyRows $_ }).Count -gt 0) {
     $r = [Windows.Forms.MessageBox]::Show("You have unsaved version changes. Close anyway?", "Build Extensions", "YesNo", "Warning")
     if ($r -ne "Yes") { $e.Cancel = $true }
   }
 })
 
-# ─── Build (runs build-extensions.ps1 in a child process) ────────────────
+# ─── Build (runs the tab's script in a child process) ─────────────────
 # Output goes to temp files that a UI timer tails, so the window stays
 # responsive and no PowerShell code runs on a background thread.
 
 $script:building = $false
+$script:buildTarget = $null   # the tab being built; the user may switch tabs meanwhile
 $script:proc = $null
 $script:solBackup = $null; $script:solBackupVer = $null
 $script:outFile = $null; $script:errFile = $null
@@ -374,14 +422,15 @@ $timer.add_Tick({
     Sync-BuildOutput
     $code = $script:proc.ExitCode
     $script:building = $false
-    $btnBuild.Enabled = $true; $btnReload.Enabled = $true; $grid.Enabled = $true
+    $btnBuild.Enabled = $true; $btnReload.Enabled = $true
+    foreach ($target in $targets) { $target.Grid.Enabled = $true }
     $btnBuild.Text = "Build"
-    if ($code -eq 0) { Set-Status "Build succeeded  ·  solutions/ARNGCheckbookExtensions.zip" $okText }
+    if ($code -eq 0) { Set-Status "Build succeeded  ·  $(Join-Path $script:buildTarget.Root "solutions\$($script:buildTarget.Solution).zip")" $okText }
     else {
       $msg = "Build failed (exit code $code) — see the log"
       if ($null -ne $script:solBackup) {
         try {
-          [IO.File]::WriteAllBytes($solutionXml, $script:solBackup)
+          [IO.File]::WriteAllBytes($script:buildTarget.SolutionXml, $script:solBackup)
           Write-Log "Build failed — solution version reverted to v$($script:solBackupVer)."
           $msg = "Build failed (exit code $code) — solution reverted to v$($script:solBackupVer)"
         } catch { Write-Log "Could not revert Solution.xml: $($_.Exception.Message)" }
@@ -389,48 +438,54 @@ $timer.add_Tick({
       Set-Status $msg $errText
     }
     $script:solBackup = $null
-    $solLabel.Text = "Solution ARNGCheckbookExtensions  ·  v$(Get-SolutionVersion)  (Build bumps the last number)"
+    Update-SolutionLabel
     Remove-Item $script:outFile, $script:errFile -ErrorAction SilentlyContinue
   }
 })
 
 $btnBuild.add_Click({
   if ($script:building) { return }
-  $grid.EndEdit() | Out-Null
+  $target = Get-ActiveTarget
+  if (-not (Test-Path $target.Cdsproj)) { Set-Status "Not found: $($target.Cdsproj)" $errText; return }
+  $target.Grid.EndEdit() | Out-Null
   try {
     $saved = 0
-    foreach ($row in Get-DirtyRows) { if (Save-Row $row) { $saved++ } }
+    foreach ($row in Get-DirtyRows $target) { if (Save-Row $row) { $saved++ } }
     if ($saved) { Write-Log "Saved $saved manifest(s) before building." }
   } catch { Set-Status $_.Exception.Message $errText; return }
 
   $script:outFile = [IO.Path]::GetTempFileName(); $script:errFile = [IO.Path]::GetTempFileName()
   $script:outPos = 0L; $script:errPos = 0L
   # Snapshot Solution.xml so a failed build (which has already bumped it) can be undone.
-  $script:solBackup = if (Test-Path $solutionXml) { [IO.File]::ReadAllBytes($solutionXml) } else { $null }
-  $script:solBackupVer = Get-SolutionVersion
+  $script:solBackup = if (Test-Path $target.SolutionXml) { [IO.File]::ReadAllBytes($target.SolutionXml) } else { $null }
+  $script:solBackupVer = Get-SolutionVersion $target
   Write-Log ("─" * 60)
-  Write-Log "Running build-extensions.ps1  ($(Get-Date -Format 'HH:mm:ss'))"
+  Write-Log "Running $(Split-Path $target.BuildScript -Leaf)  ($(Get-Date -Format 'HH:mm:ss'))"
   $script:proc = Start-Process -FilePath "powershell.exe" `
-    -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$buildScript`"") `
-    -WorkingDirectory $root -WindowStyle Hidden -PassThru `
+    -ArgumentList @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$($target.BuildScript)`"") `
+    -WorkingDirectory $target.Root -WindowStyle Hidden -PassThru `
     -RedirectStandardOutput $script:outFile -RedirectStandardError $script:errFile
   $null = $script:proc.Handle   # cache the handle so ExitCode is readable after exit
-  $script:building = $true
-  $btnBuild.Enabled = $false; $btnReload.Enabled = $false; $grid.Enabled = $false
+  $script:building = $true; $script:buildTarget = $target
+  $btnBuild.Enabled = $false; $btnReload.Enabled = $false
+  foreach ($t in $targets) { $t.Grid.Enabled = $false }
   $btnBuild.Text = "Building…"
-  Set-Status "Building… (npm install where needed, then dotnet build)" $brand
+  Set-Status "Building $($target.Solution)… (npm install where needed, then dotnet build)" $brand
   $timer.Start()
 })
 
 # ─── Run ─────────────────────────────────────────────────────────────────
 
-Import-Manifests
+# Last to first, so the status line ends on the tab that is open.
+for ($i = $targets.Count - 1; $i -ge 0; $i--) { Import-Manifests $targets[$i] }
 
 if ($SnapshotPath) {
   # Test hook: show a bumped, unsaved row so the dirty state is visible, render, exit.
   $form.add_Shown({
-    if ($grid.Rows.Count -gt 1) {
-      $r = $grid.Rows[1]; $r.Cells["Version"].Value = Step-Version ([string]$r.Cells["Version"].Value); Update-RowState $r
+    $tabs.SelectedIndex = $SnapshotTab
+    $grid = (Get-ActiveTarget).Grid
+    if ($grid.Rows.Count -gt 0) {
+      $r = $grid.Rows[[Math]::Min(1, $grid.Rows.Count - 1)]; $r.Cells["Version"].Value = Step-Version ([string]$r.Cells["Version"].Value); Update-RowState $r
       Set-Status "$($r.Cells['Component'].Value): $($r.Cells['SavedVersion'].Value) -> $($r.Cells['Version'].Value)  (not saved)" $textMuted
     }
     $form.Refresh()

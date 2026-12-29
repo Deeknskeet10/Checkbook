@@ -78,6 +78,13 @@ export const CloseIcon: React.FC = () => (
   </Svg>
 );
 
+export const MinusCircleIcon: React.FC = () => (
+  <Svg>
+    <circle cx="320" cy="320" r="232" fill="none" stroke="currentColor" strokeWidth={56} />
+    <path d="M216 320L424 320" fill="none" stroke="currentColor" strokeWidth={56} strokeLinecap="round" />
+  </Svg>
+);
+
 /* SVG Repo "dollar" — Public Domain. 19-unit grid (-5 0 19 19). */
 export const DollarIcon: React.FC = () => (
   <Svg>
@@ -154,7 +161,7 @@ export const useButtonStyles = makeStyles({
   /** Green Approve (every stage: State / RI / CSOR / BE): green label and icon, transparent; the green tint shows on hover via coloredHover. */
   approveGreen: tinted(SUCCESS, "#0b6a0b", "#095509"),
   deny: tinted(DANGER, DANGER, DANGER),
-  /** Validated but Unfunded (UFR): orange. */
+  /** Validated but Unfunded and Concur / Non-Conduct (UFR): orange. */
   unfunded: tinted(ORANGE, "#a34107", "#8a3706"),
   /** Larger: the previous normal size. Size only: merge it after approve / deny. */
   larger: {

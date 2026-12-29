@@ -1,0 +1,134 @@
+/* Selectable chip, Checkbook design system v1.11. Self-contained: to rebrand the
+   control for another project, change the variables below. */
+.choice-chips {
+  --choice-chips-bg: #e0e0e0;
+  --choice-chips-text: #424242;
+  --choice-chips-bg-hover: #d3e6ff;
+  --choice-chips-text-hover: #104079;
+  --choice-chips-brand: #046ce4;
+  --choice-chips-brand-hover: #035fc9;
+  --choice-chips-line: #e0e0e0;
+  --choice-chips-height: 32px;
+  --choice-chips-gap: 8px;
+  --choice-chips-ring: 4px; /* room for the focus ring, which the scroll area would clip */
+
+  box-sizing: border-box;
+  width: 100%;
+  text-align: left;
+  font-family: "Segoe UI", "Segoe UI Web (West European)", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  color: var(--choice-chips-text);
+}
+.choice-chips *, .choice-chips *::after { box-sizing: border-box; }
+.choice-chips-empty { padding: 6px 4px; color: #616161; }
+
+/* Sections */
+.choice-chips-section {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--choice-chips-gap);
+  padding: var(--choice-chips-ring);
+}
+.choice-chips-priority + .choice-chips-normal {
+  margin-top: 4px;
+  border-top: 1px solid var(--choice-chips-line);
+  padding-top: 8px;
+}
+/* Grows with its chips up to --choice-chips-rows rows, then scrolls.. */
+.choice-chips-normal {
+  max-height: calc(
+    var(--choice-chips-rows, 5) * (var(--choice-chips-height) + var(--choice-chips-gap)) - var(--choice-chips-gap)
+    + 2 * var(--choice-chips-ring)
+  );
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.choice-chips-priority + .choice-chips-normal {
+  max-height: calc(
+    var(--choice-chips-rows, 5) * (var(--choice-chips-height) + var(--choice-chips-gap)) - var(--choice-chips-gap)
+    + 9px + var(--choice-chips-ring)
+  );
+}
+
+/* Chip */
+.choice-chips-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: var(--choice-chips-height);
+  margin: 0;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  background: var(--choice-chips-bg);
+  color: var(--choice-chips-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.1s, color 0.1s;
+}
+.choice-chips-chip span { overflow: hidden; text-overflow: ellipsis; }
+.choice-chips-chip:hover { background: var(--choice-chips-bg-hover); color: var(--choice-chips-text-hover); }
+.choice-chips-chip.is-checked { background: var(--choice-chips-brand); color: #fff; }
+.choice-chips-chip.is-checked:hover { background: var(--choice-chips-brand-hover); }
+.choice-chips-chip:has(input:focus-visible) { outline: 2px solid var(--choice-chips-brand); outline-offset: 2px; }
+
+/* The input draws the icon: white circle when off, white checkmark when on */
+.choice-chips-chip input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  outline: none;
+  cursor: inherit;
+}
+.choice-chips-chip input:checked { background: transparent; }
+.choice-chips-chip input:checked::after {
+  content: "";
+  width: 13px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid #fff;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+/* Select all */
+.choice-chips-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  user-select: none;
+}
+.choice-chips-all:hover { color: var(--choice-chips-brand); }
+.choice-chips-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--choice-chips-brand); cursor: inherit; }
+.choice-chips-all input:focus-visible { outline: 2px solid var(--choice-chips-brand); outline-offset: 2px; }
+
+/* Disabled / read-only: same look, desaturated */
+.choice-chips .is-disabled { opacity: 0.7; filter: saturate(0); cursor: not-allowed; }
+.choice-chips-chip.is-disabled:hover { background: var(--choice-chips-bg); color: var(--choice-chips-text); }
+.choice-chips-chip.is-disabled.is-checked:hover { background: var(--choice-chips-brand); color: #fff; }
+.choice-chips-all.is-disabled:hover { color: var(--choice-chips-text); }
+
+/* Windows high contrast removes backgrounds, so draw the edges and the check with system colors */
+@media (forced-colors: active) {
+  .choice-chips-chip { border: 1px solid ButtonText; }
+  .choice-chips-chip.is-checked { border: 2px solid Highlight; }
+  .choice-chips-chip input { border: 1px solid ButtonText; }
+  .choice-chips-chip input:checked { border: 0; }
+  .choice-chips-chip input:checked::after { border-color: Highlight; }
+}

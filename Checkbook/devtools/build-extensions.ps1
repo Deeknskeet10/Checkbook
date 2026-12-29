@@ -10,21 +10,26 @@
      dotnet build; this step is kept so the script works on its own)
 
   Usage (from anywhere):  pwsh devtools/build-extensions.ps1   (or powershell -File ...)
+
+  -Root and -SolutionName point it at another folder with the same pcf/, solution/
+  and solutions/ layout; Build-shared-extension.ps1 uses them for the Shared folder.
 #>
 param(
-  [string]$Configuration = "Release"
+  [string]$Configuration = "Release",
+  [string]$Root = (Join-Path $PSScriptRoot ".."),
+  [string]$SolutionName = "ARNGCheckbookExtensions"
 )
 
 $ErrorActionPreference = "Stop"
 
-$root       = Resolve-Path (Join-Path $PSScriptRoot "..")
-$projDir    = Join-Path $root "solution/ARNGCheckbookExtensions"
-$zipName    = "ARNGCheckbookExtensions.zip"
+$root       = (Resolve-Path $Root).Path
+$projDir    = Join-Path $root "solution/$SolutionName"
+$zipName    = "$SolutionName.zip"
 $builtZip   = Join-Path $projDir "bin/$Configuration/$zipName"
 $destDir    = Join-Path $root "solutions"
 
 # 1. Make sure every referenced PCF project has its npm dependencies.
-Select-String -Path (Join-Path $projDir "ARNGCheckbookExtensions.cdsproj") -Pattern 'pcf/([^/]+)/[^"]+\.pcfproj' |
+Select-String -Path (Join-Path $projDir "$SolutionName.cdsproj") -Pattern 'pcf/([^/]+)/[^"]+\.pcfproj' |
   ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique | ForEach-Object {
     $pcfDir = Join-Path $root "pcf/$_"
     if (-not (Test-Path (Join-Path $pcfDir "node_modules"))) {

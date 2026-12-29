@@ -37,8 +37,10 @@ const RETURN_STATE_ROLES = ["Book - State Administrator", "Book - PEC", ADMIN];
 
 export interface Choice {
   label: string;
-  /** go = green check, internal = blue dollar, unfunded = orange crossed dollar, stop = red X, neutral = plain. */
-  tone: "go" | "internal" | "unfunded" | "stop" | "neutral";
+  /** go = green check, internal = blue dollar, unfunded = orange crossed dollar,
+   *  unfundedStop = red crossed dollar, stop = red X,
+   *  concur = orange minus-circle, neutral = plain. */
+  tone: "go" | "internal" | "unfunded" | "unfundedStop" | "stop" | "concur" | "neutral";
   patch: Record<string, unknown>;
   /** Shown in a confirmation dialog first. */
   confirm?: string;
@@ -83,11 +85,11 @@ const STATE_STEPS: Step[] = [
     label: "State Input",
     roles: FC_ROLES,
     who: "Only FC Reviewers, State Administrators, PEC or Checkbook Administrators can give the Fund Center review.",
-    hint: "Fund Center review. Fill in and save Risk Statement, Justification and State Recommendation first.",
+    hint: "Fund Center review. Fill in and save Risk Statement and Justification first. Your choice is a recommendation: the State makes the decision in the next step.",
     choices: [
-      { label: "Recommend Send Forward", tone: "go", patch: { [COL.fcReview]: 0 } },
-      { label: "Recommend Remove State UFR", tone: "neutral", patch: { [COL.fcReview]: 1 } },
-      { label: "Recommend Remove from NPM UFR", tone: "neutral", patch: { [COL.fcReview]: 2 } },
+      { label: "Send Forward", tone: "go", patch: { [COL.fcReview]: 0 } },
+      { label: "Remove State UFR", tone: "unfunded", patch: { [COL.fcReview]: 1 } },
+      { label: "Remove from NPM UFR", tone: "unfundedStop", patch: { [COL.fcReview]: 2 } },
     ],
   },
   {
@@ -107,7 +109,7 @@ const STATE_STEPS: Step[] = [
     who: "Only NPMs or Checkbook Administrators can give the NPM recommendation.",
     choices: [
       { label: "NPM Accept", tone: "go", patch: { [COL.npmState]: 0 } },
-      { label: "Concur / Non-Conduct", tone: "neutral", patch: { [COL.npmState]: 2 } },
+      { label: "Concur / Non-Conduct", tone: "concur", patch: { [COL.npmState]: 2 } },
       {
         label: "Unsubstantiated / Reject",
         tone: "stop",

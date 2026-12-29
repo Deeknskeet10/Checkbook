@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <!-- Registered as <publisher prefix>_SharedControls.ChoiceChips. The namespace and constructor
+       are the control's identity in Dataverse: do not change them once it is on a form. -->
+  <control namespace="SharedControls" constructor="ChoiceChips" version="1.0.0"
+           display-name-key="Choice Chips"
+           description-key="Shows a Choice or Choices (multi-select) column as selectable chips, with an optional block of prioritized choices on top."
+           control-type="virtual">
+    <external-service-usage enabled="false">
+    </external-service-usage>
+    <type-group name="choiceColumn">
+      <type>OptionSet</type>
+      <type>MultiSelectOptionSet</type>
+    </type-group>
+    <property name="choice" display-name-key="Choice column"
+              description-key="The Choice or Choices column to edit. Multi-select is detected from the column."
+              of-type-group="choiceColumn" usage="bound" required="true" />
+    <property name="selectAll" display-name-key="Select All"
+              description-key="Yes shows a Select all box. Only applies to multi-select (Choices) columns; ignored otherwise."
+              of-type="Enum" usage="input" required="false" default-value="No">
+      <value name="No" display-name-key="No" default="true">No</value>
+      <value name="Yes" display-name-key="Yes">Yes</value>
+    </property>
+    <property name="prioritized" display-name-key="Prioritized"
+              description-key="Comma-separated choice labels to show in the first block, in this order, e.g. 2024,2025. Entries that are not in the column are ignored."
+              of-type="SingleLine.Text" usage="input" required="false" />
+    <property name="rowHeight" display-name-key="Row Height"
+              description-key="Rows of chips (1 to 20) shown in the normal section before it scrolls. Default 5."
+              of-type="Whole.None" usage="input" required="false" default-value="5" />
+    <resources>
+      <code path="index.ts" order="1"/>
+      <css path="css/ChoiceChips.css" order="1" />
+      <platform-library name="React" version="16.14.0" />
+    </resources>
+  </control>
+</manifest>

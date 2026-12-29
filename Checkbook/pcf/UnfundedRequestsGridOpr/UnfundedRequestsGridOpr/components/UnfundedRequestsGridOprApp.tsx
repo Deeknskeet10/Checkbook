@@ -8,6 +8,12 @@ import {
   Button,
   Checkbox,
   Combobox,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
   Link,
   MessageBar,
   MessageBarBody,
@@ -27,6 +33,7 @@ import {
   useButtonStyles,
   useChoiceStyles,
   borderedClass,
+  MinusCircleIcon,
   MoneyCard,
   NoteCell,
   PortalRootContext,
@@ -45,6 +52,7 @@ export interface UnfundedRequestsGridOprProps {
   dataset: DataSet;
   webAPI: WebApi;
   navigation: Navigation;
+  userSettings: ComponentFramework.UserSettings;
 }
 
 const UFR_ENTITY = "book_unfundedrequests";
@@ -60,6 +68,36 @@ const QUERY_CHUNK = 40;
 
 /** Approve green (Design Documentation.md §7 bulk bar). */
 const APPROVE_GREEN = "#107c10";
+const ORANGE = "#bc4b09";
+
+/** book_stateprocess: sent forward by the State, waiting for the NPM. */
+const STATE_APPROVED = 3;
+const OUTCOME_DENIED = 2;
+
+/** Roles UnfundedRequestProcess accepts for the NPM State Recommendation. */
+const NPM_ROLES = ["Book - NPM", "Book - Checkbook Administrator"];
+
+/** The NPM State Recommendation buttons (book_npmstaterecommendation values). */
+type Tone = "accept" | "concur" | "reject";
+interface Decision {
+  label: string;
+  value: number;
+  tone: Tone;
+  icon: React.ReactElement;
+  /** Shown before saving a single row; bulk actions always confirm. */
+  confirm?: string;
+}
+const DECISIONS: Decision[] = [
+  { label: "NPM Accept", value: 0, tone: "accept", icon: <BadgeCheckIcon /> },
+  { label: "Concur / Non-Conduct", value: 2, tone: "concur", icon: <MinusCircleIcon size={16} /> },
+  {
+    label: "Unsubstantiated / Reject",
+    value: 1,
+    tone: "reject",
+    icon: <CloseIcon size={16} />,
+    confirm: "This denies and closes the State UFR.",
+  },
+];
 
 /** book_risk option values. */
 const RISK: Record<number, { label: string; kind: StatusKind }> = {
@@ -83,7 +121,10 @@ interface UfrRow {
   /** Formatted for display; `dropDeadSort` is the raw ISO value. */
   dropDeadDate: string | null;
   dropDeadSort: string | null;
+  /** Waiting for the NPM State Recommendation, so the NPM buttons apply. */
+  awaitingNpm: boolean;
   /** From the Prioritization; null when the UFR has none. */
+  requested: number | null;
   validated: number | null;
   funded: number | null;
   unfunded: number;
@@ -178,7 +219,7 @@ const useStyles = makeStyles({
   },
   table: {
     width: "100%",
-    minWidth: "1190px",
+    minWidth: "1360px",
     borderCollapse: "separate",
     borderSpacing: 0,
   },
@@ -290,9 +331,14 @@ const useStyles = makeStyles({
     ":hover": { color: APPROVE_GREEN },
     ":hover:active": { color: APPROVE_GREEN },
   },
+  concurTone: {
+    color: ORANGE,
+    ":hover": { color: ORANGE },
+    ":hover:active": { color: ORANGE },
+  },
   // Pinned right, so the buttons stay in view when the table scrolls sideways.
   // Cells take the row's background to cover what scrolls under them.
-  actionsCol: { width: "84px", minWidth: "84px", position: "sticky", right: 0 },
+  actionsCol: { width: "122px", minWidth: "122px", position: "sticky", right: 0 },
   actionsHead: { zIndex: 3 },
   actionsCell: { zIndex: 1, backgroundColor: "inherit" },
   rowActions: {
@@ -380,6 +426,7 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
     ids,
     "book_name,book_ufrtype,book_priority,book_dropdeaddate,book_unfundedamount," +
       "book_newrisk,book_newriskstatement,book_outcome,_book_state_value," +
+      "statecode,book_stateprocess,book_npmstaterecommendation," +
       "_book_prioritization_value,_book_staterequirement_value"
   );
   const states = ufrs.filter((u) => u.book_ufrtype === UFR_TYPE_STATE);
@@ -396,7 +443,7 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
     PRIORITIZATION_ENTITY,
     "book_prioritizationid",
     prioIds,
-    "book_validatedamount,book_newfundedamounttdp,book_fundingmode,_book_fundcenter_value"
+    "book_newrequestedamount,book_validatedamount,book_newfundedamounttdp,book_fundingmode,_book_fundcenter_value"
   );
   const prioById = new Map(prios.map((p) => [normalizeId(p.book_prioritizationid), p]));
 
@@ -412,6 +459,12 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
       fundingMode: (prio?.[`book_fundingmode${FV}`] as string | undefined) ?? null,
       dropDeadSort: (u.book_dropdeaddate as string | null) ?? null,
       dropDeadDate: (u[`book_dropdeaddate${FV}`] as string | undefined) ?? null,
+      awaitingNpm:
+        u.statecode === 0 &&
+        u.book_stateprocess === STATE_APPROVED &&
+        toNumberOrNull(u.book_npmstaterecommendation) === null &&
+        u.book_outcome !== OUTCOME_DENIED,
+      requested: prio ? (toNumberOrNull(prio.book_newrequestedamount) ?? 0) : null,
       validated: prio ? (toNumberOrNull(prio.book_validatedamount) ?? 0) : null,
       funded: prio ? (toNumberOrNull(prio.book_newfundedamounttdp) ?? 0) : null,
       unfunded: toNumberOrNull(u.book_unfundedamount) ?? 0,
@@ -528,6 +581,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   dataset,
   webAPI,
   navigation,
+  userSettings,
 }) => {
   const styles = useStyles();
   const btn = useButtonStyles();
@@ -544,6 +598,29 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   const [sortField, setSortField] = React.useState<SortField>("priority");
   const [sortDirection, setSortDirection] = React.useState<SortDirection>("asc");
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
+
+  const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
+  const [saving, setSaving] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [pending, setPending] = React.useState<{ decision: Decision; targets: UfrRow[] } | null>(null);
+
+  // Direct and team roles, as UserRoleHelper reads them. The plugin enforces; this only disables.
+  React.useEffect(() => {
+    const userId = (userSettings.userId || "").replace(/[{}]/g, "");
+    if (!userId) return;
+    const filter =
+      `systemuserroles_association/any(o:o/systemuserid eq ${userId})` +
+      ` or teamroles_association/any(t:t/teammembership_association/any(m:m/systemuserid eq ${userId}))`;
+    void (async () => {
+      try {
+        const resp = await webAPI.retrieveMultipleRecords("role", `?$select=name&$filter=${filter}`);
+        setUserRoles(new Set(resp.entities.map((r) => r.name as string)));
+      } catch {
+        setUserRoles(new Set());
+      }
+    })();
+  }, [userSettings.userId, webAPI]);
+  const isNpm = NPM_ROLES.some((r) => userRoles.has(r));
 
   // The subgrid's view decides which records show; their columns come from the Web API.
   const idsKey = dataset.sortedRecordIds.join("|");
@@ -592,20 +669,58 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   );
 
   const totals = React.useMemo(() => {
-    let validated = 0,
+    let requested = 0,
+      validated = 0,
       funded = 0,
       unfunded = 0;
     for (const r of visible) {
+      requested += r.requested ?? 0;
       validated += r.validated ?? 0;
       funded += r.funded ?? 0;
       unfunded += r.unfunded;
     }
-    return { validated, funded, unfunded };
+    return { requested, validated, funded, unfunded };
   }, [visible]);
 
   // Only rows on screen count as selected, so an action never touches a hidden one.
   const selectedCount = visible.filter((r) => selected.has(r.id)).length;
   const allSelected = visible.length > 0 && selectedCount === visible.length;
+
+  const anyAwaiting = visible.some((r) => r.awaitingNpm);
+  const selectedAwaiting = visible.filter((r) => r.awaitingNpm && selected.has(r.id));
+  const toneClass: Record<Tone, string> = {
+    accept: styles.approveTone,
+    concur: styles.concurTone,
+    reject: btn.redTone,
+  };
+
+  const reload = (): void => {
+    dataset.refresh();
+    setReloadKey((k) => k + 1);
+  };
+
+  /** Saves one at a time: every State UFR rolls up to the same OPR UFR. */
+  const save = async (decision: Decision, targets: UfrRow[]): Promise<void> => {
+    setSaving(true);
+    setActionError(null);
+    const done: string[] = [];
+    const failed: string[] = [];
+    for (const row of targets) {
+      try {
+        await webAPI.updateRecord(UFR_ENTITY, row.id, { book_npmstaterecommendation: decision.value });
+        done.push(row.id);
+      } catch (e) {
+        // The plugin's message (role, order) comes through as e.message.
+        const message = (e as { message?: string })?.message ?? "Update failed.";
+        failed.push(`${row.stateName ?? row.name}: ${message}`);
+      }
+    }
+    toggle(done, false);
+    setActionError(failed.length > 0 ? failed.join(" ") : null);
+    setPending(null);
+    setSaving(false);
+    reload();
+  };
 
   const toggle = (ids: string[], on: boolean): void =>
     setSelected((prev) => {
@@ -661,6 +776,11 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
           <div className={styles.statStrip}>
             <MoneyCard
               className={mergeClasses(styles.summaryCard, styles.grayCard)}
+              title="Requested Amount"
+              amount={totals.requested}
+            />
+            <MoneyCard
+              className={mergeClasses(styles.summaryCard, styles.grayCard)}
               title="Validated"
               amount={totals.validated}
             />
@@ -677,8 +797,6 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
             />
           </div>
 
-          {/* TODO: Approve / Deny here and in the rows are a UI preview. They have no
-              onClick and no role check (RI, BE, Checkbook Administrator) yet. */}
           <div className={styles.actionBar}>
             <Text size={200} className={styles.selectedCount}>
               {selectedCount > 0 ? `${selectedCount} selected` : ""}
@@ -687,31 +805,35 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
               appearance="subtle"
               className={mergeClasses(btn.action, bordered)}
               icon={<RefreshIcon size={16} />}
-              disabled={loading || dataset.loading}
-              onClick={() => {
-                dataset.refresh();
-                setReloadKey((k) => k + 1);
-              }}
+              disabled={loading || saving || dataset.loading}
+              onClick={reload}
             >
               Refresh
             </Button>
-            <Button
-              appearance="subtle"
-              className={mergeClasses(btn.action, bordered, styles.approveTone)}
-              icon={<BadgeCheckIcon />}
-              disabled={selectedCount === 0}
-            >
-              Approve
-            </Button>
-            <Button
-              appearance="subtle"
-              className={mergeClasses(btn.destructive, bordered)}
-              icon={<CloseIcon size={16} />}
-              disabled={selectedCount === 0}
-            >
-              Deny
-            </Button>
+            {anyAwaiting &&
+              DECISIONS.map((d) => (
+                <Button
+                  key={d.value}
+                  appearance="subtle"
+                  className={mergeClasses(
+                    d.tone === "reject" ? btn.destructive : btn.action,
+                    bordered,
+                    d.tone !== "reject" && toneClass[d.tone]
+                  )}
+                  icon={d.icon}
+                  disabled={!isNpm || saving || selectedAwaiting.length === 0}
+                  onClick={() => setPending({ decision: d, targets: selectedAwaiting })}
+                >
+                  {d.label}
+                </Button>
+              ))}
           </div>
+
+          {actionError && (
+            <MessageBar intent="error" className={styles.banner}>
+              <MessageBarBody>{actionError}</MessageBarBody>
+            </MessageBar>
+          )}
 
           <div className={styles.filterBar}>
             <Text size={200}>State</Text>
@@ -764,6 +886,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                     {sortableHeader("Priority", "priority", <PriorityIcon />)}
                     {sortableHeader("State Name", "state")}
                     {sortableHeader("Drop Dead Date", "dropDeadDate")}
+                    <th className={mergeClasses(styles.th, styles.num)}>Requested Amount</th>
                     <th className={mergeClasses(styles.th, styles.num)}>Validated</th>
                     <th className={mergeClasses(styles.th, styles.num)}>Funded</th>
                     <th className={mergeClasses(styles.th, styles.num)}>Unfunded</th>
@@ -822,6 +945,9 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                         </td>
                         <td className={styles.td}>{row.dropDeadDate ?? dash}</td>
                         <td className={mergeClasses(styles.td, styles.num)}>
+                          {money(row.requested)}
+                        </td>
+                        <td className={mergeClasses(styles.td, styles.num)}>
                           {money(row.validated)}
                         </td>
                         <td className={mergeClasses(styles.td, styles.num)}>{money(row.funded)}</td>
@@ -854,24 +980,25 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                           )}
                         </td>
                         <td className={mergeClasses(styles.td, styles.actionsCol, styles.actionsCell)}>
-                          <div className={styles.rowActions}>
-                            <Tooltip content="Approve" relationship="description">
-                              <Button
-                                appearance="subtle"
-                                className={mergeClasses(btn.icon, bordered, styles.approveTone)}
-                                icon={<BadgeCheckIcon />}
-                                aria-label={`Approve ${label}`}
-                              />
-                            </Tooltip>
-                            <Tooltip content="Deny" relationship="description">
-                              <Button
-                                appearance="subtle"
-                                className={mergeClasses(btn.icon, btn.redTone, bordered)}
-                                icon={<CloseIcon size={16} />}
-                                aria-label={`Deny ${label}`}
-                              />
-                            </Tooltip>
-                          </div>
+                          {row.awaitingNpm && (
+                            <div className={styles.rowActions}>
+                              {DECISIONS.map((d) => (
+                                <Tooltip key={d.value} content={d.label} relationship="description">
+                                  <Button
+                                    appearance="subtle"
+                                    className={mergeClasses(btn.icon, toneClass[d.tone], bordered)}
+                                    icon={d.icon}
+                                    aria-label={`${d.label}: ${label}`}
+                                    disabled={!isNpm || saving}
+                                    onClick={() => {
+                                      if (d.confirm) setPending({ decision: d, targets: [row] });
+                                      else void save(d, [row]);
+                                    }}
+                                  />
+                                </Tooltip>
+                              ))}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );
@@ -883,6 +1010,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                     <td />
                     <td>Total</td>
                     <td />
+                    <td className={styles.num}>{formatCurrency(totals.requested)}</td>
                     <td className={styles.num}>{formatCurrency(totals.validated)}</td>
                     <td className={styles.num}>{formatCurrency(totals.funded)}</td>
                     <td
@@ -902,6 +1030,39 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
               </table>
             </div>
           )}
+
+          <Dialog
+            open={pending !== null}
+            onOpenChange={(_, data) => {
+              // No dismissing while the decisions are saving.
+              if (!saving && !data.open) setPending(null);
+            }}
+          >
+            <DialogSurface>
+              <DialogBody>
+                <DialogTitle>{pending?.decision.label}</DialogTitle>
+                <DialogContent>
+                  {pending &&
+                    (pending.targets.length === 1
+                      ? `${pending.targets[0].stateName ?? pending.targets[0].name}. `
+                      : `${pending.targets.length} State UFRs. `)}
+                  {pending?.decision.value === 1 && "This denies and closes them."}
+                </DialogContent>
+                <DialogActions>
+                  <Button appearance="subtle" disabled={saving} onClick={() => setPending(null)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    appearance="primary"
+                    disabled={saving}
+                    onClick={() => pending && void save(pending.decision, pending.targets)}
+                  >
+                    Confirm
+                  </Button>
+                </DialogActions>
+              </DialogBody>
+            </DialogSurface>
+          </Dialog>
 
           <div ref={setPortalRoot} />
         </div>

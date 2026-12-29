@@ -88,6 +88,8 @@
     --cb-hue-fundingmode: #4f46e5;
     --cb-hue-lin:         #0891b2;
     --cb-hue-country:     #65a30d;
+    --cb-select-bg:       #e0e0e0;  /* selectable chip, neutral; text --cb-text-secondary 7.6:1 */
+    --cb-select-bg-hover: #d3e6ff;  /* selectable chip, hover;   text --cb-brand-dark 8.1:1 */
     --cb-badge-saved:     #15803d;  /* white text 5.0:1 */
     --cb-badge-error:     #b91c1c;  /* white text 6.5:1 */
     --cb-status-success-bg: #e2fcdc; --cb-status-success-fg: #14532d;  /* Funded    8.3:1 */
@@ -381,6 +383,33 @@
     box-shadow: 0 0 2px rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.14);
   }
   .cb-chip-popover.is-open { display: flex; }
+
+  /* Selectable chip (v1.11): multi-select choices. A control, not a tag.
+     <div class="cb-select-chips" role="group" aria-label="…"><label class="cb-select-chip"><input type="checkbox"><span>Label</span></label></div>
+     The checkbox itself draws the icon: white circle when off, white checkmark when on. Same size in every state. */
+  .cb-select-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cb-select-chip {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px 0 10px; box-sizing: border-box;
+    border-radius: 999px; background: var(--cb-select-bg); color: var(--cb-text-secondary); cursor: pointer; user-select: none;
+    font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; transition: background-color .1s, color .1s;
+  }
+  .cb-select-chip input {
+    appearance: none; -webkit-appearance: none; display: grid; place-items: center; flex-shrink: 0;
+    width: 16px; height: 16px; margin: 0; border: 0; border-radius: 50%; background: #fff; outline: none; cursor: inherit;
+  }
+  .cb-select-chip input::after {
+    content: ""; box-sizing: border-box; width: 13px; height: 7px; margin-top: -4px;
+    border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); visibility: hidden;
+  }
+  .cb-select-chip:hover { background: var(--cb-select-bg-hover); color: var(--cb-brand-dark); }
+  .cb-select-chip:has(input:checked) { background: var(--cb-brand); color: #fff; }
+  .cb-select-chip:has(input:checked):hover { background: var(--cb-brand-hover); }
+  .cb-select-chip input:checked { background: transparent; }
+  .cb-select-chip input:checked::after { visibility: visible; }
+  .cb-select-chip:has(input:focus-visible) { outline: 2px solid var(--cb-focus); outline-offset: 2px; }
+  .cb-select-chip:has(input:disabled) { opacity: .7; filter: saturate(0); cursor: not-allowed; }
+  .cb-select-chip:has(input:disabled:not(:checked)):hover { background: var(--cb-select-bg); color: var(--cb-text-secondary); }
+  .cb-select-chip:has(input:disabled:checked):hover { background: var(--cb-brand); }
 
   /* Badge — only while a row has a pending action result; sits inline after the item name */
   .cb-item-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; }
@@ -743,6 +772,7 @@
   .cb-input.is-hover { background: #fff; border-color: var(--cb-input-hover); }
   .sel-hl { background: #b3d4ff; color: var(--cb-text); padding: 0 1px; }
   .cb-num.is-hover { background: #fff; border-color: var(--cb-input-hover); }
+  .cb-select-chip.is-hover { background: var(--cb-select-bg-hover); color: var(--cb-brand-dark); }
   .cb-checkbox.is-hover, .cb-radio.is-hover, .cb-switch.is-hover { color: var(--cb-brand); background-color: var(--cb-control-hover-bg); }
   .cb-checkbox.is-hover input:not(:checked), .cb-radio.is-hover input:not(:checked) { border-color: var(--cb-brand); }
   .choice-grid { display: grid; grid-template-columns: 110px 1fr 1fr 1fr 1fr; gap: 12px 10px; align-items: center; }
@@ -804,7 +834,7 @@
 
 <h1>Checkbook Design System</h1>
 <p class="doc-sub">How every HTML Web Resource and PCF component in ARNG Checkbook should look and behave.</p>
-<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.10 · December 2026</p>
+<p class="doc-meta">Baseline: <b>Itemized Details Grid</b> (<code>pcf/ItemizedDetailsGrid</code>) · Fluent UI v9 · <code>checkbookTheme</code> (webLightTheme + brand <code>#046ce4</code>) · v1.11 · December 2026</p>
 
 <nav class="toc">
   <a href="#principles">1 · Design principles</a>
@@ -1402,6 +1432,28 @@
   <tr><td>Clears</td><td><b>Saved</b> clears after 3 seconds. <b>Error</b> stays until the row's next save succeeds, and carries a tooltip: "Save failed — re-check the value".</td></tr>
 </table>
 
+<h3>Selectable chip (multi-select) <span style="font-weight:400;font-size:12px;color:var(--cb-text-muted)">(v1.11)</span></h3>
+<p>For picking <b>any number</b> of short options. It is a <b>control, not a tag</b>, so the three tiers above don't apply to it. Never use it to display an attribute.</p>
+<div class="stage">
+  <div class="row"><span class="lbl">Try it</span>
+    <div class="cb-select-chips" role="group" aria-label="Categories"><label class="cb-select-chip"><input type="checkbox"><span>Equipment</span></label><label class="cb-select-chip"><input type="checkbox"><span>Services</span></label><label class="cb-select-chip"><input type="checkbox" checked><span>Training</span></label><label class="cb-select-chip"><input type="checkbox" checked><span>Travel</span></label><label class="cb-select-chip"><input type="checkbox"><span>Supplies</span></label><label class="cb-select-chip"><input type="checkbox"><span>Facilities</span></label></div>
+  </div>
+  <div class="row"><span class="lbl">Neutral / hover / selected</span>
+    <div class="cb-select-chips" role="group" aria-label="Selectable chip states"><label class="cb-select-chip"><input type="checkbox"><span>Neutral</span></label><label class="cb-select-chip is-hover"><input type="checkbox"><span>Hover</span></label><label class="cb-select-chip"><input type="checkbox" checked><span>Selected</span></label></div>
+  </div>
+  <div class="row"><span class="lbl">Disabled</span>
+    <div class="cb-select-chips" role="group" aria-label="Disabled selectable chips"><label class="cb-select-chip"><input type="checkbox" disabled><span>Off</span></label><label class="cb-select-chip"><input type="checkbox" checked disabled><span>On</span></label></div>
+  </div>
+</div>
+<table class="spec">
+  <tr><th>State</th><th>Background</th><th>Text</th><th>Icon</th></tr>
+  <tr><td>Neutral</td><td>Gray <code>#e0e0e0</code></td><td>Dark gray <code>#424242</code> (7.6:1)</td><td>White circle</td></tr>
+  <tr><td>Hover</td><td>Light blue <code>#d3e6ff</code></td><td>Dark blue <code>#104079</code> (8.1:1)</td><td>White circle</td></tr>
+  <tr><td>Selected</td><td>Brand blue <code>#046ce4</code>, hover <code>#035fc9</code></td><td>White (4.9:1)</td><td>White checkmark, no circle</td></tr>
+  <tr><td>Disabled</td><td colspan="3">Same look at <code>opacity: .7; filter: saturate(0)</code>, no hover change.</td></tr>
+</table>
+<p>32px tall, full pill radius, <b>no border</b>, 14px / <b>600</b> text, 16px icon, 8px gaps, wrapping. The icon slot and weight never change, so selecting a chip doesn't move its neighbors. Each chip is a native checkbox in a <code>&lt;label&gt;</code>: Tab moves, Space toggles, and focus shows a 2px <code>#046ce4</code> ring. Name the group with <code>role="group"</code> and <code>aria-label</code>.</p>
+
 <h3>Approval process</h3>
 <p>Used by <code>RealignmentApprovalProcess</code>, <code>TurnInApprovalProcess</code> and <code>StateSwapApprovalProcess</code>. Steps touch (no gap); first step rounds its left corners, last step has no right point and rounds its right corners; icons have no ring. Full spec: <code>Design Documentation.md</code> §8 → <i>Approval process</i>.</p>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1802,7 +1854,7 @@
   <li>Tags follow the three tiers (§8): chips are outlined <b>Label: Value</b> with a dot (max 3, then 2 + <b>+N</b>); the status label is tinted with an icon in its own column; badges are solid with an icon, inline after the name, and clear themselves. No legend.</li>
 </ul>
 
-<div class="footer">ARNG Checkbook · Design System v1.8 · Source of truth for tokens and rules: <code>Design Documentation.md</code> · Visual and code reference: <code>Design/checkbook-design-system.html</code></div>
+<div class="footer">ARNG Checkbook · Design System v1.11 · Source of truth for tokens and rules: <code>Design Documentation.md</code> · Visual and code reference: <code>Design/checkbook-design-system.html</code></div>
 
 <!-- ═══════════════════════════════════════════════════════════════════════
      CHECKBOOK KIT — Money ($) and quantity (#) inputs. Copy this <script> together

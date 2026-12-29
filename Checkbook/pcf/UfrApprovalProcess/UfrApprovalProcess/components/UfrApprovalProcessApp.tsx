@@ -15,7 +15,7 @@ import {
   DialogActions,
   DialogContent,
 } from "@fluentui/react-components";
-import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, OutcomeStage, useButtonStyles } from "./ui";
+import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, MinusCircleIcon, OutcomeStage, useButtonStyles } from "./ui";
 import { Choice, COL, isFy27, ReturnAction, UfrProcessView, viewOf } from "./process";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
@@ -298,14 +298,18 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
     go: buttons.approveGreen,
     internal: buttons.approve,
     unfunded: buttons.unfunded,
+    unfundedStop: buttons.deny,
     stop: buttons.deny,
+    concur: buttons.unfunded,
     neutral: buttons.neutral,
   };
   const toneIcon = {
     go: <BadgeCheckIcon />,
     internal: <DollarIcon />,
     unfunded: <DollarNoIcon />,
+    unfundedStop: <DollarNoIcon />,
     stop: <CloseIcon />,
+    concur: <MinusCircleIcon />,
     neutral: undefined,
   };
   const showReturn = returnAction !== null && !denied && hasAny(returnAction.roles);

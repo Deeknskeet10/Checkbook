@@ -68,11 +68,14 @@ Forms and views:
 [ ] Show both Prioritization lookups on the UFR main forms and in "UFR - State View"
 
 [ ] Import ARNGCheckbookExtensions.zip (controls UfrApprovalProcess, UnfundedRequestsGridOpr)
-[ ] Both UFR main forms: put UfrApprovalProcess on a Name field at the top, full width, and use
-    web resource book_ufrformbehavior (Book.UFR.onLoad) instead of crbc0_swapFormsUFR
+[ ] UFR - State (New) and UFR - OPR (New): put UfrApprovalProcess on a Name field at the top, full width
+[ ] All four UFR main forms: use web resource book_ufrformbehavior (Book.UFR.onLoad) instead of
+    crbc0_swapFormsUFR, and keep Higher Level UFR on the form (it can be hidden).
+    FY27+ UFRs open on the (New) forms, FY26 on the original ones
+[ ] Give the (New) forms the same security roles as the original forms
 [ ] Fields that were only on the process bar must now be on the forms:
-      UFR - State: Justification, State Recommendation, Unresourced Actions
-      UFR - OPR:   Justification, Outcome Amount, Outcome Narrative
+      UFR - State (New): Justification, Unresourced Actions
+      UFR - OPR (New):   Justification, Outcome Amount, Outcome Narrative
 [ ] Do NOT deactivate the UFR Acceptance / UFR Validation process flows: FY26 UFRs use them
 
 2. STOP THE OLD FLOWS FOR FY27
