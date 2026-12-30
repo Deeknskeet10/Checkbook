@@ -10,8 +10,5 @@
   <IsEnabledForMobileClient>1</IsEnabledForMobileClient>
   <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
   <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
-  <IsCustomizable>1</IsCustomizable>
-  <CanBeDeleted>1</CanBeDeleted>
-  <IsHidden>0</IsHidden>
   <FileName>/WebResources/msf_icons_location16D27B4587-D2FA-EB11-94EF-0022480A7171</FileName>
 </WebResource>

@@ -1285,9 +1285,9 @@
           <IntroducedVersion>1.11.0.101</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_requirementitem</AttributeName>
             <AttributeName>book_country</AttributeName>
             <AttributeName>book_prioritization</AttributeName>
+            <AttributeName>book_requirementitem</AttributeName>
             <AttributeName>book_lin</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
@@ -1301,8 +1301,8 @@
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
             <AttributeName>book_country</AttributeName>
-            <AttributeName>book_prioritization</AttributeName>
             <AttributeName>book_requirementitem</AttributeName>
+            <AttributeName>book_prioritization</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="TempKeyCountry" languagecode="1033" />
@@ -1314,12 +1314,25 @@
           <IntroducedVersion>1.11.0.102</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
+            <AttributeName>book_requirementitem</AttributeName>
+            <AttributeName>book_prioritization</AttributeName>
             <AttributeName>book_lin</AttributeName>
+          </EntityKeyAttributes>
+          <displaynames>
+            <displayname description="TempKeyLIN" languagecode="1033" />
+          </displaynames>
+        </EntityKey>
+        <EntityKey>
+          <Name>book_uniquePriItem</Name>
+          <LogicalName>book_uniquepriitem</LogicalName>
+          <IntroducedVersion>1.11.0.35</IntroducedVersion>
+          <IsCustomizable>0</IsCustomizable>
+          <EntityKeyAttributes>
             <AttributeName>book_prioritization</AttributeName>
             <AttributeName>book_requirementitem</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
-            <displayname description="TempKeyLIN" languagecode="1033" />
+            <displayname description="uniquePriItem" languagecode="1033" />
           </displaynames>
         </EntityKey>
       </EntityKeys>

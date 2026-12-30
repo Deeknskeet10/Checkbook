@@ -43,7 +43,9 @@
   <EntityRelationship Name="book_fundingtrack_MDEP_book_mdep" />
   <EntityRelationship Name="book_fundingtrack_PG_book_pg" />
   <EntityRelationship Name="book_fundingtrack_SAG_book_sag" />
+  <EntityRelationship Name="book_gfebsobsdoc_Prioritization_book_prioritization" />
   <EntityRelationship Name="book_gfebsobsdoc_PrioritizationFunding_book_prioritizationfunding" />
+  <EntityRelationship Name="book_gfebsobsdoc_Requirement_book_requirements" />
   <EntityRelationship Name="book_gfebsobsdoc_RequirementFunding_book_requirementfunding" />
   <EntityRelationship Name="book_item_QuantityType_book_quantitytype" />
   <EntityRelationship Name="book_item_RVB_apmo_genericrvb" />
@@ -193,6 +195,7 @@
   <EntityRelationship Name="book_unfundedrequests_HigherLevelUFR_book_unfundedrequests" />
   <EntityRelationship Name="book_unfundedrequests_KeyColumnRequirementFunding_book_requirementfunding" />
   <EntityRelationship Name="book_unfundedrequests_LineofAccounting_book_fundingline" />
+  <EntityRelationship Name="book_unfundedrequests_Prioritization_book_prioritization" />
   <EntityRelationship Name="book_unfundedrequests_PrioritizationFunding_book_prioritizationfunding" />
   <EntityRelationship Name="book_unfundedrequests_Requirement_book_requirements" />
   <EntityRelationship Name="book_unfundedrequests_RequirementFunding_book_requirementfunding" />

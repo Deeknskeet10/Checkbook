@@ -159,7 +159,7 @@
                     <Sequence DisplayName="StopWorkflowStep9: Prevent Workflow from Checking next condition">
                       <Sequence.Variables>
                         <Variable x:TypeArguments="x:Object" Name="StopWorkflowStep9_1" />
-                        <Variable x:TypeArguments="x:String" Default="3f6e3227-e5c4-409b-86bc-5b0b0935aa6e" Name="stepLabelLabelId" />
+                        <Variable x:TypeArguments="x:String" Default="3d404ed1-abcd-46a5-9b6c-4a55cb5842c1" Name="stepLabelLabelId" />
                         <Variable x:TypeArguments="x:String" Name="stepLabelDescription">
                           <Variable.Default>
                             <Literal x:TypeArguments="x:String" Value="" />

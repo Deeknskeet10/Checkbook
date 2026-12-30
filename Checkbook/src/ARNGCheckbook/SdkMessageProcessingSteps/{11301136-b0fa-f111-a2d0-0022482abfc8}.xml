@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SdkMessageProcessingStep Name="Checkbook.Plugins.SpendPlans.SpendPlanAdjustedSync: Update of book_spendplan" SdkMessageProcessingStepId="{11301136-b0fa-f111-a2d0-0022482abfc8}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SdkMessageId>20bebb1b-ea3e-db11-86a7-000a3a5473e8</SdkMessageId>
+  <PluginTypeName>Checkbook.Plugins.SpendPlans.SpendPlanAdjustedSync, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28</PluginTypeName>
+  <PluginTypeId>496e9b21-bbd7-4d81-b234-6eba8f796690</PluginTypeId>
+  <PrimaryEntity>book_spendplan</PrimaryEntity>
+  <AsyncAutoDelete>0</AsyncAutoDelete>
+  <Description>SpendPlanAdjustedSync: Create of book_spendplan</Description>
+  <FilteringAttributes>book_newapril,book_newaugust,book_newdecember,book_newfebruary,book_newjanuary,book_newjuly,book_newjune,book_newmarch,book_newmay,book_newnovember,book_newoctober,book_newseptember</FilteringAttributes>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
+  <InvocationSource>1</InvocationSource>
+  <Mode>0</Mode>
+  <Rank>10</Rank>
+  <EventHandlerTypeCode>4602</EventHandlerTypeCode>
+  <Stage>40</Stage>
+  <IsCustomizable>1</IsCustomizable>
+  <IsHidden>0</IsHidden>
+  <SupportedDeployment>0</SupportedDeployment>
+  <IntroducedVersion>1.0</IntroducedVersion>
+  <SdkMessageProcessingStepImages>
+    <SdkMessageProcessingStepImage Name="PreImage">
+      <SdkMessageProcessingStepImageId>{ec5ad755-b0fa-f111-a2d0-0022482abfc8}</SdkMessageProcessingStepImageId>
+      <Attributes>book_newapril,book_newaugust,book_newdecember,book_newfebruary,book_newjanuary,book_newjuly,book_newjune,book_newmarch,book_newmay,book_newnovember,book_newoctober,book_newseptember</Attributes>
+      <EntityAlias>PreImage</EntityAlias>
+      <ImageType>0</ImageType>
+      <MessagePropertyName>Target</MessagePropertyName>
+      <IsCustomizable>1</IsCustomizable>
+    </SdkMessageProcessingStepImage>
+  </SdkMessageProcessingStepImages>
+</SdkMessageProcessingStep>

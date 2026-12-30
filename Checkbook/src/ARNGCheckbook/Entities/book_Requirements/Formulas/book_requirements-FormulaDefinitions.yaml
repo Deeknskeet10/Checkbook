@@ -1,0 +1,1 @@
+book_rftotalunfunded: =Max(0, book_rftotalvalidated - book_rftotalfunded)

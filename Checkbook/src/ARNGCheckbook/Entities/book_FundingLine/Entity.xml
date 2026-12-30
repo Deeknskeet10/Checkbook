@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Entity xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <Name LocalizedName="Line of Accounting" OriginalName="Funding Line">book_FundingLine</Name>
+  <Name LocalizedName="Line of Accounting" OriginalName="Line of Accounting">book_FundingLine</Name>
   <EntityInfo>
     <entity Name="book_FundingLine">
       <LocalizedNames>
@@ -1267,12 +1267,12 @@
           <IntroducedVersion>1.0.1.5</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_pg</AttributeName>
-            <AttributeName>book_newboc</AttributeName>
-            <AttributeName>book_mdep</AttributeName>
-            <AttributeName>book_disbursingofficial</AttributeName>
             <AttributeName>book_newdollartype</AttributeName>
             <AttributeName>book_fund</AttributeName>
+            <AttributeName>book_pg</AttributeName>
+            <AttributeName>book_mdep</AttributeName>
+            <AttributeName>book_disbursingofficial</AttributeName>
+            <AttributeName>book_newboc</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="LOA - Unique Key" languagecode="1033" />

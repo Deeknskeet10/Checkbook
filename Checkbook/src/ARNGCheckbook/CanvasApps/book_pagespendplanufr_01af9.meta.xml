@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_pagespendplanufr_01af9</Name>
-  <AppVersion>2026-12-12T23:37:56Z</AppVersion>
+  <AppVersion>2026-12-22T22:13:25Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26042.14.0</CreatedByClientVersion>
   <MinClientVersion>3.26042.14.0</MinClientVersion>
@@ -21,7 +21,6 @@
   <CanConsumeAppPass>1</CanConsumeAppPass>
   <CanvasAppType>2</CanvasAppType>
   <BypassConsent>0</BypassConsent>
-  <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
   <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_unfundedrequests"},{"componenttype":1,"logicalname":"book_prioritization"},{"componenttype":1,"logicalname":"book_spendplan"}]}</CdsDependencies>

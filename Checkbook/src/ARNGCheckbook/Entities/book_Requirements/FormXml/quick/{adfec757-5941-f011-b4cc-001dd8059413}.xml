@@ -27,23 +27,13 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{b112d20d-0df8-4439-883f-7fc2243347eb}" locklevel="0" colspan="1" rowspan="1" labelid="{8d323431-faf4-4df2-bad2-41880098912a}">
+                      <cell id="{773ae786-2419-4219-b48f-aa26b7c3d196}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="APE" languagecode="1033" />
+                          <label description="Fund Center" languagecode="1033" />
                         </labels>
-                        <control id="book_ape" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_ape" disabled="false" />
+                        <control id="book_fundcenter" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_fundcenter" disabled="false" />
                       </cell>
                     </row>
-                    <row>
-                      <cell id="{17752eb9-4d2e-4a54-a4ea-e9e1771a059f}" locklevel="0" colspan="1" rowspan="3" labelid="{3b1e2bfb-718e-4b76-abe1-ef6110b1b659}">
-                        <labels>
-                          <label description="Description" languagecode="1033" />
-                        </labels>
-                        <control id="book_description" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_description" disabled="false" />
-                      </cell>
-                    </row>
-                    <row />
-                    <row />
                   </rows>
                 </section>
               </sections>
@@ -59,7 +49,7 @@
     <IsCustomizable>1</IsCustomizable>
     <CanBeDeleted>1</CanBeDeleted>
     <LocalizedNames>
-      <LocalizedName description="UFR - Requirement" languagecode="1033" />
+      <LocalizedName description="Requirement QV - Funding Details" languagecode="1033" />
     </LocalizedNames>
     <Descriptions>
       <Description description="Quick view on UFRs of a Requirement" languagecode="1033" />

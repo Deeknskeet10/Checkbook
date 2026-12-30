@@ -890,8 +890,8 @@
           <IntroducedVersion>1.11.0.115</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_endorser</AttributeName>
             <AttributeName>book_ticket</AttributeName>
+            <AttributeName>book_endorser</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="uniqueVote" languagecode="1033" />

@@ -12,8 +12,5 @@ https://icons8.com/icon/set/money/small</Description>
   <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
   <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
   <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
-  <IsCustomizable>1</IsCustomizable>
-  <CanBeDeleted>1</CanBeDeleted>
-  <IsHidden>0</IsHidden>
   <FileName>/WebResources/msf_icon_funding16DB154A4A-8715-EC11-B6E6-000D3A341101</FileName>
 </WebResource>

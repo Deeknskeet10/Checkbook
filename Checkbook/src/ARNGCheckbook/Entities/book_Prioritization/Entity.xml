@@ -2352,8 +2352,8 @@
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
             <AttributeName>book_state</AttributeName>
-            <AttributeName>book_priorityautonumber</AttributeName>
             <AttributeName>book_requirementfunding</AttributeName>
+            <AttributeName>book_priorityautonumber</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="uniquePri" languagecode="1033" />
@@ -2389,6 +2389,7 @@
       <IsDocumentRecommendationsEnabled>0</IsDocumentRecommendationsEnabled>
       <IsBPFEntity>0</IsBPFEntity>
       <OwnershipTypeMask>UserOwned</OwnershipTypeMask>
+      <EntityMask>ActivityPointer</EntityMask>
       <IsAuditEnabled>1</IsAuditEnabled>
       <IsRetrieveAuditEnabled>0</IsRetrieveAuditEnabled>
       <IsRetrieveMultipleAuditEnabled>0</IsRetrieveMultipleAuditEnabled>

@@ -14,31 +14,68 @@
           <columns>
             <column width="100%">
               <sections>
-                <section id="AD49B5BF-256F-46A8-9C75-947146172EB9" name="tab_1_column_1_section_1" columns="1" showlabel="true" showbar="false" IsUserDefined="0" labelwidth="130" labelid="{e6690e2f-a713-42b4-83b4-c9e857c3831b}">
+                <section id="AD49B5BF-256F-46A8-9C75-947146172EB9" name="tab_1_column_1_section_1" columns="1" showlabel="false" showbar="false" IsUserDefined="0" labelwidth="130" labelid="{e6690e2f-a713-42b4-83b4-c9e857c3831b}">
                   <labels>
                     <label description="Requirement Details" languagecode="1033" />
                   </labels>
                   <rows>
+                    <row />
                     <row>
-                      <cell id="{a64cb47f-9237-4c4b-a07c-a96788399cb9}" locklevel="0" colspan="1" rowspan="1" labelid="{e581fdf1-7c57-4b5d-9476-236697e5aef1}">
+                      <cell id="{0607e74e-3fda-4790-9916-afab7e9b0859}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="MCP LOE" languagecode="1033" />
+                          <label description="Fund Center" languagecode="1033" />
                         </labels>
-                        <control id="book_mcploe" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_mcploe" disabled="false" />
+                        <control id="book_fundcenter" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_fundcenter" disabled="false" />
                       </cell>
                     </row>
                     <row>
-                      <cell id="{e9bdf668-ecf1-408b-ba02-37e79bb18ab8}" locklevel="0" colspan="1" rowspan="5" labelid="{e7b4203b-ba48-4ad2-a620-1d95e1a23bb3}">
+                      <cell id="{1806c954-5a91-4ccc-8e32-d538430876c7}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
-                          <label description="Description" languagecode="1033" />
+                          <label description="Quantity Type" languagecode="1033" />
                         </labels>
-                        <control id="book_description" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_description" disabled="false" />
+                        <control id="book_quantitytype" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_quantitytype" disabled="false" />
                       </cell>
                     </row>
-                    <row />
-                    <row />
-                    <row />
-                    <row />
+                    <row>
+                      <cell id="{86cab45b-97f8-4f06-b6b5-b2a86a3584ec}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Total TDP" languagecode="1033" />
+                        </labels>
+                        <control id="book_rftotaltdp" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_rftotaltdp" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b197cbf9-8684-42ef-9d80-e22995e407f4}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Total Funded" languagecode="1033" />
+                        </labels>
+                        <control id="book_rftotalfunded" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_rftotalfunded" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ee5c714e-ebd6-4f69-af3c-7fcde12d470b}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Total Validated" languagecode="1033" />
+                        </labels>
+                        <control id="book_rftotalvalidated" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_rftotalvalidated" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6b31f501-c973-412d-b8dc-0dc6e7e93f7a}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Total Withholding" languagecode="1033" />
+                        </labels>
+                        <control id="book_rftotalwithholding" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_rftotalwithholding" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0ede767f-e027-4fe1-8df2-bb7a573a93c3}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Total Unfunded" languagecode="1033" />
+                        </labels>
+                        <control id="book_rftotalunfunded" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_rftotalunfunded" disabled="false" />
+                      </cell>
+                    </row>
                   </rows>
                 </section>
               </sections>
@@ -54,7 +91,7 @@
     <IsCustomizable>1</IsCustomizable>
     <CanBeDeleted>1</CanBeDeleted>
     <LocalizedNames>
-      <LocalizedName description="Requirements QV - UFR" languagecode="1033" />
+      <LocalizedName description="QV - UFR" languagecode="1033" />
     </LocalizedNames>
     <Descriptions>
       <Description description="UFR specific QV for Requirements" languagecode="1033" />

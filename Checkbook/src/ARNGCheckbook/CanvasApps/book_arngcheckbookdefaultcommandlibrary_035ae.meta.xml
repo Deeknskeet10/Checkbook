@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_arngcheckbookdefaultcommandlibrary_035ae</Name>
-  <AppVersion>2026-12-12T23:37:40Z</AppVersion>
+  <AppVersion>2026-12-22T22:13:07Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26014.7.0</CreatedByClientVersion>
   <MinClientVersion>0.0.0.0</MinClientVersion>
@@ -21,7 +21,6 @@
   <CanConsumeAppPass>1</CanConsumeAppPass>
   <CanvasAppType>1</CanvasAppType>
   <BypassConsent>0</BypassConsent>
-  <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
   <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_prioritization"},{"componenttype":1,"logicalname":"book_requirements"},{"componenttype":1,"logicalname":"book_unfundedrequests"},{"componenttype":1,"logicalname":"book_requirementfunding"},{"componenttype":1,"logicalname":"book_requirementfundingvalidatefunding"}]}</CdsDependencies>

@@ -3,7 +3,6 @@
   <OptionSetType>picklist</OptionSetType>
   <IsGlobal>1</IsGlobal>
   <IntroducedVersion>1.0.0.0</IntroducedVersion>
-  <IsCustomizable>1</IsCustomizable>
   <ExternalTypeName></ExternalTypeName>
   <displaynames>
     <displayname description="Ledger Type" languagecode="1033" />
@@ -31,6 +30,14 @@
     <option value="2" IsHidden="0">
       <labels>
         <label description="Swap" languagecode="1033" />
+      </labels>
+      <Descriptions>
+        <Description description="" languagecode="1033" />
+      </Descriptions>
+    </option>
+    <option value="3" IsHidden="0">
+      <labels>
+        <label description="Cut" languagecode="1033" />
       </labels>
       <Descriptions>
         <Description description="" languagecode="1033" />
