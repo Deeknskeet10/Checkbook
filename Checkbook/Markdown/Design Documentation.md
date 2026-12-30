@@ -1776,7 +1776,7 @@ HTML web resources can't use Fluent React, so they use the CSS kit instead:
 | Expandable row | `tr.cb-expandable` + `td.exp` > `button.cb-expand-btn[aria-expanded]`; `tr.cb-detail-row` > `div.cb-detail` > `dl.cb-detail-meta`, `section.cb-detail-block` > `h3.cb-detail-title` |
 
 Keep `formContext` / `Xrm.WebApi` usage per the review guidelines in
-[CLAUDE.md](CLAUDE.md). This document covers presentation only.
+[CLAUDE.md](../CLAUDE.md). This document covers presentation only.
 
 ---
 

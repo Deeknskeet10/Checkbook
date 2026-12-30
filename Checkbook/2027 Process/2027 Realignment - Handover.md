@@ -4,7 +4,7 @@ For: the next agent, working on a different machine. Written 2026-12-03.
 
 Read this first, then [2027 Realignment.md](2027%20Realignment.md) (original process, new process,
 reversion plan, setup checklist, tests). Follow the repo rules in `Checkbook/CLAUDE.md` and
-`Checkbook/Markdown/CLAUDE.md`. Paths below are relative to `Checkbook/`.
+`Checkbook/Markdown/Development.md`. Paths below are relative to `Checkbook/`.
 
 ## 1. The task
 
