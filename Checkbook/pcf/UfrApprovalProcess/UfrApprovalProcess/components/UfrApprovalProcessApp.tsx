@@ -14,9 +14,10 @@ import {
   DialogTitle,
   DialogActions,
   DialogContent,
+  Textarea,
 } from "@fluentui/react-components";
-import { BadgeCheckIcon, Banner, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, MinusCircleIcon, OutcomeStage, useButtonStyles } from "./ui";
-import { Choice, COL, isFy27, ReturnAction, UfrProcessView, viewOf } from "./process";
+import { BadgeCheckIcon, Banner, borderedClass, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, MinusCircleIcon, ModalRoot, OutcomeStage, PortalRootContext, ReturnIcon, useButtonStyles, useModalStyles } from "./ui";
+import { Choice, COL, CommentField, isFy27, ReturnAction, UfrProcessView, viewOf } from "./process";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
 // react/jsx-runtime (React 17+), and this project is pinned to React 16.14 to
@@ -77,6 +78,8 @@ export interface UfrApprovalProcessProps {
 }
 
 const UFR_ENTITY = "book_unfundedrequests";
+/** Default maximum of a multiple-lines column. */
+const COMMENT_MAX = 2000;
 
 const useStyles = makeStyles({
   root: {
@@ -142,14 +145,17 @@ const useStyles = makeStyles({
     marginLeft: "auto",
   },
   returnButton: { marginLeft: "auto" },
+  comment: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 });
 
-/** A destructive or reversing action waiting for confirmation. */
+/** A decision waiting for confirmation, or for a comment. */
 interface Pending {
-  title: string;
-  text: string;
+  /** Names the decision; also the confirm button when a comment is asked. */
+  label: string;
+  text?: string;
   patch: Record<string, unknown>;
   destructive: boolean;
+  comment?: CommentField;
 }
 
 export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
@@ -162,6 +168,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   const styles = useStyles();
   const buttons = useButtonStyles();
   const tint = buttons.coloredHover;
+  const modal = useModalStyles();
   const [view, setView] = React.useState<UfrProcessView | null>(null);
   const [legacy, setLegacy] = React.useState(false);
   const [userRoles, setUserRoles] = React.useState<Set<string>>(new Set());
@@ -169,6 +176,8 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<Pending | null>(null);
+  const [comment, setComment] = React.useState("");
+  const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
   const cleanId = React.useMemo(() => (entityId || "").replace(/[{}]/g, ""), [entityId]);
 
   const reload = React.useCallback(async () => {
@@ -230,13 +239,14 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
     setError(null);
     try {
       await webAPI.updateRecord(entityName || UFR_ENTITY, cleanId, patch);
+      setPending(null);
       await reload();
     } catch (e: any) {
       // The plugin's message (role, order, missing fields) comes through as e.message.
+      // An open dialog stays open, so a typed comment is not lost.
       setError(e?.message ?? "Update failed.");
     } finally {
       setBusy(false);
-      setPending(null);
     }
   };
 
@@ -245,7 +255,10 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
 
   const shell = (child: React.ReactNode): React.ReactElement => (
     <FluentProvider theme={checkbookTheme} style={{ width: "100%" }}>
-      <div className={styles.root}>{child}</div>
+      <PortalRootContext.Provider value={portalRoot}>
+        <div className={styles.root}>{child}</div>
+        <ModalRoot rootRef={setPortalRoot} />
+      </PortalRootContext.Provider>
     </FluentProvider>
   );
 
@@ -287,12 +300,21 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
     </div>
   );
 
+  const ask = (next: Pending): void => {
+    setError(null);
+    setComment("");
+    setPending({ ...next, comment: next.comment && hasAny(next.comment.roles) ? next.comment : undefined });
+  };
   const choose = (c: Choice): void => {
-    if (c.confirm) setPending({ title: c.label, text: c.confirm, patch: c.patch, destructive: true });
+    if (c.confirm || c.comment)
+      ask({ label: c.label, text: c.confirm, patch: c.patch, destructive: !!c.confirm, comment: c.comment });
     else void save(c.patch);
   };
   const askReturn = (r: ReturnAction): void =>
-    setPending({ title: r.label, text: r.confirm, patch: r.patch, destructive: false });
+    ask({ label: r.label, text: r.confirm, patch: r.patch, destructive: false, comment: r.comment });
+  /** An empty comment is saved as blank, so an older one does not stay behind. */
+  const confirmPending = (p: Pending): void =>
+    void save(p.comment ? { ...p.patch, [p.comment.column]: comment.trim() || null } : p.patch);
 
   const toneClass = {
     go: buttons.approveGreen,
@@ -342,7 +364,8 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
           {showReturn && returnAction && (
             <Button
               appearance="subtle"
-              className={mergeClasses(buttons.neutral, tint, styles.returnButton)}
+              className={mergeClasses(buttons.gray, tint, styles.returnButton)}
+              icon={<ReturnIcon />}
               disabled={busy || isDisabled}
               onClick={() => askReturn(returnAction)}
             >
@@ -352,11 +375,17 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
         </div>
       )}
 
+      {view.comment && (
+        <Banner kind="info" title={`Comment from ${view.comment.from}`}>
+          <span className={styles.comment}>{view.comment.text}</span>
+        </Banner>
+      )}
+
       {!denied && !completed && (!canAct || step.hint) && (
         <Banner kind="info">{canAct ? step.hint : step.who}</Banner>
       )}
 
-      {error && (
+      {error && !pending && (
         <Banner kind="error" title="Update blocked">
           {error}
         </Banner>
@@ -369,14 +398,39 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
           if (!busy && !data.open) setPending(null);
         }}
       >
-        <DialogSurface>
-          <DialogBody>
-            <DialogTitle>{pending?.title}</DialogTitle>
-            <DialogContent>{pending?.text}</DialogContent>
-            <DialogActions>
+        <DialogSurface
+          className={modal.surface}
+          backdrop={{ className: modal.backdrop }}
+          mountNode={portalRoot ?? undefined}
+        >
+          <DialogBody className={pending?.comment && modal.tallBody}>
+            <DialogTitle className={modal.title}>{pending?.comment?.title ?? pending?.label}</DialogTitle>
+            <DialogContent className={modal.content}>
+              {pending?.text && <span>{pending.text}</span>}
+              {pending?.comment && (
+                <Textarea
+                  appearance="outline"
+                  className={modal.input}
+                  resize="none"
+                  maxLength={COMMENT_MAX}
+                  placeholder={pending.comment.required ? "Required" : "Optional"}
+                  aria-required={pending.comment.required}
+                  aria-label={pending.comment.title}
+                  value={comment}
+                  disabled={busy}
+                  onChange={(_, data) => setComment(data.value)}
+                />
+              )}
+              {error && pending && (
+                <Banner kind="error" title="Update blocked">
+                  {error}
+                </Banner>
+              )}
+            </DialogContent>
+            <DialogActions className={modal.actions}>
               <Button
-                appearance="subtle"
-                className={mergeClasses(buttons.neutral, tint)}
+                appearance="secondary"
+                className={borderedClass(buttons)}
                 disabled={busy}
                 onClick={() => setPending(null)}
               >
@@ -385,10 +439,11 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
               <Button
                 appearance="primary"
                 className={pending?.destructive ? buttons.confirmDeny : undefined}
-                disabled={busy}
-                onClick={() => pending && void save(pending.patch)}
+                icon={pending?.destructive ? <CloseIcon /> : undefined}
+                disabled={busy || (!!pending?.comment?.required && comment.trim() === "")}
+                onClick={() => pending && confirmPending(pending)}
               >
-                Confirm
+                {pending?.label}
               </Button>
             </DialogActions>
           </DialogBody>

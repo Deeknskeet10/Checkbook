@@ -18,11 +18,16 @@ export const COL = {
   outcome: "book_outcome",
   narrative: "book_outcomenarrative",
   statecode: "statecode",
+  stateComment: "book_stateprocessstatecomment",
+  npmComment: "book_stateprocessnpmcomment",
 } as const;
 
 const TYPE_STATE = 0;
 const OUTCOME_DENIED = 2;
 const OUTCOME_AWAITING = 3;
+const STATE_INPUT = 1;
+const STATE_APPROVED = 3;
+const NPM_REJECT = 1;
 const OPR_NPM_INPUT = 1;
 const OPR_ADJUDICATION = 3;
 
@@ -32,8 +37,18 @@ const STATE_ROLES = ["Book - State Approver", "Book - State Administrator", "Boo
 const NPM_ROLES = ["Book - NPM", ADMIN];
 const RI_ROLES = ["Book - Resource Integrator", ADMIN];
 const ADJUDICATOR_ROLES = ["Book - Budget Executor", ADMIN];
-/** Returning from State Approval onward clears both State decisions, so it needs the rights to both. */
-const RETURN_STATE_ROLES = ["Book - State Administrator", "Book - PEC", ADMIN];
+/** Returning a UFR that waits for the NPM. */
+const RETURN_STATE_ROLES = ["Book - NPM", "Book - State Administrator", "Book - PEC", ADMIN];
+
+/** A comment asked for in the dialog of a decision and saved with it. */
+export interface CommentField {
+  /** Dialog title. */
+  title: string;
+  column: string;
+  /** Only these roles are asked. */
+  roles: string[];
+  required?: boolean;
+}
 
 export interface Choice {
   label: string;
@@ -44,6 +59,7 @@ export interface Choice {
   patch: Record<string, unknown>;
   /** Shown in a confirmation dialog first. */
   confirm?: string;
+  comment?: CommentField;
 }
 
 export interface Step {
@@ -59,6 +75,7 @@ export interface ReturnAction {
   roles: string[];
   patch: Record<string, unknown>;
   confirm: string;
+  comment?: CommentField;
 }
 
 export interface UfrProcessView {
@@ -70,9 +87,15 @@ export interface UfrProcessView {
   /** Closed as denied: shows the Denied overlay. */
   denied: boolean;
   narrative: string | null;
+  /** The other side's comment, for whoever has to act now. */
+  comment: { from: string; text: string } | null;
   outcomeLabel: string | null;
   returnAction: ReturnAction | null;
 }
+
+// The plugin clears the State's comment when the NPM rejects or the UFR is returned.
+const COMMENT_FOR_NPM: CommentField = { title: "Comment for NPM", column: COL.stateComment, roles: STATE_ROLES };
+const COMMENT_FOR_STATE: CommentField = { title: "Comment for State", column: COL.npmComment, roles: NPM_ROLES };
 
 const completedStep: Step = { label: "Completed", roles: [], who: "", choices: [] };
 
@@ -96,9 +119,9 @@ const STATE_STEPS: Step[] = [
     label: "State Approval",
     roles: STATE_ROLES,
     who: "Only State Approvers, State Administrators, PEC or Checkbook Administrators can act for the State.",
-    hint: "Fill in and save Unresourced Actions before sending forward.",
+    hint: "Fill in and save Unresourced Actions and the Spend Plan before sending forward.",
     choices: [
-      { label: "Send Forward", tone: "go", patch: { [COL.stateAction]: 0 } },
+      { label: "Send Forward", tone: "go", patch: { [COL.stateAction]: 0 }, comment: COMMENT_FOR_NPM },
       { label: "Remove State UFR", tone: "stop", patch: { [COL.stateAction]: 1 }, confirm: REMOVE_STATE },
       { label: "Remove from NPM UFR", tone: "stop", patch: { [COL.stateAction]: 2 }, confirm: REMOVE_NPM },
     ],
@@ -107,6 +130,7 @@ const STATE_STEPS: Step[] = [
     label: "NPM Recommendation",
     roles: NPM_ROLES,
     who: "Only NPMs or Checkbook Administrators can give the NPM recommendation.",
+    hint: "Review the State's Spend Plan before deciding. If something is missing, return the UFR to the State.",
     choices: [
       { label: "NPM Accept", tone: "go", patch: { [COL.npmState]: 0 } },
       { label: "Concur / Non-Conduct", tone: "concur", patch: { [COL.npmState]: 2 } },
@@ -115,6 +139,7 @@ const STATE_STEPS: Step[] = [
         tone: "stop",
         patch: { [COL.npmState]: 1 },
         confirm: "This denies and closes the State UFR.",
+        comment: COMMENT_FOR_STATE,
       },
     ],
   },
@@ -176,6 +201,9 @@ function plainText(value: unknown): string | null {
   return text ? text : null;
 }
 
+const commentText = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+
 export const isFy27 = (rec: ComponentFramework.WebApi.Entity): boolean =>
   isNumber(rec[COL.fiscalYear]) || !!rec[COL.prioritization];
 
@@ -185,6 +213,7 @@ export function viewOf(rec: ComponentFramework.WebApi.Entity): UfrProcessView {
   const outcomeDenied = rec[COL.outcome] === OUTCOME_DENIED;
   const common = {
     narrative: plainText(rec[COL.narrative]),
+    comment: null,
     outcomeLabel:
       (rec[`${COL.outcome}@OData.Community.Display.V1.FormattedValue`] as string | undefined) ?? null,
   };
@@ -193,8 +222,17 @@ export function viewOf(rec: ComponentFramework.WebApi.Entity): UfrProcessView {
     const stage = isNumber(rec[COL.stateProcess]) ? rec[COL.stateProcess] : 1;
     const decided = isNumber(rec[COL.npmState]);
     const denied = inactive || outcomeDenied;
+    const npmComment = commentText(rec[COL.npmComment]);
+    const withNpm = stage === STATE_APPROVED;
+    const received = commentText(rec[withNpm ? COL.stateComment : COL.npmComment]);
     return {
       ...common,
+      narrative:
+        rec[COL.npmState] === NPM_REJECT && npmComment
+          ? [common.narrative, `NPM comment: ${npmComment}`].filter(Boolean).join("\n\n")
+          : common.narrative,
+      comment:
+        denied || decided || !received ? null : { from: withNpm ? "State" : "NPM", text: received },
       steps: STATE_STEPS,
       current: decided ? STATE_STEPS.length - 1 : stage - 1,
       completed: decided,
@@ -202,13 +240,22 @@ export function viewOf(rec: ComponentFramework.WebApi.Entity): UfrProcessView {
       returnAction:
         denied || decided || stage === 1
           ? null
-          : {
-              label: "Return to State Input",
-              // At State Approval only the Fund Center review is cleared, which FC Reviewers may do.
-              roles: stage === 2 ? FC_ROLES : RETURN_STATE_ROLES,
-              patch: { [COL.fcReview]: null, ...(stage === 2 ? {} : { [COL.stateAction]: null }) },
-              confirm: "This clears the Fund Center review and the State action. The other fields are kept.",
-            },
+          : stage === 2
+            ? {
+                label: "Return to State Input",
+                roles: FC_ROLES,
+                patch: { [COL.fcReview]: null },
+                confirm: "This clears the Fund Center review. The other fields are kept.",
+              }
+            : {
+                label: "Return to State",
+                roles: RETURN_STATE_ROLES,
+                // NPMs cannot write the State's decision columns; the plugin clears them on this request.
+                patch: { [COL.stateProcess]: STATE_INPUT },
+                confirm:
+                  "This clears the Fund Center review and the State action, so the State goes through its steps again. The other fields and the Spend Plan are kept.",
+                comment: { ...COMMENT_FOR_STATE, required: true },
+              },
     };
   }
 

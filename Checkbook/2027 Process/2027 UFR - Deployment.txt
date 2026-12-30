@@ -1,6 +1,6 @@
 FY2027 UFR - PRODUCTION DEPLOYMENT NOTE
 =======================================
-Updated 2026-12-25. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
+Updated 2026-12-29. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
 Design: "2027 UFR.md". Plugin steps: Markdown\Plugins\PLUGIN-REGISTRATION.md > Unfunded Requests.
 Backfill and counter meanings: devtools\ufr-backfill\README.md.
 
@@ -16,10 +16,14 @@ WHAT CHANGES
   its ~5,000 State UFRs are NOT copied or changed.
 - Two new plugins replace the classic workflows "UFR - Remove State UFR" and
   "UFR - NPM State Actions" for FY26 and FY27.
+- FY27+ State UFRs need a Spend Plan (one row) before the State can send them forward and before
+  the NPM can decide on them.
+- NPMs can return a State UFR to the State.
+- The State and the NPM can leave each other a comment on Send Forward, Reject and Return to State.
 
 BRING
 -----
-- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-25 or later)
+- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-29 or later)
 - The DLL now registered in Production (for rollback)
 - devtools\ufr-backfill\ create-api-parameters.js, ufr-backfill-console.js, ufr-rollup-console.js
 Sign in as System Administrator or Book - Checkbook Administrator.
@@ -59,16 +63,29 @@ Columns:
       2 RI Validation, 3 UFR Adjudication. No default value
       (RWG, RCoC, RISC and PPBG-C left out for now; if added, 4 onward)
     Both must exist before the DLL is updated: UFR creation fails without them.
+[ ] book_stateprocessstatecomment, book_stateprocessnpmcomment ... Multiple lines of text (plain,
+      at least 2,000 characters), not column-secured
+    Both must exist before the DLL is updated and the zip is imported: UfrApprovalProcess and
+    UnfundedRequestsGridOpr read them,
+    and NPM Reject and Return to State write them.
 Keys (all must show Active):
 [ ] book_newrequirementufr ..... Fiscal Year + Requirement + UFR Type
 [ ] new key .................... Prioritization + UFR Type (FY27+)
 [ ] book_prioritizationufr ..... State Requirement + UFR Type (FY26)
     Keep book_requirementufr. Delete book_prioritizationfunding key if present.
+Table Spend Plan:
+[ ] book_rowtype ............... add choice value 3, Spend Plan UFR
+[ ] Key book_uniqueufrspend (Unfunded Request) exists and shows Active
 Forms and views:
 [ ] Show both Prioritization lookups on the UFR main forms and in "UFR - State View"
 
-[ ] Import ARNGCheckbookExtensions.zip (controls UfrApprovalProcess, UnfundedRequestsGridOpr)
+[ ] Import ARNGCheckbookExtensions.zip (controls UfrApprovalProcess, UnfundedRequestsGridOpr,
+    UfrSpendPlanGrid)
 [ ] UFR - State (New) and UFR - OPR (New): put UfrApprovalProcess on a Name field at the top, full width
+[ ] UFR - State (New): add a subgrid of related Spend Plans (relationship Unfunded Request), full
+    width, and set its control to UfrSpendPlanGrid (not PrioritizationSpendPlanGrid).
+    The control has no columns to bind.
+    Hide the subgrid's command bar, if it shows one
 [ ] All four UFR main forms: use web resource book_ufrformbehavior (Book.UFR.onLoad) instead of
     crbc0_swapFormsUFR, and keep Higher Level UFR on the form (it can be hidden).
     FY27+ UFRs open on the (New) forms, FY26 on the original ones
@@ -127,6 +144,7 @@ Then:
 [ ] Add UnfundedRequestProcess, one step (Update, book_unfundedrequests, Sync, Calling User, no image):
     Pre-Operation, filter: book_fundcenterreview, book_stateaction, book_npmstaterecommendation,
         book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess
+[ ] SpendPlanValidator, Update step on book_spendplan: add book_unfundedrequest to the filter
 [ ] At the same time, deactivate "UFR - Remove State UFR" and "UFR - NPM State Actions"
 [ ] Delete lookup book_prioritizationfunding on Unfunded Requests, if present
 
@@ -199,6 +217,21 @@ FY27 approval process - sign in with each role, not only as an administrator:
 [ ] Outcome without Amount or Narrative is refused
 [ ] State UFR list on the OPR form: State name opens the State UFR; Fund Center and Mode chips show
 [ ] RI Reject: OPR UFR closes
+[ ] State UFR without a Spend Plan: Send Forward is refused; Remove works
+[ ] State UFR already with the NPM but without a Spend Plan: orange mark on the OPR form, buttons disabled
+    except Return to State, and an NPM decision on the State UFR itself is refused
+[ ] Return to State AS AN NPM (not an administrator), from the OPR form and from the State UFR: it goes
+    back to State Input, and Fund Center Review and State Action are empty
+[ ] Send Forward asks for a comment for the NPM; the NPM sees it on the State UFR
+    and in the State Comment column on the OPR form
+[ ] Return several State UFRs at once from the OPR form: all get the same comment, go to
+    State Input and show With State. Include one still with the State: the window says it is skipped
+[ ] NPM Reject and Return to State ask for a comment for the State; the State sees it and the State's
+    own comment is cleared. Return to State is refused without a comment
+[ ] State sends the UFR forward again: the NPM's comment is still there
+[ ] State PM saves a Spend Plan; ended months are locked. The mark goes away, View Spend Plan opens it
+    and the NPM can decide
+[ ] The State can still change the Spend Plan after the NPM decides, and with Spend Plan Lock on
 [ ] Return to State Input; Return to NPM Input (Checkbook Administrator)
 [ ] FY26 UFR: process bar still shows and works
 

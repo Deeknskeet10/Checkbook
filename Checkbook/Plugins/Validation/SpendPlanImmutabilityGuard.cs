@@ -18,7 +18,8 @@ namespace Checkbook.Plugins.Validation
     ///
     /// Legacy (FY26) spend-plan rows — anchored on book_prioritization /
     /// book_requirement / book_unfundedrequest with no FY27 markers — are out of
-    /// scope; their freeze is the separate "FY26 untouched" rule.
+    /// scope; their freeze is the separate "FY26 untouched" rule. State UFR plans (row type 3)
+    /// are out of scope too: each month locks when it ends (UfrSpendPlan).
     /// </summary>
     /// <remarks>
     /// Register: PreOperation, Sync, Update on:
@@ -144,12 +145,15 @@ namespace Checkbook.Plugins.Validation
         {
             // Need the effective anchors — read the live row and overlay target.
             var row = service.Retrieve(EntityNames.SpendPlan, target.Id, new ColumnSet(
+                SpendPlanAttributes.RowType,
                 SpendPlanAttributes.FiscalYear,
                 SpendPlanAttributes.PrioritizationFunding,
                 SpendPlanAttributes.RequirementFunding,
                 SpendPlanAttributes.State,
                 SpendPlanAttributes.Fund,
                 SpendPlanAttributes.Sag));
+            if (row.GetAttributeValue<OptionSetValue>(SpendPlanAttributes.RowType)?.Value == SpendPlanRowTypeValues.Ufr)
+                return null;
 
             var fy = Effective(target, row, SpendPlanAttributes.FiscalYear);
             var stateRef = EffectiveRef(target, row, SpendPlanAttributes.State);

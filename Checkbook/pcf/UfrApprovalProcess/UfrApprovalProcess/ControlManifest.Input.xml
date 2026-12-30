@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="ARNGCheckbook" constructor="UfrApprovalProcess" version="0.1.4"
+  <control namespace="ARNGCheckbook" constructor="UfrApprovalProcess" version="0.1.10"
            display-name-key="UfrApprovalProcess"
            description-key="Approval-process bar for FY27+ book_unfundedrequests, replacing the UFR Acceptance and UFR Validation business process flows. State UFR: State Input, State Approval, NPM Recommendation, Completed. OPR UFR: NPM Input, RI Validation, UFR Adjudication. Buttons write the decision column of the current step; the UnfundedRequestProcess plugin checks the role, order and required fields and sets book_stateprocess / book_oprprocess. Renders nothing on FY26 UFRs."
            control-type="virtual" >

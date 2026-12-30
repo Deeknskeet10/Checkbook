@@ -1,6 +1,6 @@
 # FY2027 Spend Plan: Planned / Planned Adjustments / Actual
 
-Status: **coded; import and registration not confirmed.** Last updated 2026-12-28.
+Status: **coded; import and registration not confirmed.** Last updated 2026-12-29.
 
 Scope: FY2027 and later spend plans (rows with `book_rowtype` set). FY26 plans stay on the legacy page. Plan
 grain and modes (Breakout by Prioritization, Centrally Managed by Requirement, State-Rollup) are unchanged:
@@ -18,6 +18,9 @@ One value per month, October to September.
 | **Planned Adjustments** (`book_rowtype` = 2, "Adjusted") | The working plan. The server creates it equal to Planned |
 | **Actual** | What the state spent |
 | **Variance** | Planned Adjustments − Actual. Calculated, not stored |
+
+State UFRs have their own plan, one row with `book_rowtype` = 3. None of the rules or locks below apply to it: see
+[2027 UFR.md → State UFR Spend Plan](2027%20UFR.md#state-ufr-spend-plan).
 
 ## Rules
 
@@ -89,7 +92,7 @@ first, with Month and Line filters. Only Checkbook Administrators and System Adm
 | Variable | Effect when Yes |
 |---|---|
 | `book_ARNGCheckbookLockSpendPlan` (Lock Spend Plan) | Users cannot create, edit or delete Planned. New plans cannot be started and unfinished ones cannot be completed. System Administrators exempt |
-| `book_LockSpendPlanEdits` (Spend Plan Lock) | Locks every line |
+| `book_LockSpendPlanEdits` (Spend Plan Lock) | Locks every line, except State UFR plans |
 | `book_FreezePlannedSpendPlan` | Future release, below. Leave at No |
 
 ## Future release

@@ -889,7 +889,7 @@ tdEdit: { height: "32px", padding: 0,       backgroundColor: "#fff", border: "1p
 
 Style cells with explicit classes (`td` / `tdEdit` / label / section), not
 table-level `td` selectors, so section rows can override them. First used by
-the **Spend Plan** grids (PrioritizationSpendPlanGrid, RequirementSpendPlanGrid):
+the **Spend Plan** grids (PrioritizationSpendPlanGrid, RequirementSpendPlanGrid, UfrSpendPlanGrid):
 `GridMoneyInput` and `MoneyText` in each control's `dataGrid.tsx`. Promote them
 into `designSystem.tsx` the next time the baseline is synced.
 
@@ -1542,10 +1542,17 @@ HTML: `div.cb-tabs[role=tablist]` > `button.cb-tab[role=tab]` > `svg` + label + 
 Use Fluent `Dialog` inside the control's `FluentProvider theme={checkbookTheme}`.
 Keep Fluent's surface defaults; style only what is listed here.
 
+**UFR windows** (UfrApprovalProcess, UnfundedRequestsGridOpr) use the look of the Risk Statement modal (`NoteCell`,
+§8) instead of the surface, backdrop, title and text input below: 480px wide (View Spend Plan 820px), 18px padding,
+15px / 600 title, 13px text, drop shadow and no dimming. A window with a text box is at least 300px tall. The text box is
+`appearance="outline"`, `#f7f7f7`, white on hover and focus. Cancel and Close are bordered. The footer order and
+the destructive confirm follow the table.
+
 | Part | Spec |
 |---|---|
 | **Surface** | `DialogSurface`: white, 8px radius, `24px` padding. Fluent's default max width (600px) for confirms; up to `640px` for selection dialogs |
 | **Backdrop** | Fluent default (`rgba(0,0,0,.4)`) |
+| **Mount** | On `<body>`, inside its own provider: `<Portal><FluentProvider theme={checkbookTheme}><div ref={setPortalRoot} /></FluentProvider></Portal>`, then `mountNode={portalRoot}` and `zIndex: 1000000` on the surface and backdrop. In Dataverse, a dialog Fluent opens on `<body>` by itself loses the theme (no surface, no button colours), and one inside the form makes the form scroll when it takes the focus. A local test page shows neither. See `ModalRoot` in UfrApprovalProcess |
 | **Title** | `DialogTitle`, 20px / 600. Verb + record: "Deny Turn-In", "Deny Realignment" |
 | **Body** | `DialogContent`, 14px `<Text>`. Blocks stack in a column with an `8px` gap. The first sentence says what the action does and whether it can be undone |
 | **Text input** | `Textarea appearance="filled-lighter"` with the §6 editable style (`#f7f7f7`; white + 2px `#b2c3f4` on hover), `rows={4}`, full width, an `aria-label`, and a placeholder that says whether it is required |
@@ -1663,11 +1670,13 @@ Rules:
 | Priority (bar chart) | `#727272` | Header of a **Priority** column, 18px, in place of the label (§7 Icon header). `PriorityIcon`. SVG Repo `bar-chart`, **Public Domain** (no notice required). 18-unit viewBox (`3 3 18 18`), wrapped in `scale(35.5556) translate(-3 -3)` |
 | Sort | `#8a8a8a` idle, `#242424` active half | Sortable table headers, 12px. Colored by CSS via `aria-sort` |
 | Check-circle · Clock · Dashed circle · Dot-circle · Minus-circle | `currentColor` | Status label icons (success · warning · danger · info · neutral), 14px |
-| Badge check · Badge alert | `currentColor` (white) | Saved / Error badge icons, 12px |
+| Badge check · Badge alert | `currentColor` (white) | Saved / Error badge icons, 12px. Badge alert at 18px in orange `#bc4b09` replaces a row's checkbox when the row is incomplete (UFR list, "Incomplete Spend Plan") |
 | Save (floppy disk) | `#727272` (takes the button colour on a coloured button) | Save buttons. SVG Repo `Floppy Disk Bold`, Phosphor Bold Icons, **MIT** (© Phosphor Icons). Bold weight so it reads at 16px; replaced the thinner Zest `Floppy Disk` and the old `save-floppy` (license unknown) in **every** control. `SaveIcon` takes an optional `color` (default `#727272`) |
 | Allocate / Split | `#727272` | One amount splitting into two (distributions, allocations). Row action **Allocate to RFs** in PrioritizationFundingGrid. SVG Repo `Alt Split`, Batch Interface Oval Icons, **MIT (© Adam Whitcroft)** |
 | Dollar | `#046ce4` (`currentColor`) | **Fund Internal to OPR** (UFR approval). `DollarIcon`. SVG Repo `dollar`, **Public Domain** (no notice required). 19-unit viewBox (`-5 0 19 19`), wrapped in `scale(33.6842) translate(5 0)` |
 | Dollar crossed out | `#bc4b09` (`currentColor`) | **Validated but Unfunded** (UFR approval). `DollarNoIcon`. SVG Repo `dollar-no`, **MIT**. 24-unit grid, wrapped in `scale(26.6667)`; stroke 2 instead of 1.5 so it reads at 16px |
+| Return (arrow back to the left, turning up) | `#727272` (`currentColor`) | **Return to State** and the other Return buttons (UFR approval, State UFR list): sends a record back to an earlier step. `ReturnIcon`. Checkbook line icon, stroke 56. Not for undoing edits or refreshing |
+| Spend Plan (calendar with a dollar sign) | `#727272` (`currentColor`) | **View Spend Plan** row button (UnfundedRequestsGridOpr). `SpendPlanIcon`. **Built in-house, no license needed.** 24-unit grid, wrapped in `scale(26.6667)` |
 | Shuffle | `#727272` | Realignments page tab (reassign between targets); brand blue when selected. SVG Repo `Shuffle`, File Management Line Icons, **SVG Repo License** |
 | Check | `#107c10` | Approve / validated |
 | Warning | `#8a5c00` | Warnings |

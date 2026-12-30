@@ -11,8 +11,10 @@ import {
   DialogSurface,
   DialogTitle,
   DialogTrigger,
+  FluentProvider,
   makeStyles,
   mergeClasses,
+  Portal,
   shorthands,
   Theme,
   tokens,
@@ -82,6 +84,14 @@ export const MinusCircleIcon: React.FC = () => (
   <Svg>
     <circle cx="320" cy="320" r="232" fill="none" stroke="currentColor" strokeWidth={56} />
     <path d="M216 320L424 320" fill="none" stroke="currentColor" strokeWidth={56} strokeLinecap="round" />
+  </Svg>
+);
+
+/* Return — Checkbook line icon: sends a record back to an earlier step (not Undo or Refresh). */
+export const ReturnIcon: React.FC = () => (
+  <Svg>
+    <path d="M240 144L112 272L240 400 M112 272L400 272C470 272 528 330 528 400L528 512" fill="none" stroke="currentColor"
+      strokeWidth={56} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 );
 
@@ -170,6 +180,8 @@ export const useButtonStyles = makeStyles({
     "& .fui-Button__icon": { marginLeft: "0", marginRight: "0", width: "20px", height: "20px", fontSize: "20px" },
     "& .fui-Button__icon svg": { width: "20px", height: "20px" },
   },
+  /** Return to an earlier step: gray. */
+  gray: tinted("#727272", "#727272", "#727272"),
   /** Dialog Cancel. */
   neutral: { ":disabled": disabledButton },
   /** Solid (§5), red. Add to appearance="primary" on "Confirm denial". */
@@ -286,10 +298,71 @@ const useOutcomeStyles = makeStyles({
   },
 });
 
+/** Element that dialogs mount into; see ModalRoot. */
+export const PortalRootContext = React.createContext<HTMLElement | null>(null);
+
+/**
+ * Where dialogs open: on <body>, with its own provider. Both parts matter in Dataverse. Dialogs that
+ * Fluent opens on <body> by itself lose the theme (no surface, no button colours), and dialogs
+ * inside the form make it scroll when they take the focus.
+ */
+export const ModalRoot: React.FC<{ rootRef: (el: HTMLElement | null) => void }> = ({ rootRef }) => (
+  <Portal>
+    <FluentProvider theme={checkbookTheme}>
+      <div ref={rootRef} />
+    </FluentProvider>
+  </Portal>
+);
+
+/** Above the form chrome. */
+const MODAL_Z = 1000000;
+
+/**
+ * The look of the Risk Statement modal (UnfundedRequestsGridOpr, designSystem NoteCell): 480px,
+ * 18px padding, 15px title, drop shadow instead of dimming, footer across the full width.
+ */
+export const useModalStyles = makeStyles({
+  surface: {
+    width: "480px",
+    maxWidth: "calc(100vw - 32px)",
+    maxHeight: "calc(100vh - 32px)",
+    padding: "18px",
+    zIndex: MODAL_Z,
+    boxShadow: "0 12px 40px rgba(0, 0, 0, 0.30), 0 2px 8px rgba(0, 0, 0, 0.18)",
+  },
+  // Invisible, but it blocks the form behind and catches "click outside to close".
+  backdrop: { backgroundColor: "transparent", zIndex: MODAL_Z },
+  // With a text box: 300px tall in total, and the box fills what the text above it leaves.
+  tallBody: { minHeight: "262px" },
+  title: { fontSize: "15px", lineHeight: "20px", fontWeight: 600 },
+  content: { display: "flex", flexDirection: "column", rowGap: "10px", fontSize: "13px", lineHeight: "18px" },
+  input: {
+    display: "flex",
+    flexGrow: 1,
+    width: "100%",
+    minHeight: "120px",
+    backgroundColor: "#f7f7f7",
+    ":hover": { backgroundColor: "#ffffff" },
+    ":focus-within": { backgroundColor: "#ffffff" },
+    "& textarea": { flexGrow: 1, minHeight: "120px", fontSize: "13px", padding: "0.5rem" },
+  },
+  actions: {
+    gridColumnStart: 1,
+    gridColumnEnd: -1,
+    width: "100%",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+  },
+});
+
 /** "Denial Reason" button under the Denied icon; opens a dialog with one Close button. */
 const DenialReason: React.FC<{ reason: string | null }> = ({ reason }) => {
   const s = useOutcomeStyles();
   const tint = useButtonStyles().coloredHover;
+  const modal = useModalStyles();
+  const bordered = borderedClass(useButtonStyles());
+  const mountNode = React.useContext(PortalRootContext) ?? undefined;
   return (
     <Dialog>
       <DialogTrigger disableButtonEnhancement>
@@ -297,13 +370,13 @@ const DenialReason: React.FC<{ reason: string | null }> = ({ reason }) => {
           Denial Reason
         </Button>
       </DialogTrigger>
-      <DialogSurface>
+      <DialogSurface className={modal.surface} backdrop={{ className: modal.backdrop }} mountNode={mountNode}>
         <DialogBody>
-          <DialogTitle>Denial Reason</DialogTitle>
-          <DialogContent className={s.reason}>{reason ?? "No reason recorded."}</DialogContent>
-          <DialogActions>
+          <DialogTitle className={modal.title}>Denial Reason</DialogTitle>
+          <DialogContent className={mergeClasses(modal.content, s.reason)}>{reason ?? "No reason recorded."}</DialogContent>
+          <DialogActions className={modal.actions}>
             <DialogTrigger disableButtonEnhancement>
-              <Button appearance="subtle" className={tint}>Close</Button>
+              <Button appearance="secondary" className={bordered}>Close</Button>
             </DialogTrigger>
           </DialogActions>
         </DialogBody>

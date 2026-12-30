@@ -654,10 +654,15 @@ warns), and no single Actual month may exceed it (checked when Actual changes);
 State Approver / State Administrator / Checkbook Administrator / System Administrator (FY resolved per anchor: Prio for Breakout, RF for Central, explicit
 `book_newfiscalyear` for State-Rollup; skipped with a trace when unknown).
 
+**State UFR plans** (`book_rowtype = 3`, added 2026-12-29) skip all of the above and follow
+`UnfundedRequests/Helpers/UfrSpendPlan.cs`: one row per FY27+ State UFR (`book_unfundedrequest`), no other
+anchor, months locked once they end (Eastern time, on Create too, every user), no negative amounts, total not
+checked. On Create it stamps `book_newfiscalyear` and `owningbusinessunit` from the UFR.
+
 | # | Message | Primary entity   | Stage          | Mode | Filtering attributes | Notes |
 |---|---------|------------------|----------------|------|----------------------|-------|
 | 1 | Create  | `book_spendplan` | Pre-Operation  | Sync | *(none)*             | Validates new FY27 rows; legacy creates return immediately. **Also stamps** `book_prioritization` + `book_lineofaccountingloa` onto Breakout rows from the anchor PF (informational, for State views). |
-| 2 | Update  | `book_spendplan` | Pre-Operation  | Sync | `book_prioritizationfunding, book_requirementfunding, book_state, book_fund, book_sag, book_newfiscalyear, book_fundcenter, book_rowtype, book_fundedamount, book_prioritization, book_plannedcompleted, book_newoctober, book_newnovember, book_newdecember, book_newjanuary, book_newfebruary, book_newmarch, book_newapril, book_newmay, book_newjune, book_newjuly, book_newaugust, book_newseptember` | **Requires PreImage** (same attributes plus `statecode`; `book_plannedcompleted` is read live, so the image does not need it). Adding it to the filter stops users setting the flag themselves. |
+| 2 | Update  | `book_spendplan` | Pre-Operation  | Sync | `book_prioritizationfunding, book_requirementfunding, book_state, book_fund, book_sag, book_newfiscalyear, book_fundcenter, book_rowtype, book_fundedamount, book_prioritization, book_unfundedrequest, book_plannedcompleted, book_newoctober, book_newnovember, book_newdecember, book_newjanuary, book_newfebruary, book_newmarch, book_newapril, book_newmay, book_newjune, book_newjuly, book_newaugust, book_newseptember` | **Requires PreImage** (same attributes plus `statecode`; `book_plannedcompleted` is read live, so the image does not need it). Adding it to the filter stops users setting the flag themselves. `book_unfundedrequest` (2026-12-29) stops a State UFR plan being moved to another UFR; it is read live too. |
 
 > **FY27 Prio/LOA stamp** — a Prioritization now has **many** spend plan rows
 > (one per PF × Fund Center × Row Type); the old single-column
@@ -719,7 +724,8 @@ Create / Update / Delete of `book_spendplan`. Exits immediately when a
 `ParentContext` is present, so roll-ups, cascades, and the future automated
 Actual process pass through; a top-level Update touching only `book_fundedamount`
 (the roll-up field) is also allowed. Users with the **System Administrator**
-role bypass the lock. Toggled by `ToggleSpendPlanLockPlugin`.
+role bypass the lock, and State UFR plans (`book_rowtype = 3`) are not locked.
+Toggled by `ToggleSpendPlanLockPlugin`.
 Full setup in [`../docs/SpendPlanLock-Setup.md`](../docs/SpendPlanLock-Setup.md).
 
 | # | Message | Primary entity   | Stage         | Mode | Filtering attributes | Notes |
@@ -1374,12 +1380,21 @@ FY26 UFRs are ignored and keep them. Steps, roles and required columns are in `H
 - **Pre-Operation:** only the decision the UFR is waiting for may be set, by an allowed role, with the step's
   required columns saved. Clearing the latest decisions returns the UFR to that step. `book_stateprocess` /
   `book_oprprocess` are always worked out from the decisions; a value sent by the caller is replaced.
+- **State UFR, Spend Plan:** the State's Send Forward and every NPM State Recommendation need an active
+  `book_spendplan` row with `book_rowtype` = 3 and an amount above 0.
+- **State UFR, Return to State:** while the UFR waits for the NPM, a caller that writes only `book_stateprocess` = 1
+  (NPM, State Administrator, PEC, Checkbook Administrator) returns it to State Input. The plugin clears
+  `book_fundcenterreview` and `book_stateaction` as SYSTEM, since NPMs have no update right on them. No new step:
+  `book_stateprocess` is already in the filter.
+- **State UFR, comments:** an NPM rejection and a return clear `book_stateprocessstatecomment`, and an NPM
+  cannot return a UFR without `book_stateprocessnpmcomment` in the same save. The comments themselves are written by the controls.
 - **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Amount and Outcome
   Narrative. The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
 - **RWG, RCoC, RISC and PPBG-C are left out for now**, so their outcome columns are not in the filter. See
   `2027 Process/2027 UFR.md` → Boards left out for now.
 
-**Prerequisite:** columns `book_stateprocess` (choice `book_ufrstateprocess`) and `book_oprprocess` (choice
+**Prerequisite:** columns `book_stateprocessstatecomment` and `book_stateprocessnpmcomment` (multiple lines of
+text), `book_stateprocess` (choice `book_ufrstateprocess`) and `book_oprprocess` (choice
 `book_ufroprprocess`) exist **before** the assembly is updated: `UnfundedRequestGenerator` fills them on create.
 Give them no default value.
 

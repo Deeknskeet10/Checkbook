@@ -5,6 +5,13 @@ the Dataverse environment (Plugin Registration Tool + maker portal) to catch the
 environment up to `main`. Derived from [`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTRATION.md)
 and the changes landed since the last merge (`d75d195`).
 
+> **UFR Spend Plan, 2026-12-29:** no new steps. Before updating the assembly, `book_spendplan.book_rowtype` needs
+> value **3**, the key `book_uniqueufrspend` must be Active, and the UFR columns `book_stateprocessstatecomment` and
+> `book_stateprocessnpmcomment` must exist. Then add `book_unfundedrequest` to the
+> `SpendPlanValidator` Update filter. Import `ARNGCheckbookExtensions.zip` 1.9.0.154 and add the Spend Plan subgrid (control `UfrSpendPlanGrid`) to
+> UFR - State (New) **before or together with** the assembly: once it is updated, an FY27 State UFR without a
+> Spend Plan cannot be sent forward or decided on by the NPM. Return to State needs both the assembly and the zip. See `2027 Process/2027 UFR - Deployment.txt`.
+
 > **UFR status, 2026-12-25:** UFRs are deactivated at unfunded 0 and reactivated above 0. Update the assembly only;
 > no step, filter or image changes. UFRs already at 0 stay active until their amounts next change.
 

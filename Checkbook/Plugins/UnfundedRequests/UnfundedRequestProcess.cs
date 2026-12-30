@@ -18,6 +18,11 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// <list type="bullet">
     ///   <item>only the decision the UFR is waiting for may be made, by a role allowed to make it, with the
     ///   step's required columns filled;</item>
+    ///   <item>sending a State UFR forward and the NPM State Recommendation also need the State UFR's spend
+    ///   plan (<see cref="UfrSpendPlan"/>);</item>
+    ///   <item>while a State UFR waits for the NPM, writing State Input to <c>book_stateprocess</c> returns it to
+    ///   the State (<see cref="ReturnToState"/>);</item>
+    ///   <item>an NPM rejection and a return clear the State's comment;</item>
     ///   <item>clearing the latest decision(s) returns the UFR to that step;</item>
     ///   <item><c>book_stateprocess</c> / <c>book_oprprocess</c> are set from the decisions. A value sent by the
     ///   caller is replaced.</item>
@@ -51,7 +56,65 @@ namespace Checkbook.Plugins.UnfundedRequests
             var stored = ElevatedService.OrElse(service).Retrieve(EntityNames.UnfundedRequests, target.Id, Columns());
             if (UfrRules.IsLegacyUfr(stored)) { tracing.Trace("FY26 UFR — left to the business process flow."); return; }
 
+            if (IsReturnToState(target) && AwaitsNpm(stored))
+            {
+                ReturnToState(context, service, tracing, target);
+                target[UnfundedRequestsAttributes.StateProcessStateComment] = null;
+                return;
+            }
+
             ApplyDecision(context, service, tracing, target, stored);
+        }
+
+        /// <summary>The caller asks for State Input and sends no decision of its own.</summary>
+        private static bool IsReturnToState(Entity target)
+        {
+            return UfrProcess.ValueOf(target, UnfundedRequestsAttributes.StateProcess) == UfrStateProcessValues.StateInput &&
+                !UfrProcess.State.Any(step => target.Contains(step.Column));
+        }
+
+        private static bool AwaitsNpm(Entity stored)
+        {
+            var open = UfrProcess.OpenIndex(UfrProcess.State, stored);
+            return UfrProcess.ValueOf(stored, UnfundedRequestsAttributes.UFRType) == UfrTypeValues.State &&
+                open < UfrProcess.State.Length &&
+                UfrProcess.State[open].Column == UnfundedRequestsAttributes.NPMStateRecommendation;
+        }
+
+        /// <summary>
+        /// Clears the Fund Center Review and the State Action. NPMs have no update right on these secured
+        /// columns, so they ask through <c>book_stateprocess</c> and the clearing runs as SYSTEM.
+        /// </summary>
+        private static void ReturnToState(
+            IPluginExecutionContext context, IOrganizationService service, ITracingService tracing, Entity target)
+        {
+            RequireRole(context, service, tracing, "return this UFR to the State", UfrProcess.ReturnToStateRoles);
+
+            // The comment is the NPM's, so a State Administrator or PEC is not asked for one.
+            if (string.IsNullOrWhiteSpace(target.GetAttributeValue<string>(UnfundedRequestsAttributes.StateProcessNPMComment)) &&
+                UserRoleHelper.HasAnyRole(service, tracing, context.InitiatingUserId, UfrProcess.NpmRoles))
+                throw new InvalidPluginExecutionException("Enter a comment for the State before returning this UFR.");
+
+            ElevatedService.ForAuthorizedDecision(service).Update(new Entity(EntityNames.UnfundedRequests, target.Id)
+            {
+                [UnfundedRequestsAttributes.FundCenterReview] = null,
+                [UnfundedRequestsAttributes.StateAction] = null,
+            });
+        }
+
+        /// <summary>
+        /// True inside the update <see cref="ReturnToState"/> makes: its parent is a return request on the same
+        /// UFR, whose role check has passed. Being nested is not enough, since real-time business rules nest a
+        /// user's own save under an update of the same UFR.
+        /// </summary>
+        private static bool IsReturning(IPluginExecutionContext context)
+        {
+            var parent = context.ParentContext;
+            return parent != null && parent.MessageName == "Update" &&
+                parent.PrimaryEntityName == EntityNames.UnfundedRequests &&
+                parent.PrimaryEntityId == context.PrimaryEntityId &&
+                parent.InputParameters.TryGetValue("Target", out var value) && value is Entity request &&
+                IsReturnToState(request);
         }
 
         private static ColumnSet Columns()
@@ -96,7 +159,8 @@ namespace Checkbook.Plugins.UnfundedRequests
                     if (later != null)
                         throw new InvalidPluginExecutionException(
                             $"{step.Label} cannot be cleared while {later.Label} is still set. Clear the later decision first.");
-                    RequireRole(context, service, tracing, $"clear the {step.Label}", step.Roles);
+                    if (!IsReturning(context))
+                        RequireRole(context, service, tracing, $"clear the {step.Label}", step.Roles);
                     continue;
                 }
 
@@ -110,6 +174,18 @@ namespace Checkbook.Plugins.UnfundedRequests
                 // Removing a UFR needs no explanation of what happens if it is not resourced.
                 var removing = step.Column == UnfundedRequestsAttributes.StateAction && after != StateUfrActionValues.SendForward;
                 if (!removing) RequireFilled(merged, step.Required);
+
+                // The Fund Center Review (first step) is a recommendation, so it does not need the plan.
+                if (isState && !removing && i > 0 && !UfrSpendPlan.Exists(service, target.Id))
+                    throw new InvalidPluginExecutionException(
+                        step.Column == UnfundedRequestsAttributes.StateAction
+                            ? "Incomplete Spend Plan: enter and save a spend plan on this State UFR before sending it forward."
+                            : "Incomplete Spend Plan: the State must enter a spend plan on this State UFR before the NPM can " +
+                              "decide on it. Return it to the State if needed.");
+
+                if (step.Column == UnfundedRequestsAttributes.NPMStateRecommendation &&
+                    after == NpmStateRecommendationValues.UnsubstantiatedReject)
+                    target[UnfundedRequestsAttributes.StateProcessStateComment] = null;
             }
 
             if (isState)

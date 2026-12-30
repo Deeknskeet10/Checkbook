@@ -48,13 +48,20 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             { RoleNames.FCReviewer, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
         private static readonly string[] StateRoles =
             { RoleNames.StateApprover, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
-        private static readonly string[] NpmRoles = { RoleNames.NPM, RoleNames.CheckbookAdministrator };
+        public static readonly string[] NpmRoles = { RoleNames.NPM, RoleNames.CheckbookAdministrator };
         private static readonly string[] RiRoles = { RoleNames.ResourceIntegrator, RoleNames.CheckbookAdministrator };
 
         /// <summary>The final adjudication of an OPR UFR.</summary>
         public static readonly string[] AdjudicatorRoles = { RoleNames.BudgetExecutor, RoleNames.CheckbookAdministrator };
 
-        /// <summary>State UFR, in order. <c>UnresourcedActions</c> is needed only to send forward (see the plugin).</summary>
+        /// <summary>May return a State UFR to State Input while it waits for the NPM.</summary>
+        public static readonly string[] ReturnToStateRoles =
+            { RoleNames.NPM, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
+
+        /// <summary>
+        /// State UFR, in order. <c>UnresourcedActions</c> is needed only to send forward, which also needs the
+        /// spend plan (see the plugin).
+        /// </summary>
         public static readonly UfrDecision[] State =
         {
             new UfrDecision(UnfundedRequestsAttributes.FundCenterReview, "Fund Center Review", null, FundCenterRoles,

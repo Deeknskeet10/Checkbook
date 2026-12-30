@@ -125,6 +125,12 @@ namespace Checkbook.Plugins.Constants
         /// Set by UnfundedRequestProcess from the decision columns. Empty on FY26 and OPR UFRs.</summary>
         public const string StateProcess = "book_stateprocess";
 
+        /// <summary>The State's comment for the NPM. Cleared when the NPM rejects or the UFR is returned.</summary>
+        public const string StateProcessStateComment = "book_stateprocessstatecomment";
+
+        /// <summary>The NPM's comment for the State. Required when an NPM returns the UFR.</summary>
+        public const string StateProcessNPMComment = "book_stateprocessnpmcomment";
+
         /// <summary>Choice (book_ufroprprocess), OPR UFRs only — see <see cref="UfrOprProcessValues"/>.
         /// Set by UnfundedRequestProcess from the decision columns. Empty on FY26 and State UFRs.</summary>
         public const string OprProcess = "book_oprprocess";

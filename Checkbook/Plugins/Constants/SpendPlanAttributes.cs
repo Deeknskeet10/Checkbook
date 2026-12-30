@@ -8,6 +8,8 @@ namespace Checkbook.Plugins.Constants
     /// the single-Prio book_uniquestatespendplan alternate key was retired).
     /// Legacy (FY26) rows keep the float months and the Prioritization /
     /// Requirement / UFR lookups as their anchor.
+    /// The plan of an FY27+ State UFR (row type 3) anchors on book_unfundedrequest and uses the
+    /// decimal months.
     /// </summary>
     public static class SpendPlanAttributes
     {
@@ -18,12 +20,14 @@ namespace Checkbook.Plugins.Constants
         public const string Prioritization = "book_prioritization";
         public const string Requirement = "book_requirement";
         public const string RequirementFunding = "book_requirementfunding";
+        /// <summary>Also the anchor of an FY27+ State UFR plan (<see cref="SpendPlanRowTypeValues.Ufr"/>).
+        /// Alternate key book_uniqueufrspend: one row per UFR.</summary>
         public const string UnfundedRequest = "book_unfundedrequest";
 
         // FY27+ shape
         public const string PrioritizationFunding = "book_prioritizationfunding";
         public const string FundCenter = "book_fundcenter"; // null on rollup rows
-        public const string RowType = "book_rowtype";       // 0 Planned, 1 Actual
+        public const string RowType = "book_rowtype";       // see SpendPlanRowTypeValues
 
         /// <summary>
         /// Lookup to book_lineofaccountingloa. Informational stamp copied from
@@ -90,5 +94,10 @@ namespace Checkbook.Plugins.Constants
         /// Add this option (value 2) to the book_rowtype choice in the maker portal.
         /// </summary>
         public const int Adjusted = 2;
+        /// <summary>
+        /// Spend plan of an FY27+ State UFR: one row, how the State would spend the unfunded
+        /// amount. Rules: UnfundedRequests/Helpers/UfrSpendPlan.
+        /// </summary>
+        public const int Ufr = 3;
     }
 }

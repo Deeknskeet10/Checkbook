@@ -190,6 +190,7 @@ grid** → **New command**:
 
 - **Team-derived admin role** — the toggle uses `UserRoleHelper.HasAnyRole`,
   which unions direct + team-inherited role assignments. No extra setup.
+- **State UFR plans are exempt** (`book_rowtype = 3`) — the State may update them at any time.
 - **System writes are exempt** — the guard allows any write with a non-null
   `ParentContext`. If a future automated Actual writer runs as a **top-level**
   Web API call (no parent context), it would be blocked while locked; run it as

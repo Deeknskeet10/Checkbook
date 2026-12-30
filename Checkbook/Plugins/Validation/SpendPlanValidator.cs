@@ -6,6 +6,7 @@ using Microsoft.Xrm.Sdk.Query;
 using Checkbook.Plugins.Base;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
+using Checkbook.Plugins.UnfundedRequests.Helpers;
 
 namespace Checkbook.Plugins.Validation
 {
@@ -52,6 +53,7 @@ namespace Checkbook.Plugins.Validation
     ///     amount; the grid shows a warning.
     ///   • No Actual month may exceed the PF funded amount. Checked when an Actual amount
     ///     changes.
+    /// State UFR plans (book_rowtype = 3) have their own rules, in UfrSpendPlan; none of the above applies.
     /// Legacy (FY26) rows — no FY27 anchor/marker — pass through untouched.
     /// </summary>
     /// <remarks>
@@ -60,8 +62,8 @@ namespace Checkbook.Plugins.Validation
     ///   2. Update, filter: book_prioritizationfunding, book_requirementfunding,
     ///      book_state, book_fund, book_sag, book_newfiscalyear, book_fundcenter,
     ///      book_rowtype, book_fundedamount, book_prioritization,
-    ///      book_plannedcompleted, and the 12 book_new* month columns. Pre-image
-    ///      "PreImage": the same attributes plus statecode.
+    ///      book_plannedcompleted, book_unfundedrequest, and the 12 book_new* month columns.
+    ///      Pre-image "PreImage": the same attributes plus statecode.
     /// </remarks>
     public class SpendPlanValidator : PluginBase
     {
@@ -87,6 +89,13 @@ namespace Checkbook.Plugins.Validation
 
             var target = GetTarget(context);
             var preImage = TryGetPreImage(context);
+
+            if (UfrSpendPlan.RowTypeOf(target) == SpendPlanRowTypeValues.Ufr ||
+                (preImage != null && UfrSpendPlan.RowTypeOf(preImage) == SpendPlanRowTypeValues.Ufr))
+            {
+                UfrSpendPlan.Validate(service, target, context.MessageName == "Create");
+                return;
+            }
 
             var pfRef = GetEffectiveEntityReference(target, preImage, SpendPlanAttributes.PrioritizationFunding);
             var rfRef = GetEffectiveEntityReference(target, preImage, SpendPlanAttributes.RequirementFunding);

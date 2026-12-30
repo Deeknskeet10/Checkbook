@@ -3,6 +3,7 @@ using Microsoft.Xrm.Sdk;
 using Checkbook.Plugins.Base;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
+using Checkbook.Plugins.UnfundedRequests.Helpers;
 
 namespace Checkbook.Plugins.Validation
 {
@@ -30,6 +31,7 @@ namespace Checkbook.Plugins.Validation
     ///
     /// Users holding the System Administrator role bypass the lock and may
     /// still create, edit, or delete spend plans after the editing period closes.
+    /// State UFR plans (book_rowtype = 3) are not locked: the State may update them at any time.
     /// </summary>
     /// <remarks>
     /// Register: PreOperation, Sync, book_spendplan — Create, Update, Delete.
@@ -88,6 +90,15 @@ namespace Checkbook.Plugins.Validation
                     service, EnvironmentVariableKeys.LockSpendPlanEdits))
             {
                 tracing.Trace("SpendPlanEditLock: toggle is OFF — allow.");
+                return;
+            }
+
+            var isUfrPlan = message == "Create"
+                ? UfrSpendPlan.RowTypeOf(GetTarget(context)) == SpendPlanRowTypeValues.Ufr
+                : UfrSpendPlan.IsUfrPlan(service, context.PrimaryEntityId);
+            if (isUfrPlan)
+            {
+                tracing.Trace("SpendPlanEditLock: State UFR spend plan — allow.");
                 return;
             }
 

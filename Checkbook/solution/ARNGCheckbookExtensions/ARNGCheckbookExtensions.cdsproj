@@ -70,6 +70,7 @@
     <ProjectReference Include="../../pcf/TicketVotingGrid/TicketVotingGrid.pcfproj" />
     <ProjectReference Include="../../pcf/UnfundedRequestsGridOpr/UnfundedRequestsGridOpr.pcfproj" />
     <ProjectReference Include="../../pcf/UfrApprovalProcess/UfrApprovalProcess.pcfproj" />
+    <ProjectReference Include="../../pcf/UfrSpendPlanGrid/UfrSpendPlanGrid.pcfproj" />
   </ItemGroup>
 
   <Import Project="$(MSBuildToolsPath)\Microsoft.Common.targets" />

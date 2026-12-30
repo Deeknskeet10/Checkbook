@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<manifest>
+  <control namespace="ARNGCheckbook" constructor="UfrSpendPlanGrid" version="0.1.0"
+           display-name-key="UfrSpendPlanGrid"
+           description-key="State UFR Spend Plan (FY27+): one row showing how the State plans to spend the unfunded amount, across the 12 federal fiscal year months (Oct-Sep). The current and later months can be edited at any time; a month locks when it ends. Place it on a subgrid of related Spend Plans on the State UFR form. The plan is the book_spendplan row with book_rowtype 3 linked by book_unfundedrequest."
+           control-type="virtual" >
+    <external-service-usage enabled="false">
+    </external-service-usage>
+    <!-- Only places the control on the form. The control reads the UFR and its plan itself, so no columns are needed. -->
+    <data-set name="spendPlans" display-name-key="Spend Plans">
+    </data-set>
+    <resources>
+      <code path="index.ts" order="1"/>
+      <css path="css/UfrSpendPlanGrid.css" order="1" />
+      <platform-library name="React" version="16.14.0" />
+      <platform-library name="Fluent" version="9.46.2" />
+    </resources>
+    <feature-usage>
+      <uses-feature name="WebAPI" required="true" />
+    </feature-usage>
+  </control>
+</manifest>
