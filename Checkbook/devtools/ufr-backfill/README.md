@@ -17,6 +17,7 @@ are identical to live ones.
 |---|---|
 | [`ufr-backfill-console.js`](ufr-backfill-console.js) | Runner — dry run, then (optionally) write. Browser console |
 | [`ufr-rollup-console.js`](ufr-rollup-console.js) | One-time refresh of the OPR UFR amounts (`book_unfundedamountopr`, `book_totalvalidatedamount`) from existing State UFRs. Run after the backfill writes. Browser console |
+| [`ufr-spendplan-console.js`](ufr-spendplan-console.js) | One-time: creates the missing [State UFR Spend Plan](../../2027%20Process/2027%20UFR.md#state-ufr-spend-plan) on FY27 State UFRs, spreading the unfunded amount over the open months. Run after the backfill writes; dry run first. No Custom API needed. Browser console |
 | [`create-api-parameters.js`](create-api-parameters.js) | Creates the Custom API's request parameters + response properties. Browser console |
 
 ### Two call shapes
