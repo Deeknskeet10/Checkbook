@@ -16,7 +16,8 @@ import {
   DialogContent,
   Textarea,
 } from "@fluentui/react-components";
-import { BadgeCheckIcon, Banner, borderedClass, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, MinusCircleIcon, ModalRoot, OutcomeStage, PortalRootContext, ReturnIcon, useButtonStyles, useModalStyles } from "./ui";
+import { BadgeCheckIcon, Banner, borderedClass, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, ModalRoot, OutcomeStage, PortalRootContext, ReturnIcon, useButtonStyles, useModalStyles } from "./ui";
+import { formatMoney, MoneyInput } from "./moneyInput";
 import { Choice, COL, CommentField, isFy27, ReturnAction, UfrProcessView, viewOf } from "./process";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
@@ -78,6 +79,8 @@ export interface UfrApprovalProcessProps {
 }
 
 const UFR_ENTITY = "book_unfundedrequests";
+/** What the NPM confirms on Accept. The plugin checks it and records the funded amount beside it. */
+const NPM_AMOUNT = "book_npmunfundedamount";
 /** Default maximum of a multiple-lines column. */
 const COMMENT_MAX = 2000;
 
@@ -146,6 +149,14 @@ const useStyles = makeStyles({
   },
   returnButton: { marginLeft: "auto" },
   comment: { whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
+  amounts: {
+    display: "grid",
+    gridTemplateColumns: "1fr auto",
+    alignItems: "center",
+    rowGap: "8px",
+    columnGap: "16px",
+  },
+  amount: { textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600 },
 });
 
 /** A decision waiting for confirmation, or for a comment. */
@@ -156,7 +167,20 @@ interface Pending {
   patch: Record<string, unknown>;
   destructive: boolean;
   comment?: CommentField;
+  /** Set when the NPM has to confirm the unfunded amount. */
+  amounts?: Amounts;
 }
+
+/** The Prioritization's amounts. */
+interface Amounts {
+  requested: number;
+  validated: number;
+  funded: number;
+  /** Requested minus funded: the most the NPM can confirm. */
+  unfunded: number;
+}
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   webAPI,
@@ -177,6 +201,8 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<Pending | null>(null);
   const [comment, setComment] = React.useState("");
+  const [amount, setAmount] = React.useState<number | null>(null);
+  const [prioritizationId, setPrioritizationId] = React.useState<string | null>(null);
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
   const cleanId = React.useMemo(() => (entityId || "").replace(/[{}]/g, ""), [entityId]);
 
@@ -194,6 +220,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
       const fy27 = isFy27(rec);
       setLegacy(!fy27);
       setView(fy27 ? viewOf(rec) : null);
+      setPrioritizationId((rec[COL.prioritization] as string | null) ?? null);
     } catch (e: any) {
       setError(e?.message ?? "Failed to load the UFR.");
     } finally {
@@ -269,7 +296,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
     );
   }
 
-  const { steps, current, completed, denied, returnAction } = view;
+  const { steps, current, completed, denied, closed, returnAction } = view;
   const last = steps.length - 1;
   const step = steps[current];
   const hasAny = (roles: string[]): boolean => roles.some((r) => userRoles.has(r));
@@ -305,33 +332,64 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
     setComment("");
     setPending({ ...next, comment: next.comment && hasAny(next.comment.roles) ? next.comment : undefined });
   };
+  /** Reads the amounts when the dialog opens, so the NPM never confirms old ones. */
+  const askAmount = async (c: Choice): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (!prioritizationId) throw new Error("This State UFR is not linked to a Prioritization.");
+      const prio = await webAPI.retrieveRecord(
+        "book_prioritization",
+        prioritizationId,
+        "?$select=book_newrequestedamount,book_validatedamount,book_newfundedamounttdp"
+      );
+      const value = (column: string): number => Number(prio[column] ?? 0);
+      const requested = value("book_newrequestedamount");
+      const funded = value("book_newfundedamounttdp");
+      const unfunded = Math.max(0, round2(requested - funded));
+      setAmount(unfunded);
+      ask({
+        label: c.label,
+        patch: c.patch,
+        destructive: false,
+        amounts: { requested, validated: value("book_validatedamount"), funded, unfunded },
+      });
+    } catch (e: any) {
+      setError(e?.message ?? "Could not load the amounts.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const choose = (c: Choice): void => {
-    if (c.confirm || c.comment)
+    if (c.confirmAmount) void askAmount(c);
+    else if (c.confirm || c.comment)
       ask({ label: c.label, text: c.confirm, patch: c.patch, destructive: !!c.confirm, comment: c.comment });
     else void save(c.patch);
   };
   const askReturn = (r: ReturnAction): void =>
-    ask({ label: r.label, text: r.confirm, patch: r.patch, destructive: false, comment: r.comment });
+    ask({ label: r.label, text: r.confirm, patch: r.patch, destructive: false });
   /** An empty comment is saved as blank, so an older one does not stay behind. */
   const confirmPending = (p: Pending): void =>
-    void save(p.comment ? { ...p.patch, [p.comment.column]: comment.trim() || null } : p.patch);
+    void save({
+      ...p.patch,
+      ...(p.comment ? { [p.comment.column]: comment.trim() || null } : {}),
+      ...(p.amounts ? { [NPM_AMOUNT]: amount } : {}),
+    });
+  const max = pending?.amounts?.unfunded;
+  const amountOk = max === undefined || (amount !== null && amount > 0 && amount <= max);
 
   const toneClass = {
     go: buttons.approveGreen,
     internal: buttons.approve,
     unfunded: buttons.unfunded,
-    unfundedStop: buttons.deny,
     stop: buttons.deny,
-    concur: buttons.unfunded,
     neutral: buttons.neutral,
   };
   const toneIcon = {
     go: <BadgeCheckIcon />,
     internal: <DollarIcon />,
     unfunded: <DollarNoIcon />,
-    unfundedStop: <DollarNoIcon />,
     stop: <CloseIcon />,
-    concur: <MinusCircleIcon />,
     neutral: undefined,
   };
   const showReturn = returnAction !== null && !denied && hasAny(returnAction.roles);
@@ -346,9 +404,9 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
         stepper
       )}
 
-      {!denied && (!completed || showReturn || view.outcomeLabel) && (
+      {!denied && (!(completed || closed) || showReturn || view.resultText) && (
         <div className={styles.actionsRow}>
-          {(completed ? [] : step.choices).map((c) => (
+          {(completed || closed ? [] : step.choices).map((c) => (
             <Button
               key={c.label}
               appearance="subtle"
@@ -360,7 +418,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
               {c.label}
             </Button>
           ))}
-          {completed && view.outcomeLabel && <Text>Outcome: {view.outcomeLabel}</Text>}
+          {(completed || closed) && view.resultText && <Text>{view.resultText}</Text>}
           {showReturn && returnAction && (
             <Button
               appearance="subtle"
@@ -381,7 +439,13 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
         </Banner>
       )}
 
-      {!denied && !completed && (!canAct || step.hint) && (
+      {closed && (
+        <Banner kind="info">
+          This UFR is inactive, usually because it is fully funded. Reactivating it starts the review over.
+        </Banner>
+      )}
+
+      {!denied && !completed && !closed && (!canAct || step.hint) && (
         <Banner kind="info">{canAct ? step.hint : step.who}</Banner>
       )}
 
@@ -407,6 +471,25 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
             <DialogTitle className={modal.title}>{pending?.comment?.title ?? pending?.label}</DialogTitle>
             <DialogContent className={modal.content}>
               {pending?.text && <span>{pending.text}</span>}
+              {pending?.amounts && (
+                <>
+                  <div className={styles.amounts}>
+                    <span>Requested Amount</span>
+                    <span className={styles.amount}>{formatMoney(pending.amounts.requested)}</span>
+                    <span>Validated Amount</span>
+                    <span className={styles.amount}>{formatMoney(pending.amounts.validated)}</span>
+                    <span>Funded Amount</span>
+                    <span className={styles.amount}>{formatMoney(pending.amounts.funded)}</span>
+                    <span>Unfunded Amount</span>
+                    <MoneyInput label="Unfunded Amount" value={amount} disabled={busy} onChange={setAmount} />
+                  </div>
+                  <span>
+                    {pending.amounts.unfunded > 0
+                      ? `Confirm or change the unfunded amount: above $0.00, up to ${formatMoney(pending.amounts.unfunded)} (requested minus funded). The OPR UFR counts this amount.`
+                      : "Nothing is unfunded, so there is no amount to accept."}
+                  </span>
+                </>
+              )}
               {pending?.comment && (
                 <Textarea
                   appearance="outline"
@@ -440,7 +523,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
                 appearance="primary"
                 className={pending?.destructive ? buttons.confirmDeny : undefined}
                 icon={pending?.destructive ? <CloseIcon /> : undefined}
-                disabled={busy || (!!pending?.comment?.required && comment.trim() === "")}
+                disabled={busy || !amountOk || (!!pending?.comment?.required && comment.trim() === "")}
                 onClick={() => pending && confirmPending(pending)}
               >
                 {pending?.label}

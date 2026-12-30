@@ -63,7 +63,8 @@ namespace Checkbook.Plugins.Constants
 
         /// <summary>
         /// Formula. FY27+ OPR UFR → <see cref="UnfundedAmountOpr"/>; FY26 OPR UFR → its RF's unfunded;
-        /// State UFR → its Prioritization's <c>book_unfundedamount</c>. Read-only.
+        /// State UFR → its Prioritization's <c>book_unfundedamount</c>, or, once an FY27+ one is accepted,
+        /// what is left of <see cref="NpmUnfundedAmount"/>. Read-only.
         /// </summary>
         public const string UnfundedAmount = "book_unfundedamount";
 
@@ -73,6 +74,18 @@ namespace Checkbook.Plugins.Constants
         /// Prioritizations) — Σ the unfunded amount of the Requirement's active RFs in that FY.
         /// </summary>
         public const string UnfundedAmountOpr = "book_unfundedamountopr";
+
+        /// <summary>
+        /// Decimal, FY27+ State UFRs: the unfunded amount the NPM confirmed on Accept. Blank until then.
+        /// Checked by <c>UnfundedRequestProcess</c>.
+        /// </summary>
+        public const string NpmUnfundedAmount = "book_npmunfundedamount";
+
+        /// <summary>
+        /// Decimal, written only by <c>UnfundedRequestProcess</c>: the Prioritization's funded amount when
+        /// <see cref="NpmUnfundedAmount"/> was confirmed. Funding added later reduces what is left of it.
+        /// </summary>
+        public const string NpmFundedBaseline = "book_npmfundedbaseline";
 
         public const string State = "book_state";
         public const string LineOfAccounting = "book_lineofaccounting";
@@ -113,7 +126,12 @@ namespace Checkbook.Plugins.Constants
         /// <summary>Text — why the UFR got its outcome.</summary>
         public const string OutcomeNarrative = "book_outcomenarrative";
 
-        /// <summary>Choice (book_stateufractions) — see <see cref="StateUfrActionValues"/>. Handled by the UnfundedRequestActions plugins.</summary>
+        /// <summary>Choice (book_fy27stateaction), FY27+ State UFRs — see <see cref="StateDecisionStatusValues"/>.
+        /// Worked out from the decisions by UnfundedRequestProcess; a value sent by a caller is replaced.</summary>
+        public const string DecisionStatus = "book_newstateaction";
+
+        /// <summary>Choice (book_stateufractions), display name "State Action (old)" — see <see cref="StateUfrActionValues"/>.
+        /// FY27+ still records the State Approval step here (0 forward, 1 reject).</summary>
         public const string StateAction = "book_stateaction";
 
         /// <summary>Choice (book_npmstateufr) — see <see cref="NpmStateRecommendationValues"/>. Handled by the UnfundedRequestActions plugins.</summary>
@@ -125,20 +143,20 @@ namespace Checkbook.Plugins.Constants
         /// Set by UnfundedRequestProcess from the decision columns. Empty on FY26 and OPR UFRs.</summary>
         public const string StateProcess = "book_stateprocess";
 
-        /// <summary>The State's comment for the NPM. Cleared when the NPM rejects or the UFR is returned.</summary>
+        /// <summary>The State's comment for the NPM. Cleared when the NPM rejects or the UFR is reactivated.</summary>
         public const string StateProcessStateComment = "book_stateprocessstatecomment";
 
-        /// <summary>The NPM's comment for the State. Required when an NPM returns the UFR.</summary>
+        /// <summary>The NPM's comment for the State, given on Reject.</summary>
         public const string StateProcessNPMComment = "book_stateprocessnpmcomment";
 
         /// <summary>Choice (book_ufroprprocess), OPR UFRs only — see <see cref="UfrOprProcessValues"/>.
         /// Set by UnfundedRequestProcess from the decision columns. Empty on FY26 and State UFRs.</summary>
         public const string OprProcess = "book_oprprocess";
 
-        /// <summary>Choice (book_stateufractions): the Fund Center's recommendation. Any value moves the UFR on.</summary>
+        /// <summary>Choice (book_stateufractions), FY26 only: the Fund Center's recommendation. FY27+ has no Fund Center review.</summary>
         public const string FundCenterReview = "book_fundcenterreview";
 
-        /// <summary>Choice (book_stateufractions): the State PM's recommendation.</summary>
+        /// <summary>Choice (book_stateufractions): the State Input step. FY27+: 0 forward, 1 reject. FY26: the State PM's recommendation.</summary>
         public const string StateRecommendation = "book_staterecommendation";
 
         public const string UnresourcedActions = "book_unresourcedactions";
@@ -152,6 +170,14 @@ namespace Checkbook.Plugins.Constants
         public const string RIAction = "book_riaction";
 
         public const string OutcomeAmount = "book_outcomeamount";
+    }
+
+    /// <summary>book_fy27stateaction option values (book_newstateaction).</summary>
+    public static class StateDecisionStatusValues
+    {
+        public const int Pending = 0;
+        public const int Accepted = 1;
+        public const int Rejected = 2;
     }
 
     /// <summary>book_ufrstateprocess option values: the last State step that is done.</summary>

@@ -33,9 +33,8 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
 
         /// <summary>
         /// A Prioritization's unfunded amount = its <c>book_unfundedamount</c> formula column, read as
-        /// stored. The State UFR's own amount (<c>book_unfundedamount</c> on the UFR) reads this same
-        /// column, so a State UFR is created exactly when it would show an amount above 0, and the OPR
-        /// total adds up to its children. Today the formula is Max(0, requested − funded); if it ever
+        /// stored. Until the NPM accepts it, the State UFR's own amount reads this same column, so a State UFR
+        /// is created exactly when it would show an amount above 0. Today the formula is Max(0, requested − funded); if it ever
         /// changes, the UFRs follow without a code change.
         /// </summary>
         public static decimal PrioritizationUnfunded(Entity prio)
@@ -44,10 +43,13 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             return value > 0m ? value : 0m;
         }
 
-        /// <summary>Same as <see cref="PrioritizationUnfunded"/>, for the Prioritization columns of a linked query.</summary>
-        public static decimal PrioritizationUnfunded(Entity row, string alias)
+        /// <summary>
+        /// A State UFR's unfunded amount as the UFR shows it: its <c>book_unfundedamount</c> formula, which is
+        /// what is left of the NPM's amount once accepted.
+        /// </summary>
+        public static decimal StateUfrUnfunded(Entity ufr)
         {
-            var value = AliasedValueHelper.GetDecimal(row, alias + "." + PrioritizationAttributes.UnfundedAmount);
+            var value = NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.UnfundedAmount) ?? 0m;
             return value > 0m ? value : 0m;
         }
 

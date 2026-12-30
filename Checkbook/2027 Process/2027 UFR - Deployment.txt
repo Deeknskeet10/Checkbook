@@ -1,6 +1,6 @@
 FY2027 UFR - PRODUCTION DEPLOYMENT NOTE
 =======================================
-Updated 2026-12-29. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
+Updated 2026-12-30. NOT READY: Dev is set up, but the Dev tests (end of this note) are not done.
 Design: "2027 UFR.md". Plugin steps: Markdown\Plugins\PLUGIN-REGISTRATION.md > Unfunded Requests.
 Backfill and counter meanings: devtools\ufr-backfill\README.md.
 
@@ -18,12 +18,13 @@ WHAT CHANGES
   "UFR - NPM State Actions" for FY26 and FY27.
 - FY27+ State UFRs need a Spend Plan (one row) before the State can send them forward and before
   the NPM can decide on them.
-- NPMs can return a State UFR to the State.
-- The State and the NPM can leave each other a comment on Send Forward, Reject and Return to State.
+- State UFR steps are Send Forward / Accept or Reject. Rejecting closes the UFR; no amounts change.
+- On Accept the NPM confirms or lowers the unfunded amount, and the OPR UFR counts that amount.
+- The State can leave a comment on Send Forward, the NPM on Reject.
 
 BRING
 -----
-- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-29 or later)
+- Plugins\bin\Debug\net462\Checkbook_Plugins.dll (built 2026-12-30 or later)
 - The DLL now registered in Production (for rollback)
 - devtools\ufr-backfill\ create-api-parameters.js, ufr-backfill-console.js, ufr-rollup-console.js
 Sign in as System Administrator or Book - Checkbook Administrator.
@@ -43,14 +44,22 @@ Columns:
 [ ] book_requirementupdatedon .. Date and Time
 [ ] book_validatedamount ....... Formula:
       If(IsBlank(book_Prioritization), 0.0, book_Prioritization.book_validatedamount)
-[ ] book_unfundedamount ........ Formula:
+[ ] book_newstateaction ........ Choice, global FY27 State Action (book_fy27stateaction):
+      0 Pending, 1 Accepted, 2 Rejected. Do NOT relabel the old choice book_stateufractions
+[ ] book_npmunfundedamount ..... Decimal, 2 places, no default. NPMs need update rights
+[ ] book_npmfundedbaseline ..... Decimal, 2 places, no default
+[ ] book_unfundedamount ........ Formula (after the two decimals above):
       If(IsBlank(book_State),
          If(IsBlank(book_FiscalYear),
             book_RequirementFunding.book_newunfundedamount,
             book_UnfundedAmountOPR),
          If(IsBlank(book_Prioritization),
             book_StateRequirement.book_unfundedamount,
-            book_Prioritization.book_unfundedamount))
+            If(IsBlank(book_npmunfundedamount),
+               book_Prioritization.book_unfundedamount,
+               Max(0, Min(book_Prioritization.book_unfundedamount,
+                  book_npmunfundedamount + book_npmfundedbaseline
+                    - book_Prioritization.book_newfundedamounttdp)))))
 [ ] book_oprunfundedamount ..... Formula:
       If(IsBlank(book_Prioritization),
          If(book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp <= 0, 0,
@@ -67,7 +76,7 @@ Columns:
       at least 2,000 characters), not column-secured
     Both must exist before the DLL is updated and the zip is imported: UfrApprovalProcess and
     UnfundedRequestsGridOpr read them,
-    and NPM Reject and Return to State write them.
+    and Send Forward and NPM Reject write them.
 Keys (all must show Active):
 [ ] book_newrequirementufr ..... Fiscal Year + Requirement + UFR Type
 [ ] new key .................... Prioritization + UFR Type (FY27+)
@@ -127,7 +136,7 @@ Then:
 
     UnfundedRequestRollup      Create  book_unfundedrequests    Sync   no filter
     UnfundedRequestRollup      Update  book_unfundedrequests    Sync
-        book_prioritization, book_higherlevelufr, statecode
+        book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount
         PreImage named PreImage: book_higherlevelufr
     UnfundedRequestRollup      Delete  book_unfundedrequests    Sync
         PreImage named PreImage: book_higherlevelufr
@@ -139,11 +148,12 @@ Then:
     filter book_requirementupdatedon, no image
 [ ] Add these steps (Update, book_unfundedrequests, Post-Operation, Sync, Calling User, no image,
     filter book_stateaction, book_npmstaterecommendation):
-    UnfundedRequestActions        (FY27+)
+    UnfundedRequestActions        (FY27+; also add book_staterecommendation to its filter)
     UnfundedRequestActionsLegacy  (FY26)
 [ ] Add UnfundedRequestProcess, one step (Update, book_unfundedrequests, Sync, Calling User, no image):
-    Pre-Operation, filter: book_fundcenterreview, book_stateaction, book_npmstaterecommendation,
-        book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess
+    Pre-Operation, filter: book_staterecommendation, book_stateaction, book_npmstaterecommendation,
+        book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess,
+        book_newstateaction, book_npmunfundedamount, book_npmfundedbaseline, statecode
 [ ] SpendPlanValidator, Update step on book_spendplan: add book_unfundedrequest to the filter
 [ ] At the same time, deactivate "UFR - Remove State UFR" and "UFR - NPM State Actions"
 [ ] Delete lookup book_prioritizationfunding on Unfunded Requests, if present
@@ -189,7 +199,7 @@ ROLLBACK
 KNOWN ISSUE
 -----------
 "Prioritization - Deactivation": reactivating a Prioritization reactivates its UFR even if the
-State or NPM denied it, unless the flow's activate branch was changed to check that.
+State or NPM denied it, and an FY27 State UFR then starts over as Pending, unless the flow's activate branch was changed to check that.
 
 DEV SETUP DONE (2026-12-23)
 ---------------------------
@@ -199,40 +209,46 @@ Check that every other step in section 4 is registered too.
 
 DEV TESTS STILL NEEDED
 ----------------------
-State and NPM actions - run all four on an FY27 AND an FY26 State UFR, one UFR per action, with
+FY26 State and NPM actions (must work as before) - run all four on FY26 State UFRs, one UFR per action, with
 Requested above Funded, signed in as a State user / NPM user (not only System Administrator):
 [ ] State Action = Remove State UFR ..... Requested = Funded; UFR Denied, narrative, inactive
 [ ] State Action = Remove from NPM UFR .. Requested and Validated = Funded; UFR Denied, inactive
 [ ] NPM Recommendation = Accept ......... Validated = Requested; UFR stays active
 [ ] NPM Recommendation = Reject ......... Prioritization unchanged; UFR Denied, inactive
-[ ] FY27 parent OPR UFR: removed / rejected State UFRs leave its two totals
-[ ] A removed or rejected UFR stays inactive
+[ ] FY26 State UFR amounts are the same before and after the formula change
+
+FY27 Accept / Reject - Requested 150K, Validated 125K, Funded 100K:
+[ ] Reject at State Input, State Approval and NPM Recommendation (one UFR each): State Action Rejected, Outcome
+    Denied, inactive, Requested and Validated unchanged, and it leaves the OPR UFR's two totals
+[ ] NPM Accept AS AN NPM: the window shows the amounts with Unfunded 50K. Change it to 25K: the State UFR shows
+    25K, the OPR UFR drops by 25K, Validated stays 125K, State Action is Accepted
+[ ] 0 and anything above 50K are refused
+[ ] Fund 10K more: 15K left. Fund the rest: inactive, State Action still Accepted, not shown as Denied
+[ ] Take that funding away again: active, Pending, at State Input, full unfunded amount
+[ ] Reactivate a rejected UFR by hand: Pending, at State Input, decisions and NPM amount empty
+[ ] Accept several State UFRs at once from the OPR form, with a different amount for each
 
 FY27 approval process - sign in with each role, not only as an administrator:
 [ ] New State UFR shows State Input; new OPR UFR shows NPM Input; no process bar on either
-[ ] State UFR: FC Reviewer, then State Approver (Send Forward), then NPM. An NPM decision before
+[ ] State UFR: State PM, then State Approver (Send Forward), then NPM. An NPM decision before
     Send Forward is refused
 [ ] A missing required field is refused, and the message names it
 [ ] OPR UFR: NPM Input, RI Validation (Accept), UFR Adjudication, Outcome. State UFRs get the outcome
 [ ] Outcome without Amount or Narrative is refused
 [ ] State UFR list on the OPR form: State name opens the State UFR; Fund Center and Mode chips show
 [ ] RI Reject: OPR UFR closes
-[ ] State UFR without a Spend Plan: Send Forward is refused; Remove works
+[ ] State UFR without a Spend Plan: Send Forward is refused; Reject works
 [ ] State UFR already with the NPM but without a Spend Plan: orange mark on the OPR form, buttons disabled
-    except Return to State, and an NPM decision on the State UFR itself is refused
-[ ] Return to State AS AN NPM (not an administrator), from the OPR form and from the State UFR: it goes
-    back to State Input, and Fund Center Review and State Action are empty
+    except Reject, and Accept on the State UFR itself is refused
 [ ] Send Forward asks for a comment for the NPM; the NPM sees it on the State UFR
     and in the State Comment column on the OPR form
-[ ] Return several State UFRs at once from the OPR form: all get the same comment, go to
-    State Input and show With State. Include one still with the State: the window says it is skipped
-[ ] NPM Reject and Return to State ask for a comment for the State; the State sees it and the State's
-    own comment is cleared. Return to State is refused without a comment
-[ ] State sends the UFR forward again: the NPM's comment is still there
+[ ] Reject several State UFRs at once from the OPR form: all get the same comment. Include one still with the
+    State: the window says it is skipped
+[ ] NPM Reject asks for a comment for the State; it shows under Denial Reason and the State's own comment is cleared
 [ ] State PM saves a Spend Plan; ended months are locked. The mark goes away, View Spend Plan opens it
     and the NPM can decide
 [ ] The State can still change the Spend Plan after the NPM decides, and with Spend Plan Lock on
-[ ] Return to State Input; Return to NPM Input (Checkbook Administrator)
+[ ] OPR UFR: Return to NPM Input (Checkbook Administrator)
 [ ] FY26 UFR: process bar still shows and works
 
 Other:

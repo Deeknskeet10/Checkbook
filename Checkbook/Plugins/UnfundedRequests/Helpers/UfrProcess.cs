@@ -44,8 +44,8 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
     /// </summary>
     internal static class UfrProcess
     {
-        private static readonly string[] FundCenterRoles =
-            { RoleNames.FCReviewer, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
+        private static readonly string[] StateInputRoles =
+            { RoleNames.StatePM, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
         private static readonly string[] StateRoles =
             { RoleNames.StateApprover, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
         public static readonly string[] NpmRoles = { RoleNames.NPM, RoleNames.CheckbookAdministrator };
@@ -54,21 +54,26 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         /// <summary>The final adjudication of an OPR UFR.</summary>
         public static readonly string[] AdjudicatorRoles = { RoleNames.BudgetExecutor, RoleNames.CheckbookAdministrator };
 
-        /// <summary>May return a State UFR to State Input while it waits for the NPM.</summary>
-        public static readonly string[] ReturnToStateRoles =
-            { RoleNames.NPM, RoleNames.StateAdministrator, RoleNames.PEC, RoleNames.CheckbookAdministrator };
+        /// <summary>May clear a decision on a State UFR (a correction). Everyone else reactivates it to start over.</summary>
+        public static readonly string[] CorrectionRoles = { RoleNames.CheckbookAdministrator };
+
+        /// <summary>The value that moves a State UFR on, in all three decision columns (Send Forward / Accept).</summary>
+        public const int StateForward = 0;
+
+        /// <summary>The value that rejects and closes it, in all three (old labels: Remove State UFR, Unsubstantiated / Reject).</summary>
+        public const int StateReject = 1;
 
         /// <summary>
-        /// State UFR, in order. <c>UnresourcedActions</c> is needed only to send forward, which also needs the
-        /// spend plan (see the plugin).
+        /// State UFR, in order. Every step is Send Forward / Accept or Reject; the other values of these
+        /// choices are FY26 only. The required columns and the spend plan are needed only to go forward.
         /// </summary>
         public static readonly UfrDecision[] State =
         {
-            new UfrDecision(UnfundedRequestsAttributes.FundCenterReview, "Fund Center Review", null, FundCenterRoles,
+            new UfrDecision(UnfundedRequestsAttributes.StateRecommendation, "State Input", new[] { StateForward }, StateInputRoles,
                 UnfundedRequestsAttributes.RiskStatement, UnfundedRequestsAttributes.Justification),
-            new UfrDecision(UnfundedRequestsAttributes.StateAction, "State Action", new[] { StateUfrActionValues.SendForward }, StateRoles,
+            new UfrDecision(UnfundedRequestsAttributes.StateAction, "State Approval", new[] { StateForward }, StateRoles,
                 UnfundedRequestsAttributes.UnresourcedActions),
-            new UfrDecision(UnfundedRequestsAttributes.NPMStateRecommendation, "NPM State Recommendation", null, NpmRoles),
+            new UfrDecision(UnfundedRequestsAttributes.NPMStateRecommendation, "NPM Recommendation", null, NpmRoles),
         };
 
         /// <summary>OPR UFR, in order.</summary>
@@ -115,13 +120,22 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             return steps.Length;
         }
 
-        /// <summary>book_stateprocess for these decisions. A UFR the State removed stays at State Reviewed.</summary>
+        /// <summary>book_stateprocess for these decisions. A rejected UFR stays at the step that rejected it.</summary>
         public static int StateStage(Entity ufr)
         {
-            if (ValueOf(ufr, UnfundedRequestsAttributes.FundCenterReview) == null) return UfrStateProcessValues.StateInput;
-            return ValueOf(ufr, UnfundedRequestsAttributes.StateAction) == StateUfrActionValues.SendForward
+            if (ValueOf(ufr, UnfundedRequestsAttributes.StateRecommendation) != StateForward) return UfrStateProcessValues.StateInput;
+            return ValueOf(ufr, UnfundedRequestsAttributes.StateAction) == StateForward
                 ? UfrStateProcessValues.StateApproved
                 : UfrStateProcessValues.StateReviewed;
+        }
+
+        /// <summary>book_newstateaction for these decisions.</summary>
+        public static int StateStatus(Entity ufr)
+        {
+            if (State.Any(step => ValueOf(ufr, step.Column) == StateReject)) return StateDecisionStatusValues.Rejected;
+            return ValueOf(ufr, UnfundedRequestsAttributes.NPMStateRecommendation) == StateForward
+                ? StateDecisionStatusValues.Accepted
+                : StateDecisionStatusValues.Pending;
         }
 
         /// <summary>book_oprprocess for these decisions.</summary>

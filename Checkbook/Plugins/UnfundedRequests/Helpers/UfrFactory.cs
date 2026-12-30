@@ -101,6 +101,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 [UnfundedRequestsAttributes.Prioritization] = prio.ToEntityReference(),
                 [UnfundedRequestsAttributes.HigherLevelUFR] = new EntityReference(EntityNames.UnfundedRequests, oprId),
                 [UnfundedRequestsAttributes.StateProcess] = new OptionSetValue(UfrStateProcessValues.StateInput),
+                [UnfundedRequestsAttributes.DecisionStatus] = new OptionSetValue(StateDecisionStatusValues.Pending),
                 [UnfundedRequestsAttributes.SpendPlanGenerated] = false,
             };
             CopyIfSet(prio, PrioritizationAttributes.FiscalYear, ufr, UnfundedRequestsAttributes.FiscalYear);

@@ -28,6 +28,9 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// (a State UFR's parent link is repaired). A Prioritization whose parent OPR UFR was closed by a
     /// decision gets no State UFR.
     ///
+    /// Once the NPM accepted a State UFR, its unfunded amount is what is left of the amount the NPM confirmed
+    /// (its own <c>book_unfundedamount</c>), not the Prioritization's. A higher requested amount does not raise it.
+    ///
     /// Unfunded amount 0 → the active State UFR is deactivated, with no decision recorded, so it is
     /// reactivated when the amount is above 0 again. The OPR UFR follows its own amount the same way in
     /// <see cref="UfrRollupHelper"/>.
@@ -86,10 +89,12 @@ namespace Checkbook.Plugins.UnfundedRequests
 
             if (UfrRules.IsLegacyPrioritization(prio)) { tracing.Trace("Legacy FY — left to the generation flows."); return; }
 
-            var unfunded = UfrRules.PrioritizationUnfunded(prio);
+            var existing = FindStateUfr(service, prioId);
+            var accepted = NumericHelper.ToDecimal(existing, UnfundedRequestsAttributes.NpmUnfundedAmount) != null;
+            var unfunded = accepted ? UfrRules.StateUfrUnfunded(existing) : UfrRules.PrioritizationUnfunded(prio);
             if (unfunded <= 0m)
             {
-                DeactivateStateUfr(service, prioId, tracing);
+                DeactivateStateUfr(service, existing, tracing);
                 return;
             }
 
@@ -104,7 +109,6 @@ namespace Checkbook.Plugins.UnfundedRequests
             if (!UfrRules.IsActive(requirement)) { tracing.Trace("Requirement inactive — no UFR."); return; }
 
             // Checked before the parent: a closed State UFR must not reactivate an OPR UFR that has nothing left to fund.
-            var existing = FindStateUfr(service, prioId);
             if (existing != null && !UfrRules.IsActive(existing) && UfrRules.IsClosedByDecision(existing))
             {
                 tracing.Trace($"State UFR {existing.Id} was closed by a decision — not reactivated.");
@@ -131,22 +135,22 @@ namespace Checkbook.Plugins.UnfundedRequests
         }
 
         /// <summary>
-        /// Deactivates the Prioritization's active State UFR: nothing is left to fund. The status change
+        /// Deactivates the Prioritization's active State UFR: nothing is left to fund. Its State Action
+        /// (Pending / Accepted) stays. The status change
         /// fires <see cref="UnfundedRequestRollup"/>, which refreshes the parent OPR UFR.
         /// </summary>
-        private static void DeactivateStateUfr(IOrganizationService service, Guid prioId, ITracingService tracing)
+        private static void DeactivateStateUfr(IOrganizationService service, Entity ufr, ITracingService tracing)
         {
-            var ufr = FindStateUfr(service, prioId);
             if (ufr == null || !UfrRules.IsActive(ufr))
             {
-                tracing.Trace("Prioritization unfunded amount is 0 — no active State UFR to deactivate.");
+                tracing.Trace("Unfunded amount is 0 — no active State UFR to deactivate.");
                 return;
             }
 
             var update = new Entity(EntityNames.UnfundedRequests, ufr.Id);
             UfrRules.SetActive(update, false);
             service.Update(update);
-            tracing.Trace($"Prioritization unfunded amount is 0 — State UFR {ufr.Id} deactivated.");
+            tracing.Trace($"Unfunded amount is 0 — State UFR {ufr.Id} deactivated.");
         }
 
         // ── Requirement Funding of a directly funded Requirement → OPR UFR ───
@@ -234,7 +238,13 @@ namespace Checkbook.Plugins.UnfundedRequests
             {
                 ColumnSet = new ColumnSet(UfrRules.DecisionColumns)
                 {
-                    Columns = { CommonAttributes.StateCode, UnfundedRequestsAttributes.HigherLevelUFR },
+                    Columns =
+                    {
+                        CommonAttributes.StateCode,
+                        UnfundedRequestsAttributes.HigherLevelUFR,
+                        UnfundedRequestsAttributes.UnfundedAmount,
+                        UnfundedRequestsAttributes.NpmUnfundedAmount,
+                    },
                 },
                 TopCount = 1,
             };

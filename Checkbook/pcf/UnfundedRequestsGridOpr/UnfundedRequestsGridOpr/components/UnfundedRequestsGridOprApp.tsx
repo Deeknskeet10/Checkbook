@@ -35,13 +35,12 @@ import {
   useButtonStyles,
   useChoiceStyles,
   borderedClass,
-  MinusCircleIcon,
   MoneyCard,
+  MoneyInput,
   NoteCell,
   PortalRootContext,
   PriorityIcon,
   RefreshIcon,
-  ReturnIcon,
   SortIcon,
   SpendPlanIcon,
   StatusLabel,
@@ -97,11 +96,14 @@ const ORANGE = "#bc4b09";
 
 /** book_stateprocess: sent forward by the State, waiting for the NPM. */
 const STATE_APPROVED = 3;
-const STATE_INPUT = 1;
 
 const STATE_COMMENT = "book_stateprocessstatecomment";
-/** The NPM's comment for the State. The plugin clears the State's own comment on Reject and Return. */
+/** The NPM's comment for the State. The plugin clears the State's own comment on Reject. */
 const NPM_COMMENT = "book_stateprocessnpmcomment";
+/** What the NPM confirms on Accept. The plugin checks it and records the funded amount beside it. */
+const NPM_AMOUNT = "book_npmunfundedamount";
+/** book_newstateaction (book_fy27stateaction) value. */
+const STATUS_ACCEPTED = 1;
 /** Default maximum of a multiple-lines column. */
 const COMMENT_MAX = 2000;
 const OUTCOME_DENIED = 2;
@@ -109,43 +111,41 @@ const OUTCOME_DENIED = 2;
 /** Roles UnfundedRequestProcess accepts for the NPM State Recommendation. */
 const NPM_ROLES = ["Book - NPM", "Book - Checkbook Administrator"];
 
-/** The NPM buttons: the State Recommendation values, and Return to State. */
-type Tone = "accept" | "concur" | "reject" | "return";
+/** The NPM buttons: the State Recommendation values. */
+type Tone = "accept" | "reject";
 interface Decision {
   label: string;
   patch: Record<string, unknown>;
   tone: Tone;
   icon: React.ReactElement;
-  /** Shown before saving a single row; bulk actions always confirm. */
-  confirm?: string;
+  /** Dialog text; every decision opens one. */
+  confirm: string;
   /** Also ask for a comment for the State. */
-  comment?: "optional" | "required";
-  /** While several are saving: "Returning 2 of 3…". */
+  comment?: "optional";
+  /** The NPM confirms each row's unfunded amount. */
+  amounts?: boolean;
+  /** While several are saving: "Rejecting 2 of 3…". */
   progress: string;
 }
-const recommend = (value: number): Record<string, unknown> => ({ book_npmstaterecommendation: value });
 const DECISIONS: Decision[] = [
-  { label: "NPM Accept", patch: recommend(0), tone: "accept", icon: <BadgeCheckIcon />, progress: "Accepting" },
-  { label: "Concur / Non-Conduct", patch: recommend(2), tone: "concur", icon: <MinusCircleIcon size={16} />, progress: "Saving" },
   {
-    label: "Unsubstantiated / Reject",
-    patch: recommend(1),
-    tone: "reject",
-    icon: <CloseIcon size={16} />,
-    confirm: "Rejected State UFRs are denied and closed.",
-    comment: "optional",
-    progress: "Rejecting",
+    label: "Accept",
+    patch: { book_npmstaterecommendation: 0 },
+    tone: "accept",
+    icon: <BadgeCheckIcon />,
+    confirm:
+      "Confirm or change the unfunded amount: above $0.00, up to requested minus funded. The OPR UFR counts this amount.",
+    amounts: true,
+    progress: "Accepting",
   },
   {
-    label: "Return to State",
-    // The plugin clears the State's decisions, which NPMs cannot write (UnfundedRequestProcess).
-    patch: { book_stateprocess: STATE_INPUT },
-    tone: "return",
-    icon: <ReturnIcon />,
-    confirm:
-      "This clears the Fund Center review and the State action, so the State goes through its steps again. The other fields and the Spend Plan are kept.",
-    comment: "required",
-    progress: "Returning",
+    label: "Reject",
+    patch: { book_npmstaterecommendation: 1 },
+    tone: "reject",
+    icon: <CloseIcon size={16} />,
+    confirm: "Rejected State UFRs are denied and closed. The Prioritization's amounts do not change.",
+    comment: "optional",
+    progress: "Rejecting",
   },
 ];
 
@@ -180,8 +180,10 @@ interface UfrRow {
   dropDeadSort: string | null;
   /** Waiting for the NPM State Recommendation, so the NPM buttons apply. */
   awaitingNpm: boolean;
-  /** Open and not sent forward: never sent yet, or returned by the NPM. */
+  /** Open and not sent forward yet. */
   withState: boolean;
+  /** The NPM accepted it. */
+  accepted: boolean;
   /** FY26 UFRs have no spend plan of this kind, so none is asked for. */
   needsSpendPlan: boolean;
   /** Planned amount per MONTHS entry; null when the State has not entered a plan. */
@@ -193,7 +195,7 @@ interface UfrRow {
   unfunded: number;
   risk: number | null;
   riskStatement: string;
-  /** The State's comment for the NPM; blank after a rejection or a return. */
+  /** The State's comment for the NPM; blank after a rejection. */
   stateComment: string;
   outcomeLabel: string | null;
 }
@@ -401,11 +403,6 @@ const useStyles = makeStyles({
     ":hover": { color: APPROVE_GREEN },
     ":hover:active": { color: APPROVE_GREEN },
   },
-  concurTone: {
-    color: ORANGE,
-    ":hover": { color: ORANGE },
-    ":hover:active": { color: ORANGE },
-  },
   grayTone: {
     color: CB.iconNeutral,
     ":hover": { color: CB.iconNeutral },
@@ -463,6 +460,12 @@ const useStyles = makeStyles({
   },
   // View Spend Plan window
   planSurface: { width: "820px" },
+  // Accept window: one row per State UFR.
+  amountsScroll: { maxHeight: "360px", overflow: "auto" },
+  amountsTable: { width: "100%", minWidth: "660px", borderCollapse: "collapse" },
+  amountsHead: { ...headBand, height: "32px", ...shorthands.padding("0", "8px") },
+  amountsCell: { height: "44px", ...shorthands.padding("0", "8px"), borderBottom: `1px solid ${CB.rowLine}` },
+  amountInput: { width: "140px" },
   planContent: {
     ...shorthands.padding("12px", "0"),
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
@@ -550,7 +553,7 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
     ids,
     "book_name,book_ufrtype,book_priority,book_dropdeaddate,book_unfundedamount," +
       "book_newrisk,book_newriskstatement,book_outcome,_book_state_value," +
-      "statecode,book_fiscalyear,book_stateprocess,book_npmstaterecommendation," +
+      "statecode,book_fiscalyear,book_stateprocess,book_npmstaterecommendation,book_newstateaction," +
       `_book_prioritization_value,_book_staterequirement_value,${STATE_COMMENT}`
   );
   const states = ufrs.filter((u) => u.book_ufrtype === UFR_TYPE_STATE);
@@ -615,6 +618,7 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
       dropDeadDate: (u[`book_dropdeaddate${FV}`] as string | undefined) ?? null,
       awaitingNpm: undecided && u.book_stateprocess === STATE_APPROVED,
       withState: undecided && isFy27 && u.book_stateprocess !== STATE_APPROVED,
+      accepted: isFy27 && u.book_newstateaction === STATUS_ACCEPTED,
       needsSpendPlan: isFy27,
       spendPlan: planByUfr.get(normalizeId(u.book_unfundedrequestsid)) ?? null,
       requested: prio ? (toNumberOrNull(prio.book_newrequestedamount) ?? 0) : null,
@@ -628,6 +632,12 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
     };
   });
 }
+
+/** The most the NPM can confirm: requested minus funded, whole cents. */
+const maxAmount = (r: UfrRow): number =>
+  Math.max(0, Math.round(((r.requested ?? 0) - (r.funded ?? 0)) * 100) / 100);
+const amountOk = (r: UfrRow, amount: number | null | undefined): boolean =>
+  typeof amount === "number" && amount > 0 && amount <= maxAmount(r);
 
 const stateLabel = (r: UfrRow): string => r.stateName ?? r.name;
 
@@ -644,7 +654,7 @@ function skippedText(skipped: UfrRow[]): string {
   ).trim();
 }
 
-/** The NPM can only return the UFR until the State enters its spend plan (UnfundedRequestProcess enforces it). */
+/** The NPM can only reject the UFR until the State enters its spend plan (UnfundedRequestProcess enforces it). */
 const missingSpendPlan = (r: UfrRow): boolean => r.needsSpendPlan && r.spendPlan === null;
 
 /** Priority first (blank sinks), then State, then name. */
@@ -784,6 +794,8 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   /** Position in the rows being saved, from 1. */
   const [progress, setProgress] = React.useState(0);
   const [comment, setComment] = React.useState("");
+  /** Unfunded amount to accept, per row in the Accept window. */
+  const [amounts, setAmounts] = React.useState<Record<string, number | null>>({});
 
   // Direct and team roles, as UserRoleHelper reads them. The plugin enforces; this only disables.
   React.useEffect(() => {
@@ -873,9 +885,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   const selectedSkipped = selectable.filter((r) => !r.awaitingNpm && selected.has(r.id));
   const toneClass: Record<Tone, string> = {
     accept: styles.approveTone,
-    concur: styles.concurTone,
     reject: btn.redTone,
-    return: styles.grayTone,
   };
 
   const reload = (): void => {
@@ -886,6 +896,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   const ask = (decision: Decision, targets: UfrRow[], skipped: UfrRow[] = []): void => {
     setActionError(null);
     setComment("");
+    setAmounts(decision.amounts ? Object.fromEntries(targets.map((r) => [r.id, maxAmount(r)])) : {});
     setPending({ decision, targets, skipped });
   };
 
@@ -903,7 +914,11 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
     for (const [index, row] of targets.entries()) {
       setProgress(index + 1);
       try {
-        await webAPI.updateRecord(UFR_ENTITY, row.id, patch);
+        await webAPI.updateRecord(
+          UFR_ENTITY,
+          row.id,
+          decision.amounts ? { ...patch, [NPM_AMOUNT]: amounts[row.id] } : patch
+        );
         done.push(row.id);
       } catch (e) {
         // The plugin's message (role, order) comes through as e.message.
@@ -914,8 +929,8 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
     }
     toggle(done, false);
     setActionError(failed.length > 0 ? failed.join(" ") : null);
-    // A comment dialog stays open for the rows that failed, so the comment is not lost.
-    setPending(retry.length > 0 && decision.comment ? { decision, targets: retry, skipped: [] } : null);
+    // The dialog stays open for the rows that failed, so what was typed is not lost.
+    setPending(retry.length > 0 ? { decision, targets: retry, skipped: [] } : null);
     setSaving(false);
     reload();
   };
@@ -1154,9 +1169,14 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                             {row.withState && (
                               <span
                                 className={styles.withState}
-                                title="Not sent forward by the State yet, or returned by the NPM"
+                                title="Not sent forward by the State yet"
                               >
                                 <StatusLabel kind="neutral">With State</StatusLabel>
+                              </span>
+                            )}
+                            {row.accepted && (
+                              <span className={styles.withState} title="The NPM accepted this UFR">
+                                <StatusLabel kind="success">Accepted</StatusLabel>
                               </span>
                             )}
                             <ChipList chips={chips} />
@@ -1231,11 +1251,8 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                                     className={mergeClasses(btn.icon, toneClass[d.tone], bordered)}
                                     icon={d.icon}
                                     aria-label={`${d.label}: ${label}`}
-                                    disabled={!isNpm || saving || (incomplete && d.tone !== "return")}
-                                    onClick={() => {
-                                      if (d.confirm) ask(d, [row]);
-                                      else void save(d, [row]);
-                                    }}
+                                    disabled={!isNpm || saving || (incomplete && d.tone !== "reject")}
+                                    onClick={() => ask(d, [row])}
                                   />
                                 </Tooltip>
                               ))}
@@ -1280,7 +1297,10 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
               if (!saving && !data.open) setPending(null);
             }}
           >
-            <DialogSurface {...modalSurface}>
+            <DialogSurface
+              {...modalSurface}
+              className={mergeClasses(styles.modalSurface, pending?.decision.amounts && styles.planSurface)}
+            >
               <DialogBody className={pending?.decision.comment && styles.modalTallBody}>
                 <DialogTitle className={styles.modalTitle}>
                   {pending?.decision.comment ? "Comment for State" : pending?.decision.label}
@@ -1296,7 +1316,55 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                       pending.targets.length > 1 &&
                       " Each one gets the same comment."}
                   </span>
-                  {pending && pending.targets.length > 1 && (
+                  {pending?.decision.amounts && (
+                    <div className={styles.amountsScroll}>
+                      <table className={styles.amountsTable} aria-label="Amounts to accept">
+                        <thead>
+                          <tr>
+                            <th className={styles.amountsHead}>State</th>
+                            {["Requested", "Validated", "Funded", "Unfunded"].map((h) => (
+                              <th key={h} className={mergeClasses(styles.amountsHead, styles.num)}>
+                                {h}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pending.targets.map((r) => (
+                            <tr key={r.id}>
+                              <td className={styles.amountsCell}>{stateLabel(r)}</td>
+                              <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.requested)}</td>
+                              <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.validated)}</td>
+                              <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.funded)}</td>
+                              <td className={mergeClasses(styles.amountsCell, styles.num)}>
+                                <MoneyInput
+                                  live
+                                  className={styles.amountInput}
+                                  aria-label={`Unfunded amount for ${stateLabel(r)}`}
+                                  value={amounts[r.id] ?? null}
+                                  disabled={saving}
+                                  onCommit={(value) => setAmounts((prev) => ({ ...prev, [r.id]: value }))}
+                                />
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  {pending?.decision.amounts && pending.targets.some((r) => !amountOk(r, amounts[r.id])) && (
+                    <MessageBar intent="warning">
+                      <MessageBarBody>
+                        Check the unfunded amount for:{" "}
+                        {pending.targets
+                          .filter((r) => !amountOk(r, amounts[r.id]))
+                          .map((r) => `${stateLabel(r)} (up to ${formatCurrency(maxAmount(r))})`)
+                          .join(", ")}
+                        .
+                      </MessageBarBody>
+                    </MessageBar>
+                  )}
+                  {pending && !pending.decision.amounts && pending.targets.length > 1 && (
                     <div className={styles.targetNames}>{pending.targets.map(stateLabel).join(", ")}</div>
                   )}
                   {pending && pending.skipped.length > 0 && (
@@ -1310,8 +1378,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                       className={styles.commentInput}
                       resize="none"
                       maxLength={COMMENT_MAX}
-                      placeholder={pending.decision.comment === "required" ? "Required" : "Optional"}
-                      aria-required={pending.decision.comment === "required"}
+                      placeholder="Optional"
                       aria-label="Comment for State"
                       value={comment}
                       disabled={saving}
@@ -1342,7 +1409,10 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                     appearance="primary"
                     className={pending?.decision.tone === "reject" ? mergeClasses(btn.solid, btn.solidDanger) : undefined}
                     icon={pending?.decision.tone === "reject" ? <CloseIcon size={16} /> : undefined}
-                    disabled={saving || (pending?.decision.comment === "required" && comment.trim() === "")}
+                    disabled={
+                      saving ||
+                      (!!pending?.decision.amounts && pending.targets.some((r) => !amountOk(r, amounts[r.id])))
+                    }
                     onClick={() => pending && void save(pending.decision, pending.targets)}
                   >
                     {pending?.decision.label}

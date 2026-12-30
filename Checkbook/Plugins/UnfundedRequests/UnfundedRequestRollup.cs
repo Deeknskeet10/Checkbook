@@ -11,7 +11,8 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// Keeps an FY27+ OPR UFR's plugin-written amounts (<c>book_unfundedamountopr</c>,
     /// <c>book_totalvalidatedamount</c>) correct when its set of child State UFRs changes: a State UFR
     /// is created, deleted, re-linked to another Prioritization (<c>book_prioritization</c>),
-    /// re-parented (<c>book_higherlevelufr</c>), or deactivated / reactivated (only active children
+    /// re-parented (<c>book_higherlevelufr</c>), given another NPM amount
+    /// (<c>book_npmunfundedamount</c>), or deactivated / reactivated (only active children
     /// count). Covers the live generator, the backfill and manual edits. A change to a Prioritization's
     /// own amounts is handled by <see cref="PrioritizationUfrRollup"/>.
     ///
@@ -23,7 +24,7 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// Registration (Plugin Registration Tool — see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   • Create — book_unfundedrequests — PostOperation, Sync
     ///   • Update — book_unfundedrequests — PostOperation, Sync
-    ///       FilteringAttributes: book_prioritization, book_higherlevelufr, statecode
+    ///       FilteringAttributes: book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount
     ///       PreImage "PreImage": book_higherlevelufr
     ///   • Delete — book_unfundedrequests — PostOperation, Sync
     ///       PreImage "PreImage": book_higherlevelufr

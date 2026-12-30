@@ -13,7 +13,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
     /// The one place that computes an FY27+ OPR UFR's plugin-written amounts:
     /// <list type="bullet">
     ///   <item><c>book_unfundedamountopr</c> — Σ the unfunded amount of every ACTIVE child State UFR
-    ///   (its Prioritization's <c>book_unfundedamount</c>, the same value the State UFR shows). For a
+    ///   (its own <c>book_unfundedamount</c>, so an amount the NPM lowered lowers the total). For a
     ///   directly funded Requirement — no child State UFR and no active Prioritization in that FY —
     ///   Σ the unfunded amount of the Requirement's active RFs in that FY instead.</item>
     ///   <item><c>book_totalvalidatedamount</c> — Σ the Prioritization validated amount of the same active
@@ -145,7 +145,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         }
 
         /// <summary>
-        /// Σ over the OPR UFR's active State UFR children: unfunded (the Prioritization's
+        /// Σ over the OPR UFR's active State UFR children: unfunded (the State UFR's own
         /// <c>book_unfundedamount</c>) and validated (the Prioritization's <c>book_validatedamount</c>).
         /// Read row by row, not as an aggregate: <c>book_unfundedamount</c> is a formula column, which
         /// FetchXML cannot aggregate. A parent has at most one child per state, so the set is small.
@@ -154,7 +154,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         {
             var query = new QueryExpression(EntityNames.UnfundedRequests)
             {
-                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.Id),
+                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.UnfundedAmount),
                 Criteria =
                 {
                     Conditions =
@@ -168,14 +168,14 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             var prio = query.AddLink(EntityNames.Prioritization,
                 UnfundedRequestsAttributes.Prioritization, PrioritizationAttributes.Id, JoinOperator.Inner);
             prio.EntityAlias = PrioAlias;
-            prio.Columns = new ColumnSet(PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.ValidatedAmount);
+            prio.Columns = new ColumnSet(PrioritizationAttributes.ValidatedAmount);
 
             unfunded = 0m;
             validated = 0m;
             var rows = service.RetrieveMultiple(query).Entities;
             foreach (var row in rows)
             {
-                unfunded += UfrRules.PrioritizationUnfunded(row, PrioAlias);
+                unfunded += UfrRules.StateUfrUnfunded(row);
                 validated += AliasedValueHelper.GetDecimal(row, PrioAlias + "." + PrioritizationAttributes.ValidatedAmount);
             }
             unfunded = Math.Round(unfunded, 2);
