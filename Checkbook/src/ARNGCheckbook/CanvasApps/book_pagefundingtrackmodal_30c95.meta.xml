@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_pagefundingtrackmodal_30c95</Name>
-  <AppVersion>2026-12-12T23:38:02Z</AppVersion>
+  <AppVersion>2026-12-22T22:13:33Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.25065.7.0</CreatedByClientVersion>
   <MinClientVersion>3.25065.7.0</MinClientVersion>
@@ -14,14 +14,13 @@
   <CommitMessage></CommitMessage>
   <Publisher></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
-  <ConnectionReferences>{"610d7c87-0558-4225-a209-d0e012157545":{"id":"/providers/microsoft.powerapps/apis/shared_logicflows","displayName":"Logic flows","iconUri":"https://connectorsiconsfairfax.z5.web.core.usgovcloudapi.net/v1.0.1774/1.0.1774.4397/logicflows/icon.png","dataSources":["FundingTrack-GenerateLOAs"],"dependencies":["c447cf97-4f4b-4348-bad4-af88c0e750b1"],"dependents":[],"parameterHints":{"workflowName":{"value":"e63f1c47-bea9-42c9-9bae-f78e7fded9c4"},"workflowEntityId":{"value":"dfa5e343-ed60-f011-bec2-001dd8059413"},"workflowDisplayName":{"value":"Funding Track - Generate LOAs"},"c447cf97-4f4b-4348-bad4-af88c0e750b1":{"value":"shared_commondataserviceforapps"}},"parameterHintsV2":{"workflowName":{"value":"e63f1c47-bea9-42c9-9bae-f78e7fded9c4"},"workflowEntityId":{"value":"dfa5e343-ed60-f011-bec2-001dd8059413"},"workflowDisplayName":{"value":"Funding Track - Generate LOAs"},"shared_commondataserviceforapps":{"value":"c447cf97-4f4b-4348-bad4-af88c0e750b1"}},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Standard","actions":["Run"]},"c447cf97-4f4b-4348-bad4-af88c0e750b1":{"id":"/providers/microsoft.powerapps/apis/shared_commondataserviceforapps","displayName":"Microsoft Dataverse","iconUri":"https://gov.static.powerapps.us/resource/ppcr/releases/v1.0.1835/1.0.1835.5113/commondataserviceforapps/icon.png","dataSources":[],"dependencies":[],"dependents":["610d7c87-0558-4225-a209-d0e012157545"],"parameterHints":{},"parameterHintsV2":{},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Premium"}}</ConnectionReferences>
+  <ConnectionReferences>{"610d7c87-0558-4225-a209-d0e012157545":{"id":"/providers/microsoft.powerapps/apis/shared_logicflows","displayName":"Logic flows","iconUri":"https://static.powerapps.com/resource/ppcr/releases/v1.0.1827/1.0.1827.4908/logicflows/icon.png","dataSources":["FundingTrack-GenerateLOAs"],"dependencies":["c447cf97-4f4b-4348-bad4-af88c0e750b1"],"dependents":[],"parameterHints":{"workflowName":{"value":"3bb8e7f7-3102-4420-b5dd-a9ba6a9d15a7"},"workflowEntityId":{"value":"dfa5e343-ed60-f011-bec2-001dd8059413"},"workflowDisplayName":{"value":"Funding Track - Generate LOAs"},"c447cf97-4f4b-4348-bad4-af88c0e750b1":{"value":"shared_commondataserviceforapps"}},"parameterHintsV2":{"workflowName":{"value":"3bb8e7f7-3102-4420-b5dd-a9ba6a9d15a7"},"workflowEntityId":{"value":"dfa5e343-ed60-f011-bec2-001dd8059413"},"workflowDisplayName":{"value":"Funding Track - Generate LOAs"},"shared_commondataserviceforapps":{"value":"c447cf97-4f4b-4348-bad4-af88c0e750b1"}},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Standard","actions":["Run"]},"c447cf97-4f4b-4348-bad4-af88c0e750b1":{"id":"/providers/microsoft.powerapps/apis/shared_commondataserviceforapps","displayName":"Microsoft Dataverse","iconUri":"https://static.powerapps.com/resource/ppcr/releases/v1.0.1836/1.0.1836.5148/commondataserviceforapps/icon.png","dataSources":[],"dependencies":[],"dependents":["610d7c87-0558-4225-a209-d0e012157545"],"parameterHints":{},"parameterHintsV2":{},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Premium"}}</ConnectionReferences>
   <DatabaseReferences>{}</DatabaseReferences>
   <AppComponents>[]</AppComponents>
   <AppComponentDependencies>[]</AppComponentDependencies>
   <CanConsumeAppPass>1</CanConsumeAppPass>
   <CanvasAppType>2</CanvasAppType>
   <BypassConsent>0</BypassConsent>
-  <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
   <CdsDependencies>{"cdsdependencies":[{"componenttype":29,"dependencyid":"dfa5e343-ed60-f011-bec2-001dd8059413","componenttypeplatformname":"Workflow"}]}</CdsDependencies>

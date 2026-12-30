@@ -1293,7 +1293,7 @@
             <Description description="" languagecode="1033" />
           </Descriptions>
         </attribute>
-        <attribute PhysicalName="book_PlannedCompleted">
+        <attribute PhysicalName="book_plannedcompleted">
           <Type>bit</Type>
           <Name>book_plannedcompleted</Name>
           <LogicalName>book_plannedcompleted</LogicalName>
@@ -2778,10 +2778,10 @@
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
             <AttributeName>book_newfiscalyear</AttributeName>
-            <AttributeName>book_rowtype</AttributeName>
-            <AttributeName>book_state</AttributeName>
             <AttributeName>book_sag</AttributeName>
             <AttributeName>book_fund</AttributeName>
+            <AttributeName>book_rowtype</AttributeName>
+            <AttributeName>book_state</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="State Rollup Bucket" languagecode="1033" />

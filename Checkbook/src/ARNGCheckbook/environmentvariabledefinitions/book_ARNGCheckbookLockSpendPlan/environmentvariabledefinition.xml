@@ -1,0 +1,11 @@
+<environmentvariabledefinition schemaname="book_ARNGCheckbookLockSpendPlan">
+  <defaultvalue>no</defaultvalue>
+  <displayname default="ARNG Checkbook - Lock Spend Plan">
+    <label description="ARNG Checkbook - Lock Spend Plan" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.11.0.169</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000002</type>
+</environmentvariabledefinition>

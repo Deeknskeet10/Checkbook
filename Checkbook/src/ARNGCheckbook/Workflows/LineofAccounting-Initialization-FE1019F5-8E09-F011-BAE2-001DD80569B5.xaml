@@ -389,7 +389,7 @@
                                     <Sequence DisplayName="StopWorkflowStep15">
                                       <Sequence.Variables>
                                         <Variable x:TypeArguments="x:Object" Name="StopWorkflowStep15_1" />
-                                        <Variable x:TypeArguments="x:String" Default="ffe61dfb-248f-47fa-afec-82ad02ab2f06" Name="stepLabelLabelId" />
+                                        <Variable x:TypeArguments="x:String" Default="f60e5aa9-cc45-4d7a-af88-a15a92ef7ef8" Name="stepLabelLabelId" />
                                         <Variable x:TypeArguments="x:String" Name="stepLabelDescription">
                                           <Variable.Default>
                                             <Literal x:TypeArguments="x:String" Value="" />
@@ -652,7 +652,7 @@
                     <Sequence DisplayName="StopWorkflowStep18">
                       <Sequence.Variables>
                         <Variable x:TypeArguments="x:Object" Name="StopWorkflowStep18_1" />
-                        <Variable x:TypeArguments="x:String" Default="5caafa7c-065f-419d-8ccc-84dccb485d67" Name="stepLabelLabelId" />
+                        <Variable x:TypeArguments="x:String" Default="dfa2e323-10ee-4e3d-ad9e-6858ec164684" Name="stepLabelLabelId" />
                         <Variable x:TypeArguments="x:String" Name="stepLabelDescription">
                           <Variable.Default>
                             <Literal x:TypeArguments="x:String" Value="" />
@@ -921,7 +921,7 @@
                     <Sequence DisplayName="StopWorkflowStep5">
                       <Sequence.Variables>
                         <Variable x:TypeArguments="x:Object" Name="StopWorkflowStep5_1" />
-                        <Variable x:TypeArguments="x:String" Default="047a3f99-ae0c-4253-a7dc-b5121f486c23" Name="stepLabelLabelId" />
+                        <Variable x:TypeArguments="x:String" Default="c5b439f3-0a78-47f3-9c9c-62bab349a40d" Name="stepLabelLabelId" />
                         <Variable x:TypeArguments="x:String" Name="stepLabelDescription">
                           <Variable.Default>
                             <Literal x:TypeArguments="x:String" Value="" />

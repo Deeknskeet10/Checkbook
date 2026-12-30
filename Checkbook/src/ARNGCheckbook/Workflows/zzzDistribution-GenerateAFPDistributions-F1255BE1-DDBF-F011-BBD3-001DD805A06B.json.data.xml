@@ -17,7 +17,6 @@
   <IsTransacted>1</IsTransacted>
   <IntroducedVersion>1.7.0.1</IntroducedVersion>
   <IsCustomizable>1</IsCustomizable>
-  <BusinessProcessType>0</BusinessProcessType>
   <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
   <BillingContext>[{"id":"book_ARNGCheckbookLedger","type":"UnifiedApp","metadata":{"displayName":"ARNG Checkbook - Ledger"}}]</BillingContext>
   <ModernFlowType>0</ModernFlowType>

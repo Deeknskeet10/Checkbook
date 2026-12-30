@@ -3,7 +3,6 @@
   <OptionSetType>picklist</OptionSetType>
   <IsGlobal>1</IsGlobal>
   <IntroducedVersion>1.0.1.2</IntroducedVersion>
-  <IsCustomizable>1</IsCustomizable>
   <ExternalTypeName></ExternalTypeName>
   <displaynames>
     <displayname description="Requirement Type" languagecode="1033" />

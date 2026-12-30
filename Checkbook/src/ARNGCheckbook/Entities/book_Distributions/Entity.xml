@@ -1509,11 +1509,11 @@
           <IntroducedVersion>1.9.6.5</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_fund</AttributeName>
-            <AttributeName>book_entrydocumentnumber</AttributeName>
-            <AttributeName>book_fundingevent</AttributeName>
-            <AttributeName>book_disbursementdirection</AttributeName>
             <AttributeName>book_newpgsag</AttributeName>
+            <AttributeName>book_entrydocumentnumber</AttributeName>
+            <AttributeName>book_disbursementdirection</AttributeName>
+            <AttributeName>book_fundingevent</AttributeName>
+            <AttributeName>book_fund</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="uniqueDistribution" languagecode="1033" />

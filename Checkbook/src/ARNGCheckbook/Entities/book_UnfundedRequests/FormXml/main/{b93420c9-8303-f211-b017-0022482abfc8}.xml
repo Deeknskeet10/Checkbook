@@ -1,0 +1,662 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{b93420c9-8303-f211-b017-0022482abfc8}</formid>
+    <IntroducedVersion>1.11.0.179</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form headerdensity="HighWithControls">
+      <tabs>
+        <tab verticallayout="true" id="{80da5eeb-5975-4297-804f-0c74b1748979}" IsUserDefined="1" labelid="{cdb94a4c-e2f8-4f11-bcc3-57560a1c8e34}">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="null_section_5" id="e90ee4f3-49f2-4bdc-8554-03d6dba8dbff" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" labelid="{9d1d891a-7b22-4560-a4ff-250f1200d57a}">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{6495054d-5d46-473d-a75d-91c1449f537f}" colspan="1" rowspan="1" showlabel="false" labelid="{eee533ee-4fc5-413a-857f-12f8d273b8c7}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="book_name" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_name" uniqueid="{792b2d17-cfda-4945-90f8-d176f936c257}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{64aaaeed-862b-4c39-b6b8-9c608ca22a36}" columns="11" labelid="{044b546f-08e7-4612-8657-07e55488a312}" name="general">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{a59bac5c-1a5e-47b7-8927-00621648bbbf}" locklevel="0" colspan="1" rowspan="1" labelid="{095d59fd-1be7-4825-8708-f7c4e1e9eff6}">
+                        <labels>
+                          <label description="State" languagecode="1033" />
+                        </labels>
+                        <control id="book_state" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_state" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b686f3ca-3641-4cf4-8bcf-a9ce0aff2ced}" locklevel="0" colspan="1" rowspan="1" labelid="{560c1778-4f1f-49e6-8a78-48b39a3131c3}">
+                        <labels>
+                          <label description="Drop Dead Date" languagecode="1033" />
+                        </labels>
+                        <control id="book_dropdeaddate" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="book_dropdeaddate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{4f18981e-022b-4027-bacf-f36c40f9373d}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell id="{6896e85a-a089-4e0e-8b31-61f16495061e}" locklevel="0" colspan="1" rowspan="1" visible="false" labelid="{a2100c28-1b9c-4bc1-bf88-282c9d15a37c}">
+                        <labels>
+                          <label description="Higher Level UFR" languagecode="1033" />
+                        </labels>
+                        <control id="book_higherlevelufr" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_higherlevelufr" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{c20eb5f6-1e09-4464-a667-a55c54f8e8ad}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell id="{f95dc31d-68c8-40de-a928-73ebd767ab5c}" userspacer="true" showlabel="false" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{d67db0c4-356f-4657-a64e-e53aba5e1466}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell id="{811bde8b-ff44-4294-8ad5-8e882bcbc980}" locklevel="0" colspan="1" rowspan="1" labelid="{0ca378ad-6146-49f9-b3ed-c2ad781a3b7b}">
+                        <labels>
+                          <label description="Priority" languagecode="1033" />
+                        </labels>
+                        <control id="book_priority" classid="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}" datafieldname="book_priority" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_6" id="df95c6ba-7927-4077-8c1a-198d04d33efb" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Top" columns="111" labelwidth="115">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell locklevel="0" id="{4fd5387c-8dfb-4cad-8056-dcf77efe98f1}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{9fb5b5ab-bbe6-43d1-9cf3-7e06ec40a74c}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{c7953fc8-82ef-46a6-a00d-e076be48dfde}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{652f151c-f38c-47ed-abdf-b86d2f6f26f9}" locklevel="0" colspan="1" rowspan="1" labelid="{e07c344d-cd61-4c50-b306-7c7832b11705}">
+                        <labels>
+                          <label description="State Unfunded Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_unfundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_unfundedamount" disabled="false" />
+                      </cell>
+                      <cell id="{ed27403e-5c51-4360-856d-4a725aac073a}" locklevel="0" colspan="1" rowspan="1" labelid="{cbeae7ec-2050-4a9e-bde4-8c0165cf38f4}">
+                        <labels>
+                          <label description="OPR Unfunded Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_oprunfundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_oprunfundedamount" disabled="false" />
+                      </cell>
+                      <cell id="{80852c01-aad2-4a22-b145-c9d0d9327879}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Validated Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_validatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_validatedamount" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_5" id="3c8ec78e-0a1f-4052-a046-5e1126acb337" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Top" columns="11" labelwidth="115" labelid="{ed63ff55-b21a-4ac9-af54-79f85caff42f}">
+                  <labels>
+                    <label description="Risk" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell locklevel="0" id="{10d4eb6e-8d19-440f-821a-d070138f2d85}" labelid="{ea51f340-79f6-4c92-b745-9e7ae80881da}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{23d14aae-4be2-4d63-abd2-926fc2c8ad60}" labelid="{5982aa95-3444-4d0e-96f2-3683f1cc90de}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5d5e3d7e-e49f-4f92-b4ea-585149409ac3}" locklevel="0" colspan="1" rowspan="1" labelid="{ce5366d9-9db5-473b-ba2d-ed5c42fa92b5}">
+                        <labels>
+                          <label description="Risk" languagecode="1033" />
+                        </labels>
+                        <control id="book_newrisk" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_newrisk" disabled="false" />
+                      </cell>
+                      <cell locklevel="0" id="{8d718264-1868-44cd-8dbd-28ecab4d0a38}" colspan="1" rowspan="1" labelid="{a3d54583-0352-4e83-ba2c-4fda76c7dda3}">
+                        <labels>
+                          <label description="Internal State Risk" languagecode="1033" />
+                        </labels>
+                        <control id="book_risk" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_risk" uniqueid="{6917961d-9d9f-41d6-adaa-40e255f8470d}" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5ba1e4fb-9be8-48ef-98af-478f5e4fcde3}" locklevel="0" colspan="2" rowspan="1" labelid="{33762476-c923-47ab-9c9f-2273e36ac5eb}">
+                        <labels>
+                          <label description="Risk Statement" languagecode="1033" />
+                        </labels>
+                        <control id="book_newriskstatement" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_newriskstatement" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{009a2c36-d91f-4813-a6d5-b831c1121162}" locklevel="0" colspan="1" rowspan="5">
+                        <labels>
+                          <label description="Justification" languagecode="1033" />
+                        </labels>
+                        <control id="book_justification" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_justification" disabled="false" />
+                      </cell>
+                    </row>
+                    <row />
+                    <row>
+                      <cell id="{f9a7856a-bcbb-40a5-a095-66b678c9f0ac}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Unresourced Actions" languagecode="1033" />
+                        </labels>
+                        <control id="book_unresourcedactions" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_unresourcedactions" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{f04c4364-407a-4f14-90b1-f8a0d232c859}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{fdf10dce-aad5-41d2-9c15-84b822591332}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_3" id="8bfed17f-0465-4e88-9f8b-ca5cec2a86f8" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" labelid="{9f61f24f-c6a1-4be1-b1c9-6c4aff2bcfa9}">
+                  <labels>
+                    <label description="Timeline" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{e5c3bc97-23e5-4a6e-88aa-24eef1b619ab}" rowspan="15" colspan="1" labelid="{9376d675-3301-40a3-aaf3-acc35cb30c2b}">
+                        <labels>
+                          <label description="Note Text" languagecode="1033" />
+                        </labels>
+                        <control id="notescontrol" classid="{06375649-C143-495E-A496-C962E5B4488E}" disabled="false">
+                          <parameters>
+                            <UClientUniqueName>Notes</UClientUniqueName>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="tab_2" id="2a856daa-117b-46ee-9db1-d9e2d10ee9ee" IsUserDefined="0" locklevel="0" showlabel="true" labelid="{dbb851d8-7869-4b5b-9cef-badeb23c8531}">
+          <labels>
+            <label description="Requirements" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="tab_2_section_4" id="30093bf9-3e03-4787-902e-029391037929" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" labelid="{444d483a-83e9-47f7-a3fc-02d14cbd441c}">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{06275223-1620-4ea8-902c-57781f366860}" colspan="1" rowspan="1" showlabel="false" labelid="{8ba8c47d-6661-4b6a-bb0b-71d20ca624a0}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="book_name" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_name" uniqueid="{fadeba0e-3e8a-4c17-81bd-9c3aecea9839}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="tab_2_section_1" id="5e9743dc-221e-4ab2-b125-d2c9cd91d24f" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Top" columns="111" labelwidth="115" labelid="{eb4d783d-b944-4f22-aa36-68979bdbb3f0}">
+                  <labels>
+                    <label description="Unfunded Amounts" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{4ae797a4-bd2f-43bb-97e7-bef64d13631d}" locklevel="0" colspan="1" rowspan="1" labelid="{f5d5208b-e227-4eca-8512-6c3884c86946}">
+                        <labels>
+                          <label description="Unfunded Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_unfundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_unfundedamount" disabled="false" />
+                      </cell>
+                      <cell id="{db532596-966e-4f9b-a41c-598c8c5fa22d}" locklevel="0" colspan="1" rowspan="1" labelid="{759bff35-d6a6-4fd0-8389-a87f01929590}">
+                        <labels>
+                          <label description="OPR Unfunded Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_oprunfundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_oprunfundedamount" disabled="false" />
+                      </cell>
+                      <cell id="{e3c62b8c-aea6-47aa-9aab-aa66b12f2354}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Validated Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_validatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_validatedamount" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_4" id="86d7fc4c-d107-4119-a028-0d3f717f0121" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115" labelid="{ec2c9d4e-f7ab-4ca8-8108-0b9698dc0271}">
+                  <labels>
+                    <label description="Related Requirement" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{29989e93-f594-4dff-863d-05f22542807b}" locklevel="0" colspan="1" rowspan="1" labelid="{a2f1d29f-f9c6-4bb5-ab7e-ac3c54854bff}">
+                        <labels>
+                          <label description="Prioritization" languagecode="1033" />
+                        </labels>
+                        <control id="book_staterequirement" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_staterequirement" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{ced07d4d-60de-4a25-a19f-6d4a42e889d5}" colspan="1" rowspan="1" labelid="{f34fc0e7-eeb1-4936-815b-24855f3c882e}">
+                        <labels>
+                          <label description="Prioritization" languagecode="1033" />
+                        </labels>
+                        <control id="QuickviewControl1749050765494" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="book_staterequirement">
+                          <parameters>
+                            <DisplayAsCustomer360Tile>false</DisplayAsCustomer360Tile>
+                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_prioritization"&gt;1b9b4ec5-f1ac-4b7b-90e2-125b0ee87fe7&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{6cda2246-0015-4cfd-9e37-a76e3f211dc8}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell id="{82fee281-06b6-4ec3-919a-3a8b705478d7}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="Higher Level UFR" languagecode="1033" />
+                        </labels>
+                        <control id="book_higherlevelufr" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_higherlevelufr" disabled="true" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell locklevel="0" id="{2c41d82e-93a0-459b-b5a4-50fc3183c1d0}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{3ca48b28-b3e4-48d2-82cc-03afecba23ec}" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="New QV control 1798549303653" languagecode="1033" />
+                        </labels>
+                        <control id="QuickviewControl1798549303653" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="book_higherlevelufr">
+                          <parameters>
+                            <DisplayAsCustomer360Tile>false</DisplayAsCustomer360Tile>
+                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_unfundedrequests"&gt;d03af0df-8703-f211-b017-0022482abfc8&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="tab_3" id="908bfc35-6216-4789-99e5-53dde2ccd600" IsUserDefined="0" locklevel="0" showlabel="true" labelid="{e3f4a95f-850c-4999-a48d-673524b087fc}">
+          <labels>
+            <label description="Outcome" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="tab_3_section_4" id="85e9b5ff-9518-4334-b3c9-3e5a56d04282" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" labelid="{fea09d9d-2591-461c-95ee-7bfacb40dd29}">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell locklevel="0" id="{150f4099-2658-4417-b792-6616daf69da5}" colspan="1" rowspan="1" showlabel="false" labelid="{cfe23046-12b1-44db-9585-a24381eca473}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="book_name" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="book_name" uniqueid="{8943b146-e8cd-4cab-b065-7804456c3c2d}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="tab_3_section_1" id="76063be7-2795-473e-bafd-42518c33204d" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" labelid="{ad2cfdae-4f85-49dc-a02e-03834a072a9d}">
+                  <labels>
+                    <label description="Resourcing Outcome" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell id="{c001a7df-37bd-49a3-98cb-50d9b7ff6940}" locklevel="0" colspan="1" rowspan="1" labelid="{1b2eba5f-f62b-40b5-a897-830b7b644b64}">
+                        <labels>
+                          <label description="NPM State Recommendation" languagecode="1033" />
+                        </labels>
+                        <control id="book_npmstaterecommendation" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_npmstaterecommendation" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5c73c371-4ded-42bf-ad17-7574714fe7ce}" locklevel="0" colspan="1" rowspan="1" labelid="{eb10724f-6f7d-4933-83d7-487d772edc69}">
+                        <labels>
+                          <label description="Outcome" languagecode="1033" />
+                        </labels>
+                        <control id="book_outcome" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_outcome" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c438fd30-dac5-45b5-98bd-90f4055b8707}" locklevel="0" colspan="1" rowspan="1" labelid="{ca7420ec-db51-41b3-975c-e2bfaf1d002f}">
+                        <labels>
+                          <label description="Outcome Amount" languagecode="1033" />
+                        </labels>
+                        <control id="book_outcomeamount" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="book_outcomeamount" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6881f92f-71ac-4939-a9a5-d7303bac7f9f}" locklevel="0" colspan="1" rowspan="5" labelid="{76e702ce-e87a-4e9f-83e7-30f11994bd2a}">
+                        <labels>
+                          <label description="Outcome Narrative" languagecode="1033" />
+                        </labels>
+                        <control id="book_outcomenarrative" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="book_outcomenarrative" disabled="false" />
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{83f52fcb-275a-49aa-869f-8eaebb862abb}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{5bf754ea-387a-4432-a831-23ffeff7af26}" showlabel="false" labelid="{02eb3b6d-35f9-41e1-9391-a997516c4b83}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{1a96b7dc-c01e-4ec6-85a7-d90aa3523c51}" showlabel="false" labelid="{b5b6d68d-75a0-47bf-b5eb-64ffe376f98c}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{23e5178d-efe7-4978-8f08-4f1cd2891a51}" showlabel="false" labelid="{e096defd-d166-4146-9f5b-4b9f71ec08ba}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell locklevel="0" id="{a02304ae-fd67-4a4e-b369-ae8823c8e92f}" labelid="{8a161a4d-1db6-4b7c-badc-a0c8b902b6e2}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell locklevel="0" id="{55292c81-a669-492c-9d3e-e2f33c567cd2}" labelid="{5cd61839-dad4-49f1-beff-20e5e8f2757b}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell locklevel="0" id="{3a438000-c58a-4b5c-9b13-3f0c30dc27df}" labelid="{105ca77c-029f-466a-8d3c-8e177f1b195b}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{d08a21b6-59c0-44f7-a9d0-9e10ca69b92d}" locklevel="0" colspan="1" rowspan="1" labelid="{77fa557d-f7b7-4900-9d84-cd8f81ab8c4c}">
+              <labels>
+                <label description="Outcome" languagecode="1033" />
+              </labels>
+              <control id="header_book_outcome" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_outcome" disabled="false" />
+            </cell>
+            <cell id="{b7e26d6a-a5c5-4ea7-94b4-ff9913c3870b}" visible="true" labelid="{9f3dd3f8-ab50-4445-b1e1-d61378372e0d}" colspan="1" rowspan="1">
+              <labels>
+                <label description="Owner" languagecode="1033" />
+              </labels>
+              <control id="header_ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+            </cell>
+            <cell locklevel="0" id="{409e2110-0742-4ad8-b2a7-44dd1739cc29}" labelid="{85085c05-c667-41a5-9920-4fae600c20fd}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{1e419a2a-1bf1-45de-93b3-74ac25ecd999}" locklevel="0" colspan="1" rowspan="1" labelid="{aabdee74-6cf5-49b8-a0c0-b42453a6995e}">
+              <labels>
+                <label description="Owning Business Unit" languagecode="1033" />
+              </labels>
+              <control id="header_owningbusinessunit" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="owningbusinessunit" disabled="false" />
+            </cell>
+            <cell id="{9b7e55a1-e54d-4fea-87a5-818436d1e1ab}" locklevel="0" colspan="1" rowspan="1" labelid="{c54301f6-a6e3-46e8-b6f4-6b30b4890e9c}">
+              <labels>
+                <label description="Status" languagecode="1033" />
+              </labels>
+              <control id="header_statecode" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="statecode" disabled="false" />
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <footer id="{61b21b7d-fabb-40ec-87ef-ac87409c385d}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{490451d2-0b11-4f6a-ad97-aab36ccd56e4}" showlabel="false" labelid="{efc97687-db7f-4f7c-b550-eb57fff49420}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{6ddf276a-e5b9-4c9b-9165-94765c238f89}" showlabel="false" labelid="{51833413-c1cc-4606-8719-5659832cf34b}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{f1aaea5d-cdb3-4dc6-a598-9d3f8e51d310}" showlabel="false" labelid="{aac2adc1-44bf-405d-a5ba-e4cfdcaa8652}">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </footer>
+      <DisplayConditions Order="3" FallbackForm="true">
+        <Role Id="{3ad34171-2f9f-de5b-2154-2ee0c488081d}" />
+        <Role Id="{627090ff-40a3-4053-8790-584edc5be201}" />
+        <Role Id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
+        <Role Id="{068b90a4-b683-92d2-2c7f-90a232d5dcce}" />
+        <Role Id="{60c2db2f-9551-bf4e-0504-94e3c2b255e8}" />
+      </DisplayConditions>
+      <controlDescriptions>
+        <controlDescription forControl="{792b2d17-cfda-4945-90f8-d176f936c257}">
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{fadeba0e-3e8a-4c17-81bd-9c3aecea9839}">
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{8943b146-e8cd-4cab-b065-7804456c3c2d}">
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>book_name</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_ARNGCheckbook.UfrApprovalProcess">
+            <parameters>
+              <ufrName type="SingleLine.Text">book_name</ufrName>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{6917961d-9d9f-41d6-adaa-40e255f8470d}">
+          <customControl id="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}">
+            <parameters>
+              <datafieldname>book_risk</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl name="MscrmControls.OptionSet.OptionSetControl" formFactor="-1">
+            <parameters>
+              <value type="OptionSet">book_risk</value>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="book_SharedControls.ChoiceChips">
+            <parameters>
+              <choice type="MultiSelectOptionSet">book_risk</choice>
+              <selectAll type="Enum" static="true">No</selectAll>
+              <rowHeight type="Whole.None" static="true">5</rowHeight>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="book_SharedControls.ChoiceChips">
+            <parameters>
+              <choice type="MultiSelectOptionSet">book_risk</choice>
+              <selectAll type="Enum" static="true">No</selectAll>
+              <rowHeight type="Whole.None" static="true">5</rowHeight>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="book_SharedControls.ChoiceChips">
+            <parameters>
+              <choice type="MultiSelectOptionSet">book_risk</choice>
+              <selectAll type="Enum" static="true">No</selectAll>
+              <rowHeight type="Whole.None" static="true">5</rowHeight>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
+      <formLibraries>
+        <Library name="book_book_ufrformbehavior" libraryUniqueId="{04da0bdb-cd68-415e-a975-23bdadcb602f}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Book.UFR.onLoad" libraryName="book_book_ufrformbehavior" handlerUniqueId="{7ba4e3bc-a00a-463a-9c34-e87fd69d56cb}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="UFR - State (New)" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="State related Form" languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

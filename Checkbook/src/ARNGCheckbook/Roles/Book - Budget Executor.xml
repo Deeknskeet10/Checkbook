@@ -29,7 +29,6 @@
     <RolePrivilege name="prvAppendbook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvAppendbook_Item" level="Global" />
     <RolePrivilege name="prvAppendbook_LIN" level="Global" />
-    <RolePrivilege name="prvAppendbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAppendbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAppendbook_MDEP" level="Global" />
     <RolePrivilege name="prvAppendbook_ObligationAuthority" level="Global" />
@@ -106,7 +105,6 @@
     <RolePrivilege name="prvAppendTobook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvAppendTobook_Item" level="Global" />
     <RolePrivilege name="prvAppendTobook_LIN" level="Global" />
-    <RolePrivilege name="prvAppendTobook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAppendTobook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAppendTobook_MDEP" level="Global" />
     <RolePrivilege name="prvAppendTobook_ObligationAuthority" level="Global" />
@@ -228,7 +226,6 @@
     <RolePrivilege name="prvCreatebook_FundingTrack" level="Global" />
     <RolePrivilege name="prvCreatebook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvCreatebook_Item" level="Global" />
-    <RolePrivilege name="prvCreatebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvCreatebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvCreatebook_MDEP" level="Global" />
     <RolePrivilege name="prvCreatebook_ObligationAuthority" level="Global" />
@@ -348,7 +345,6 @@
     <RolePrivilege name="prvReadbook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvReadbook_Ledger" level="Global" />
     <RolePrivilege name="prvReadbook_LIN" level="Global" />
-    <RolePrivilege name="prvReadbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvReadbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvReadbook_MDEP" level="Global" />
     <RolePrivilege name="prvReadbook_ObligationAuthority" level="Global" />
@@ -504,7 +500,6 @@
     <RolePrivilege name="prvWritebook_FundingTrack" level="Global" />
     <RolePrivilege name="prvWritebook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvWritebook_Item" level="Global" />
-    <RolePrivilege name="prvWritebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvWritebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvWritebook_MDEP" level="Global" />
     <RolePrivilege name="prvWritebook_ObligationAuthority" level="Global" />

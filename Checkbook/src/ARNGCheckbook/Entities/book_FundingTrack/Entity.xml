@@ -1404,11 +1404,11 @@
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
             <AttributeName>book_dollartype</AttributeName>
-            <AttributeName>book_mdep</AttributeName>
             <AttributeName>book_appropriation</AttributeName>
+            <AttributeName>book_fiscalyear</AttributeName>
+            <AttributeName>book_mdep</AttributeName>
             <AttributeName>book_ape</AttributeName>
             <AttributeName>book_sag</AttributeName>
-            <AttributeName>book_fiscalyear</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="Unique Funding Track" languagecode="1033" />

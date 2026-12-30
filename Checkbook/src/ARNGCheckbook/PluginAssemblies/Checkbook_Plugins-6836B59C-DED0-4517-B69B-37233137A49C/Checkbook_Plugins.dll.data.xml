@@ -164,11 +164,20 @@
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="cd074da5-7bd3-488b-8848-6b2e9b245dbd" Name="Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin">
       <FriendlyName>7871760c-8a13-458a-8bb4-6ad65459e125</FriendlyName>
     </PluginType>
-    <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.PrioritizationFundingUfrRollup, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="e33e8f89-b258-41bd-9a9e-aa6586bac7af" Name="Checkbook.Plugins.UnfundedRequests.PrioritizationFundingUfrRollup">
-      <FriendlyName>8135c898-566c-4fb5-9176-a17daf9da264</FriendlyName>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.PrioritizationUfrRollup, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="8277b8e1-aa30-42a8-b7e2-40488894dd52" Name="Checkbook.Plugins.UnfundedRequests.PrioritizationUfrRollup">
+      <FriendlyName>83ee0dd6-eb86-4f4b-9e19-8272ad4fa428</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.UnfundedRequestActions, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="a728f694-7d17-4149-b965-a658871b943a" Name="Checkbook.Plugins.UnfundedRequests.UnfundedRequestActions">
+      <FriendlyName>5dc0faa1-c9b0-45d8-975c-22f3e2d97264</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.UnfundedRequestActionsLegacy, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="7728edf2-7291-4a89-b122-260ca98abf8f" Name="Checkbook.Plugins.UnfundedRequests.UnfundedRequestActionsLegacy">
+      <FriendlyName>42a04a65-15c9-47fb-9b75-7941a23fd4c1</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.UnfundedRequestGenerator, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="a83d1da8-9fd8-4852-a152-c8beb5bcf31a" Name="Checkbook.Plugins.UnfundedRequests.UnfundedRequestGenerator">
       <FriendlyName>11147ac7-1d78-4629-b214-ff3c59c9e193</FriendlyName>
+    </PluginType>
+    <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.UnfundedRequestProcess, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="b9c13f78-ccae-4b5d-8758-5833413a4600" Name="Checkbook.Plugins.UnfundedRequests.UnfundedRequestProcess">
+      <FriendlyName>d70bcaa9-c840-4abf-8d97-3f17b78dc341</FriendlyName>
     </PluginType>
     <PluginType AssemblyQualifiedName="Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28" PluginTypeId="ee88070f-71b7-4c12-a6df-9fc1c81bde82" Name="Checkbook.Plugins.UnfundedRequests.UnfundedRequestRollup">
       <FriendlyName>9994fb29-e7a6-45c7-86e0-25e199c162a3</FriendlyName>

@@ -77,12 +77,23 @@
                     </row>
                   </rows>
                 </section>
-                <section name="null_section_5" id="3c8ec78e-0a1f-4052-a046-5e1126acb337" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                <section name="null_section_5" id="3c8ec78e-0a1f-4052-a046-5e1126acb337" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Top" columns="11" labelwidth="115">
                   <labels>
                     <label description="Risk" languagecode="1033" />
                   </labels>
                   <rows>
-                    <row />
+                    <row>
+                      <cell locklevel="0" id="{10d4eb6e-8d19-440f-821a-d070138f2d85}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                      <cell locklevel="0" id="{23d14aae-4be2-4d63-abd2-926fc2c8ad60}">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
                     <row>
                       <cell id="{5d5e3d7e-e49f-4f92-b4ea-585149409ac3}" locklevel="0" colspan="1" rowspan="1">
                         <labels>
@@ -90,8 +101,6 @@
                         </labels>
                         <control id="book_newrisk" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_newrisk" disabled="false" />
                       </cell>
-                    </row>
-                    <row>
                       <cell locklevel="0" id="{8d718264-1868-44cd-8dbd-28ecab4d0a38}" colspan="1" rowspan="1">
                         <labels>
                           <label description="Internal State Risk" languagecode="1033" />
@@ -100,7 +109,7 @@
                       </cell>
                     </row>
                     <row>
-                      <cell id="{5ba1e4fb-9be8-48ef-98af-478f5e4fcde3}" locklevel="0" colspan="1" rowspan="1">
+                      <cell id="{5ba1e4fb-9be8-48ef-98af-478f5e4fcde3}" locklevel="0" colspan="2" rowspan="1">
                         <labels>
                           <label description="Risk Statement" languagecode="1033" />
                         </labels>
@@ -242,6 +251,22 @@
                             <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="book_requirementfunding"&gt;77b94498-dc87-46a4-a952-e0ddcc7b4afa&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
                           </parameters>
                         </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="tab_2_section_4" id="85b471a4-ecdd-4e03-bd36-b47fa4e06f60" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell id="{003e71a7-c9f9-4722-a050-586595a6a114}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="NPM Recommendation" languagecode="1033" />
+                        </labels>
+                        <control id="book_npmrecommendation" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_npmrecommendation" disabled="false" />
                       </cell>
                     </row>
                   </rows>
@@ -405,16 +430,6 @@
         <Role Id="{627090ff-40a3-4053-8790-584edc5be201}" />
         <Role Id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
       </DisplayConditions>
-      <formLibraries>
-        <Library name="crbc0_swapFormsUFR" libraryUniqueId="{d14f13e5-cb12-4ecb-9871-67423ab68abf}" />
-      </formLibraries>
-      <events>
-        <event name="onload" application="false" active="false">
-          <Handlers>
-            <Handler functionName="SwitchUFRForm" libraryName="crbc0_swapFormsUFR" handlerUniqueId="{387e45c5-2bce-4dfb-b316-8086676c03ec}" enabled="true" parameters="" passExecutionContext="true" />
-          </Handlers>
-        </event>
-      </events>
       <controlDescriptions>
         <controlDescription forControl="{5ed1ada6-a7c0-47f4-91d0-3fda24024984}">
           <customControl id="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}">
@@ -444,6 +459,16 @@
           </customControl>
         </controlDescription>
       </controlDescriptions>
+      <formLibraries>
+        <Library name="book_book_ufrformbehavior" libraryUniqueId="{541251b4-73ef-4b7a-a46d-00fc650b1f14}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Book.UFR.onLoad" libraryName="book_book_ufrformbehavior" handlerUniqueId="{2a696e6c-f770-4a55-8514-a2d7434af157}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
     </form>
     <IsCustomizable>1</IsCustomizable>
     <CanBeDeleted>1</CanBeDeleted>

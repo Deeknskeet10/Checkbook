@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SdkMessageProcessingStep Name="Checkbook.Plugins.UnfundedRequestProcess: Unfunded Requests process update" SdkMessageProcessingStepId="{8b1a39a5-a200-f211-a2d0-0022482abfc8}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SdkMessageId>20bebb1b-ea3e-db11-86a7-000a3a5473e8</SdkMessageId>
+  <PluginTypeName>Checkbook.Plugins.UnfundedRequests.UnfundedRequestProcess, Checkbook_Plugins, Version=1.1.0.0, Culture=neutral, PublicKeyToken=041fde141b612e28</PluginTypeName>
+  <PluginTypeId>b9c13f78-ccae-4b5d-8758-5833413a4600</PluginTypeId>
+  <PrimaryEntity>book_unfundedrequests</PrimaryEntity>
+  <AsyncAutoDelete>0</AsyncAutoDelete>
+  <Description>Checkbook.Plugins.UnfundedRequestProcess: Unfunded Requests process update</Description>
+  <FilteringAttributes>book_fundcenterreview,book_npmrecommendation,book_npmstaterecommendation,book_oprprocess,book_outcome,book_riaction,book_stateaction,book_stateprocess</FilteringAttributes>
+  <ImpersonatingUserIdName></ImpersonatingUserIdName>
+  <InvocationSource>1</InvocationSource>
+  <Mode>0</Mode>
+  <Rank>1</Rank>
+  <EventHandlerTypeCode>4602</EventHandlerTypeCode>
+  <Stage>20</Stage>
+  <IsCustomizable>1</IsCustomizable>
+  <IsHidden>0</IsHidden>
+  <SupportedDeployment>0</SupportedDeployment>
+  <IntroducedVersion>1.0</IntroducedVersion>
+  <SdkMessageProcessingStepImages />
+</SdkMessageProcessingStep>

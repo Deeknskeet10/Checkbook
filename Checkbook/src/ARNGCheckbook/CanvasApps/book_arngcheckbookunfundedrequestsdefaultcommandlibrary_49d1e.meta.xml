@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_arngcheckbookunfundedrequestsdefaultcommandlibrary_49d1e</Name>
-  <AppVersion>2026-12-12T23:37:49Z</AppVersion>
+  <AppVersion>2026-12-22T22:13:17Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26031.15.0</CreatedByClientVersion>
   <MinClientVersion>0.0.0.0</MinClientVersion>
@@ -21,11 +21,10 @@
   <CanConsumeAppPass>1</CanConsumeAppPass>
   <CanvasAppType>1</CanvasAppType>
   <BypassConsent>0</BypassConsent>
-  <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
   <CdsDependencies>{"cdsdependencies":[{"componenttype":1,"logicalname":"book_unfundedrequests"}]}</CdsDependencies>
   <IsCustomizable>1</IsCustomizable>
-  <BackgroundImageUri>/CanvasApps/book_arngcheckbookunfundedrequestsdefaultcomm90180_BackgroundImageUri</BackgroundImageUri>
-  <DocumentUri>/CanvasApps/book_arngcheckbookunfundedrequestsdefaultcomm74011_DocumentUri.msapp</DocumentUri>
+  <BackgroundImageUri>/CanvasApps/book_arngcheckbookunfundedrequestsdefaultcomm00756_BackgroundImageUri</BackgroundImageUri>
+  <DocumentUri>/CanvasApps/book_arngcheckbookunfundedrequestsdefaultcomm93180_DocumentUri.msapp</DocumentUri>
 </CanvasApp>

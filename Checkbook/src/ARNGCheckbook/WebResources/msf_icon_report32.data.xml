@@ -12,8 +12,5 @@ https://icons8.com/icon/set/report/small</Description>
   <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
   <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
   <DependencyXml>&lt;Dependencies&gt;&lt;Dependency componentType="WebResource"/&gt;&lt;/Dependencies&gt;</DependencyXml>
-  <IsCustomizable>1</IsCustomizable>
-  <CanBeDeleted>1</CanBeDeleted>
-  <IsHidden>0</IsHidden>
   <FileName>/WebResources/msf_icon_report3229230D91-5C07-EC11-94EF-000D3A5BBFFC</FileName>
 </WebResource>

@@ -1203,8 +1203,8 @@
           <IntroducedVersion>1.9.6.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_ledgerdirection</AttributeName>
             <AttributeName>book_ledgertype</AttributeName>
+            <AttributeName>book_ledgerdirection</AttributeName>
             <AttributeName>book_realignment</AttributeName>
           </EntityKeyAttributes>
           <displaynames>

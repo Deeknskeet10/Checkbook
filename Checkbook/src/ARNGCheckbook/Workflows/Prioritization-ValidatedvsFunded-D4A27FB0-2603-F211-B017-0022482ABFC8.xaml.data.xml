@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{d4a27fb0-2603-f211-b017-0022482abfc8}" Name="Prioritization - Validated vs Funded" Description="Prevent State Users from reducing Validated Amount below Funded Amount." xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <XamlFileName>/Workflows/Prioritization-ValidatedvsFunded-D4A27FB0-2603-F211-B017-0022482ABFC8.xaml</XamlFileName>
+  <Type>1</Type>
+  <Subprocess>0</Subprocess>
+  <Category>2</Category>
+  <Mode>1</Mode>
+  <Scope>4</Scope>
+  <OnDemand>0</OnDemand>
+  <TriggerOnCreate>0</TriggerOnCreate>
+  <TriggerOnDelete>0</TriggerOnDelete>
+  <AsyncAutodelete>0</AsyncAutodelete>
+  <SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure>
+  <StateCode>1</StateCode>
+  <StatusCode>2</StatusCode>
+  <RunAs>1</RunAs>
+  <IsTransacted>1</IsTransacted>
+  <IntroducedVersion>1.11.0.179</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <BusinessProcessType>0</BusinessProcessType>
+  <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
+  <ProcessTriggerScope>2</ProcessTriggerScope>
+  <ModernFlowType>0</ModernFlowType>
+  <PrimaryEntity>book_Prioritization</PrimaryEntity>
+  <LocalizedNames>
+    <LocalizedName languagecode="1033" description="Prioritization - Validated vs Funded" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description languagecode="1033" description="Prevent State Users from reducing Validated Amount below Funded Amount." />
+  </Descriptions>
+  <labels>
+    <steplabels id="{a58a5dc8-599d-485e-900a-d69e113a7172}">
+      <label languagecode="1033" description="Validated Amount cannot be less than Funded Amount" />
+    </steplabels>
+  </labels>
+</Workflow>

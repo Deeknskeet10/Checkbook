@@ -1842,7 +1842,7 @@
           <IsCustomField>0</IsCustomField>
           <IsAuditEnabled>1</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0</IntroducedVersion>
+          <IntroducedVersion>1.7.0.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <IsRenameable>0</IsRenameable>
           <CanModifySearchSettings>0</CanModifySearchSettings>
@@ -2038,7 +2038,7 @@
           <IsCustomField>0</IsCustomField>
           <IsAuditEnabled>1</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0</IntroducedVersion>
+          <IntroducedVersion>1.7.0.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <IsRenameable>0</IsRenameable>
           <CanModifySearchSettings>0</CanModifySearchSettings>

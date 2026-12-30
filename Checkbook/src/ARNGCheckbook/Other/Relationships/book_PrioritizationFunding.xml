@@ -162,7 +162,7 @@
   <EntityRelationship Name="book_realignmentitem_CreditPrioritizationFunding_book_prioritizationfunding">
     <EntityRelationshipType>OneToMany</EntityRelationshipType>
     <IsCustomizable>1</IsCustomizable>
-    <IntroducedVersion>1.0.0.8</IntroducedVersion>
+    <IntroducedVersion>1.11.0.144</IntroducedVersion>
     <IsHierarchical>0</IsHierarchical>
     <ReferencingEntityName>book_RealignmentItem</ReferencingEntityName>
     <ReferencedEntityName>book_PrioritizationFunding</ReferencedEntityName>
@@ -197,7 +197,7 @@
   <EntityRelationship Name="book_realignments_CreditPrioritizationFunding_book_prioritizationfunding">
     <EntityRelationshipType>OneToMany</EntityRelationshipType>
     <IsCustomizable>1</IsCustomizable>
-    <IntroducedVersion>1.0.0.8</IntroducedVersion>
+    <IntroducedVersion>1.11.0.144</IntroducedVersion>
     <IsHierarchical>0</IsHierarchical>
     <ReferencingEntityName>book_Realignments</ReferencingEntityName>
     <ReferencedEntityName>book_PrioritizationFunding</ReferencedEntityName>
@@ -232,7 +232,7 @@
   <EntityRelationship Name="book_realignments_DebitPrioritizationFunding_book_prioritizationfunding">
     <EntityRelationshipType>OneToMany</EntityRelationshipType>
     <IsCustomizable>1</IsCustomizable>
-    <IntroducedVersion>1.0.0.8</IntroducedVersion>
+    <IntroducedVersion>1.11.0.144</IntroducedVersion>
     <IsHierarchical>0</IsHierarchical>
     <ReferencingEntityName>book_Realignments</ReferencingEntityName>
     <ReferencedEntityName>book_PrioritizationFunding</ReferencedEntityName>
@@ -302,7 +302,7 @@
   <EntityRelationship Name="book_unfundedrequests_PrioritizationFunding_book_prioritizationfunding">
     <EntityRelationshipType>OneToMany</EntityRelationshipType>
     <IsCustomizable>1</IsCustomizable>
-    <IntroducedVersion>1.11.0.170</IntroducedVersion>
+    <IntroducedVersion>1.11.0.169</IntroducedVersion>
     <IsHierarchical>0</IsHierarchical>
     <ReferencingEntityName>book_UnfundedRequests</ReferencingEntityName>
     <ReferencedEntityName>book_PrioritizationFunding</ReferencedEntityName>

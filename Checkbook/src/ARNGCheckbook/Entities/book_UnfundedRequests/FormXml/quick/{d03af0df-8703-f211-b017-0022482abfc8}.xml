@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{d03af0df-8703-f211-b017-0022482abfc8}</formid>
+    <IntroducedVersion>1.11.0.179</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab id="{a30d9e8e-463a-4c28-889e-e12f1628e1d9}" showlabel="false" name="New Tab" labelid="{526c7903-6115-48af-af28-b0ac12bbd377}">
+          <labels>
+            <label description="New Tab" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="New Tab_section_3" id="efa6e1e4-be07-482d-b6bb-2b121c7ac5a6" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" labelid="{cd76ca03-6d49-4d30-92b2-45bcc759ba1d}">
+                  <labels>
+                    <label description="New Section" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row />
+                    <row>
+                      <cell id="{1471f4fe-839f-4d3f-9485-9fc0851f84e2}" locklevel="0" colspan="1" rowspan="1" labelid="{51e63891-4865-417c-96cd-85662429944a}">
+                        <labels>
+                          <label description="Requirement" languagecode="1033" />
+                        </labels>
+                        <control id="book_requirement" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="book_requirement" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a982b8b9-7147-4be4-a5b4-42324843f78f}" locklevel="0" colspan="1" rowspan="1" labelid="{993f1f2d-6c46-4c37-a6df-c049ab920eb6}">
+                        <labels>
+                          <label description="Priority" languagecode="1033" />
+                        </labels>
+                        <control id="book_priority" classid="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}" datafieldname="book_priority" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2b1b3a59-7860-4f53-af43-360978e64bcf}" locklevel="0" colspan="1" rowspan="1" labelid="{a3d87235-5937-435f-a3c2-4c6d58b47653}">
+                        <labels>
+                          <label description="Drop Dead Date" languagecode="1033" />
+                        </labels>
+                        <control id="book_dropdeaddate" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="book_dropdeaddate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ba1d4069-80c0-42f3-8306-bf0f278c4000}" locklevel="0" colspan="1" rowspan="1" labelid="{da79d103-262b-4042-94c6-07039d5c36d6}">
+                        <labels>
+                          <label description="OPR Process" languagecode="1033" />
+                        </labels>
+                        <control id="book_oprprocess" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="book_oprprocess" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{019320cf-fe8c-4ba7-9a6d-3057617ad7d5}" locklevel="0" colspan="1" rowspan="1" labelid="{4137bca0-6d10-4672-9d5c-8f9bfe05d835}">
+                        <labels>
+                          <label description="Total Unfunded" languagecode="1033" />
+                        </labels>
+                        <control id="book_unfundedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_unfundedamount" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3137dcdf-a9dd-4cad-aac0-b3dd7b091f8e}" locklevel="0" colspan="1" rowspan="1" labelid="{d6798a69-5967-4312-aa14-2ff68a8e2d62}">
+                        <labels>
+                          <label description="Total Validated" languagecode="1033" />
+                        </labels>
+                        <control id="book_totalvalidatedamount" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="book_totalvalidatedamount" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <DisplayConditions Order="2" FallbackForm="true">
+        <Role Id="{3ad34171-2f9f-de5b-2154-2ee0c488081d}" />
+        <Role Id="{627090ff-40a3-4053-8790-584edc5be201}" />
+        <Role Id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
+        <Role Id="{068b90a4-b683-92d2-2c7f-90a232d5dcce}" />
+        <Role Id="{60c2db2f-9551-bf4e-0504-94e3c2b255e8}" />
+      </DisplayConditions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="QV - Parent UFR" languagecode="1033" />
+    </LocalizedNames>
+  </systemform>
+</forms>

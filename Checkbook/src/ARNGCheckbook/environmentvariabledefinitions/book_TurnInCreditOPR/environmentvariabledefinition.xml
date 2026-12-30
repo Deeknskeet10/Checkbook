@@ -1,4 +1,5 @@
 <environmentvariabledefinition schemaname="book_TurnInCreditOPR">
+  <defaultvalue>0978f45b-9ce7-f111-84e9-0022482abfc8</defaultvalue>
   <description default="Which OPR should Turn-ins go to - determines the LOA to be used.">
     <label description="Which OPR should Turn-ins go to - determines the LOA to be used." languagecode="1033" />
   </description>

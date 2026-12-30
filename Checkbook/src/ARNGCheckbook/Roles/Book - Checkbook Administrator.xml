@@ -81,7 +81,6 @@
     <RolePrivilege name="prvAppendbook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvAppendbook_LIN" level="Global" />
     <RolePrivilege name="prvAppendbook_LINRequests" level="Global" />
-    <RolePrivilege name="prvAppendbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAppendbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAppendbook_MDEP" level="Global" />
     <RolePrivilege name="prvAppendbook_ObligationAuthority" level="Global" />
@@ -550,7 +549,6 @@
     <RolePrivilege name="prvAppendTobook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvAppendTobook_LIN" level="Global" />
     <RolePrivilege name="prvAppendTobook_LINRequests" level="Global" />
-    <RolePrivilege name="prvAppendTobook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAppendTobook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAppendTobook_MDEP" level="Global" />
     <RolePrivilege name="prvAppendTobook_ObligationAuthority" level="Global" />
@@ -1031,7 +1029,6 @@
     <RolePrivilege name="prvAssignbook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvAssignbook_Item" level="Global" />
     <RolePrivilege name="prvAssignbook_ItemizedDetails" level="Global" />
-    <RolePrivilege name="prvAssignbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvAssignbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvAssignbook_MDEP" level="Global" />
     <RolePrivilege name="prvAssignbook_ObligationAuthority" level="Global" />
@@ -1368,7 +1365,6 @@
     <RolePrivilege name="prvCreatebook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvCreatebook_LIN" level="Global" />
     <RolePrivilege name="prvCreatebook_LINRequests" level="Global" />
-    <RolePrivilege name="prvCreatebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvCreatebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvCreatebook_MDEP" level="Global" />
     <RolePrivilege name="prvCreatebook_ObligationAuthority" level="Global" />
@@ -1869,7 +1865,6 @@
     <RolePrivilege name="prvDeletebook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvDeletebook_Item" level="Global" />
     <RolePrivilege name="prvDeletebook_ItemizedDetails" level="Global" />
-    <RolePrivilege name="prvDeletebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvDeletebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvDeletebook_MDEP" level="Global" />
     <RolePrivilege name="prvDeletebook_ObligationAuthority" level="Global" />
@@ -2391,7 +2386,6 @@
     <RolePrivilege name="prvReadbook_Ledger" level="Global" />
     <RolePrivilege name="prvReadbook_LIN" level="Global" />
     <RolePrivilege name="prvReadbook_LINRequests" level="Global" />
-    <RolePrivilege name="prvReadbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvReadbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvReadbook_MDEP" level="Global" />
     <RolePrivilege name="prvReadbook_ObligationAuthority" level="Global" />
@@ -2896,7 +2890,6 @@
     <RolePrivilege name="prvSharebook_GFEBSOBSDOC" level="Global" />
     <RolePrivilege name="prvSharebook_Item" level="Global" />
     <RolePrivilege name="prvSharebook_ItemizedDetails" level="Global" />
-    <RolePrivilege name="prvSharebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvSharebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvSharebook_MDEP" level="Global" />
     <RolePrivilege name="prvSharebook_ObligationAuthority" level="Global" />
@@ -3226,7 +3219,6 @@
     <RolePrivilege name="prvWritebook_ItemizedDetails" level="Global" />
     <RolePrivilege name="prvWritebook_LIN" level="Global" />
     <RolePrivilege name="prvWritebook_LINRequests" level="Global" />
-    <RolePrivilege name="prvWritebook_LocalityPay" level="Global" />
     <RolePrivilege name="prvWritebook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvWritebook_MDEP" level="Global" />
     <RolePrivilege name="prvWritebook_ObligationAuthority" level="Global" />

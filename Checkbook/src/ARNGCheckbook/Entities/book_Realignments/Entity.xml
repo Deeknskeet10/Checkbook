@@ -603,7 +603,7 @@
           <IsCustomField>1</IsCustomField>
           <IsAuditEnabled>0</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0.0.8</IntroducedVersion>
+          <IntroducedVersion>1.11.0.144</IntroducedVersion>
           <IsCustomizable>1</IsCustomizable>
           <IsRenameable>1</IsRenameable>
           <CanModifySearchSettings>1</CanModifySearchSettings>
@@ -920,7 +920,7 @@
           <IsCustomField>1</IsCustomField>
           <IsAuditEnabled>0</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0.0.8</IntroducedVersion>
+          <IntroducedVersion>1.11.0.144</IntroducedVersion>
           <IsCustomizable>1</IsCustomizable>
           <IsRenameable>1</IsRenameable>
           <CanModifySearchSettings>1</CanModifySearchSettings>
@@ -2669,7 +2669,7 @@
           <IsCustomField>0</IsCustomField>
           <IsAuditEnabled>1</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0</IntroducedVersion>
+          <IntroducedVersion>1.0.0.3</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <IsRenameable>0</IsRenameable>
           <CanModifySearchSettings>0</CanModifySearchSettings>
@@ -2865,7 +2865,7 @@
           <IsCustomField>0</IsCustomField>
           <IsAuditEnabled>1</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0</IntroducedVersion>
+          <IntroducedVersion>1.0.0.3</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <IsRenameable>0</IsRenameable>
           <CanModifySearchSettings>0</CanModifySearchSettings>
@@ -2939,11 +2939,11 @@
           <IntroducedVersion>1.9.6.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_newdebitedloa</AttributeName>
-            <AttributeName>book_creditedmdep</AttributeName>
-            <AttributeName>overriddencreatedon</AttributeName>
             <AttributeName>book_newcreditedloa</AttributeName>
+            <AttributeName>book_creditedmdep</AttributeName>
             <AttributeName>book_debitedmdep</AttributeName>
+            <AttributeName>book_newdebitedloa</AttributeName>
+            <AttributeName>overriddencreatedon</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="uniqueRealignments" languagecode="1033" />

@@ -1783,7 +1783,7 @@
           <IsCustomField>0</IsCustomField>
           <IsAuditEnabled>1</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0</IntroducedVersion>
+          <IntroducedVersion>1.2.1.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <IsRenameable>0</IsRenameable>
           <CanModifySearchSettings>0</CanModifySearchSettings>
@@ -1979,7 +1979,7 @@
           <IsCustomField>0</IsCustomField>
           <IsAuditEnabled>1</IsAuditEnabled>
           <IsSecured>0</IsSecured>
-          <IntroducedVersion>1.0</IntroducedVersion>
+          <IntroducedVersion>1.2.1.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <IsRenameable>0</IsRenameable>
           <CanModifySearchSettings>0</CanModifySearchSettings>
@@ -2063,6 +2063,7 @@
       <IsDocumentRecommendationsEnabled>0</IsDocumentRecommendationsEnabled>
       <IsBPFEntity>0</IsBPFEntity>
       <OwnershipTypeMask>UserOwned</OwnershipTypeMask>
+      <EntityMask>ActivityPointer</EntityMask>
       <IsAuditEnabled>1</IsAuditEnabled>
       <IsRetrieveAuditEnabled>0</IsRetrieveAuditEnabled>
       <IsRetrieveMultipleAuditEnabled>0</IsRetrieveMultipleAuditEnabled>

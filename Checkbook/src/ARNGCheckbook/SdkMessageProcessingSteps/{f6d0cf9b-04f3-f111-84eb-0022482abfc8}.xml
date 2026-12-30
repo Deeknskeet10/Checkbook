@@ -17,14 +17,5 @@
   <IsHidden>0</IsHidden>
   <SupportedDeployment>0</SupportedDeployment>
   <IntroducedVersion>1.0</IntroducedVersion>
-  <SdkMessageProcessingStepImages>
-    <SdkMessageProcessingStepImage Name="PreImage">
-      <SdkMessageProcessingStepImageId>{e9507bc8-04f3-f111-84eb-0022482abfc8}</SdkMessageProcessingStepImageId>
-      <Attributes>book_staterequirement,book_prioritizationfunding,book_requirementfunding,book_ufrtype</Attributes>
-      <EntityAlias>PreImage</EntityAlias>
-      <ImageType>0</ImageType>
-      <MessagePropertyName>Target</MessagePropertyName>
-      <IsCustomizable>1</IsCustomizable>
-    </SdkMessageProcessingStepImage>
-  </SdkMessageProcessingStepImages>
+  <SdkMessageProcessingStepImages />
 </SdkMessageProcessingStep>

@@ -256,7 +256,6 @@
     <RolePrivilege name="prvReadbook_Ledger" level="Global" />
     <RolePrivilege name="prvReadbook_LIN" level="Global" />
     <RolePrivilege name="prvReadbook_LINRequests" level="Global" />
-    <RolePrivilege name="prvReadbook_LocalityPay" level="Global" />
     <RolePrivilege name="prvReadbook_LOEFocusArea" level="Global" />
     <RolePrivilege name="prvReadbook_MDEP" level="Global" />
     <RolePrivilege name="prvReadbook_ObligationAuthority" level="Global" />

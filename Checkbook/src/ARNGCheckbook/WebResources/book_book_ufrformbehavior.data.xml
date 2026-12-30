@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{df4e220b-8b03-f211-b017-0022482abfc8}</WebResourceId>
+  <Name>book_book_ufrformbehavior</Name>
+  <DisplayName>UFR Form Switch</DisplayName>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>1.11.0.179</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/book_book_ufrformbehaviorDF4E220B-8B03-F211-B017-0022482ABFC8</FileName>
+</WebResource>

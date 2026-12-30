@@ -1342,11 +1342,11 @@
           <IntroducedVersion>1.0.0.1</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_item</AttributeName>
-            <AttributeName>book_requirement</AttributeName>
             <AttributeName>book_country</AttributeName>
             <AttributeName>book_tdc</AttributeName>
+            <AttributeName>book_requirement</AttributeName>
             <AttributeName>book_lin</AttributeName>
+            <AttributeName>book_item</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="New ReqDet Key" languagecode="1033" />
@@ -1358,9 +1358,9 @@
           <IntroducedVersion>1.11.0.102</IntroducedVersion>
           <IsCustomizable>0</IsCustomizable>
           <EntityKeyAttributes>
-            <AttributeName>book_item</AttributeName>
             <AttributeName>book_requirement</AttributeName>
             <AttributeName>book_tdc</AttributeName>
+            <AttributeName>book_item</AttributeName>
           </EntityKeyAttributes>
           <displaynames>
             <displayname description="ReqDet Key" languagecode="1033" />

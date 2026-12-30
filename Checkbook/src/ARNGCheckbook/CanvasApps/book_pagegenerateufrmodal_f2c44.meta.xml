@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>book_pagegenerateufrmodal_f2c44</Name>
-  <AppVersion>2026-12-12T23:38:05Z</AppVersion>
+  <AppVersion>2026-12-22T22:13:38Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>3.26013.14.0</CreatedByClientVersion>
   <MinClientVersion>3.26013.14.0</MinClientVersion>
@@ -14,14 +14,13 @@
   <CommitMessage></CommitMessage>
   <Publisher></Publisher>
   <AuthorizationReferences>[]</AuthorizationReferences>
-  <ConnectionReferences>{"128a9326-a9c7-4d3f-826c-babf6f41d763":{"id":"/providers/microsoft.powerapps/apis/shared_logicflows","displayName":"Logic flows","iconUri":"https://connectorsiconsfairfax.z5.web.core.usgovcloudapi.net/v1.0.1774/1.0.1774.4397/logicflows/icon.png","dataSources":["UFR-GenerateAllRequests"],"dependencies":["280a3403-30e8-4027-94d4-e1797ebaf6df"],"dependents":[],"parameterHints":{"workflowName":{"value":"3cd1b857-77de-4967-9c03-39a12440aec3"},"workflowEntityId":{"value":"b1f99834-5207-f111-8406-001dd8204135"},"workflowDisplayName":{"value":"UFR - Generate All Requests"},"280a3403-30e8-4027-94d4-e1797ebaf6df":{"value":"shared_commondataserviceforapps"}},"parameterHintsV2":{"workflowName":{"value":"3cd1b857-77de-4967-9c03-39a12440aec3"},"workflowEntityId":{"value":"b1f99834-5207-f111-8406-001dd8204135"},"workflowDisplayName":{"value":"UFR - Generate All Requests"},"shared_commondataserviceforapps":{"value":"280a3403-30e8-4027-94d4-e1797ebaf6df"}},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Standard","actions":["Run"]},"280a3403-30e8-4027-94d4-e1797ebaf6df":{"id":"/providers/microsoft.powerapps/apis/shared_commondataserviceforapps","displayName":"Microsoft Dataverse","iconUri":"https://gov.static.powerapps.us/resource/ppcr/releases/v1.0.1835/1.0.1835.5113/commondataserviceforapps/icon.png","dataSources":[],"dependencies":[],"dependents":["128a9326-a9c7-4d3f-826c-babf6f41d763"],"parameterHints":{},"parameterHintsV2":{},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Premium"}}</ConnectionReferences>
+  <ConnectionReferences>{"128a9326-a9c7-4d3f-826c-babf6f41d763":{"id":"/providers/microsoft.powerapps/apis/shared_logicflows","displayName":"Logic flows","iconUri":"https://static.powerapps.com/resource/ppcr/releases/v1.0.1827/1.0.1827.4908/logicflows/icon.png","dataSources":["UFR-GenerateAllRequests"],"dependencies":["280a3403-30e8-4027-94d4-e1797ebaf6df"],"dependents":[],"parameterHints":{"workflowName":{"value":"393699df-c4fa-4f10-936c-44cd5071c453"},"workflowEntityId":{"value":"b1f99834-5207-f111-8406-001dd8204135"},"workflowDisplayName":{"value":"UFR - Generate All Requests"},"280a3403-30e8-4027-94d4-e1797ebaf6df":{"value":"shared_commondataserviceforapps"}},"parameterHintsV2":{"workflowName":{"value":"393699df-c4fa-4f10-936c-44cd5071c453"},"workflowEntityId":{"value":"b1f99834-5207-f111-8406-001dd8204135"},"workflowDisplayName":{"value":"UFR - Generate All Requests"},"shared_commondataserviceforapps":{"value":"280a3403-30e8-4027-94d4-e1797ebaf6df"}},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Standard","actions":["Run"]},"280a3403-30e8-4027-94d4-e1797ebaf6df":{"id":"/providers/microsoft.powerapps/apis/shared_commondataserviceforapps","displayName":"Microsoft Dataverse","iconUri":"https://static.powerapps.com/resource/ppcr/releases/v1.0.1836/1.0.1836.5148/commondataserviceforapps/icon.png","dataSources":[],"dependencies":[],"dependents":["128a9326-a9c7-4d3f-826c-babf6f41d763"],"parameterHints":{},"parameterHintsV2":{},"isOnPremiseConnection":false,"bypassConsent":false,"dataSets":{},"apiTier":"Premium"}}</ConnectionReferences>
   <DatabaseReferences>{}</DatabaseReferences>
   <AppComponents>[]</AppComponents>
   <AppComponentDependencies>[]</AppComponentDependencies>
   <CanConsumeAppPass>1</CanConsumeAppPass>
   <CanvasAppType>2</CanvasAppType>
   <BypassConsent>0</BypassConsent>
-  <AdminControlBypassConsent>0</AdminControlBypassConsent>
   <EmbeddedApp xsi:nil="true"></EmbeddedApp>
   <IntroducedVersion>1.0</IntroducedVersion>
   <CdsDependencies>{"cdsdependencies":[{"componenttype":29,"dependencyid":"b1f99834-5207-f111-8406-001dd8204135","componenttypeplatformname":"Workflow"}]}</CdsDependencies>
