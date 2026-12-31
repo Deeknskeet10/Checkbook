@@ -672,6 +672,10 @@ export const CHIP_HUES: Record<string, string> = {
   lin: "#0891b2",
   country: "#65a30d",
   fundCenter: "#92400e",
+  riskHigh: "#dc2626",
+  riskMedium: "#f97316",
+  riskLow: "#9ca3af",
+  unresourcedActions: "#2563eb",
 };
 
 export type StatusKind = "success" | "warning" | "danger" | "info" | "neutral";
