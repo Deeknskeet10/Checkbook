@@ -6,11 +6,12 @@ environment up to `main`. Derived from [`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTR
 and the changes landed since the last merge (`d75d195`).
 
 > **UFR Accept / Reject and NPM amount, 2026-12-30:** in this order:
-> 1. Columns on Unfunded Requests: `book_newstateaction` (done in Dev), `book_npmunfundedamount`, `book_npmfundedbaseline`.
->    Then the new `book_unfundedamount` formula. See PLUGIN-REGISTRATION.md → Unfunded Requests.
+> 1. Columns on Unfunded Requests: `book_newstateaction` (done in Dev; add 3 = OPR UFR Completed),
+>    `book_npmunfundedamount`, `book_finalunfundedamount`, `book_npmfundedbaseline`. No formula change. See PLUGIN-REGISTRATION.md → Unfunded Requests.
 > 2. Update the assembly and three step filters: `UnfundedRequestProcess`, `UnfundedRequestActions`, `UnfundedRequestRollup` (Update).
+>    Add `book_finalunfundedamount` to the Process and Rollup filters, `book_outcome` to Actions.
 >    In the first two, `book_staterecommendation` replaces `book_fundcenterreview`.
-> 3. Import `ARNGCheckbookExtensions.zip` (UfrApprovalProcess 0.2.1, UnfundedRequestsGridOpr 0.3.0). They cannot load before step 1.
+> 3. Import `ARNGCheckbookExtensions.zip` (UfrApprovalProcess 0.2.3, UnfundedRequestsGridOpr 0.4.0). They cannot load before step 1.
 > 4. Bulk edit existing active FY27 State UFRs: set the new State Action to Pending. The plugin works out the right value.
 >    State UFRs already past State Input go back to it: send them forward once more; later decisions are kept.
 > 5. *Prioritization - Deactivation* flow: its activate branch must skip FY27 UFRs, or it restarts rejected ones as Pending.

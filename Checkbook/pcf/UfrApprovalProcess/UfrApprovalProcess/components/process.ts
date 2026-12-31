@@ -30,6 +30,8 @@ const STATE_APPROVED = 3;
 const NPM_REJECT = 1;
 /** book_newstateaction (book_fy27stateaction): 0 Pending, 1 Accepted, 2 Rejected. */
 const STATUS_REJECTED = 2;
+const STATUS_ACCEPTED = 1;
+const STATUS_OPR_COMPLETED = 3;
 const OPR_NPM_INPUT = 1;
 const OPR_ADJUDICATION = 3;
 
@@ -145,7 +147,9 @@ const OPR_STEPS: Step[] = [
     label: "NPM Input",
     roles: NPM_ROLES,
     who: "Only NPMs or Checkbook Administrators can give the NPM recommendation.",
-    hint: "Fill in and save Priority, Risk Statement and Justification first. Every recommendation goes to the RI.",
+    hint:
+      "Accept or reject every State UFR, and fill in and save Priority, Risk Statement and Justification first. " +
+      "Every recommendation goes to the RI, and the NPM amounts are then final.",
     choices: [
       { label: "Send for RI Validation", tone: "go", patch: { [COL.npm]: 3 } },
       { label: "Fund Internal to OPR", tone: "internal", patch: { [COL.npm]: 2 } },
@@ -168,7 +172,9 @@ const OPR_STEPS: Step[] = [
     label: "UFR Adjudication",
     roles: ADJUDICATOR_ROLES,
     who: "Only Budget Executors or Checkbook Administrators can adjudicate a UFR.",
-    hint: "Fill in and save Outcome Amount and Outcome Narrative first. The outcome also goes to the State UFRs.",
+    hint:
+      "Fill in and save Outcome Narrative first. Outcome Amount is the total of the State UFRs' final amounts " +
+      "(enter it only when there are no State UFRs). The outcome also goes to the State UFRs.",
     choices: [
       { label: "Approve / Fully Fund", tone: "go", patch: { [COL.outcome]: 0 } },
       { label: "Approve / Partially Fund", tone: "go", patch: { [COL.outcome]: 1 } },
@@ -210,7 +216,8 @@ export function viewOf(rec: ComponentFramework.WebApi.Entity): UfrProcessView {
   if (rec[COL.type] === TYPE_STATE) {
     const stage = isNumber(rec[COL.stateProcess]) ? rec[COL.stateProcess] : 1;
     const denied = outcomeDenied || rec[COL.decisionStatus] === STATUS_REJECTED;
-    const decided = !denied && isNumber(rec[COL.npmState]);
+    const oprCompleted = !denied && rec[COL.decisionStatus] === STATUS_OPR_COMPLETED;
+    const decided = !denied && (isNumber(rec[COL.npmState]) || oprCompleted);
     const closed = inactive && !denied;
     const npmComment = commentText(rec[COL.npmComment]);
     const withNpm = stage === STATE_APPROVED;
@@ -223,7 +230,10 @@ export function viewOf(rec: ComponentFramework.WebApi.Entity): UfrProcessView {
           : narrative,
       comment:
         denied || decided || closed || !received ? null : { from: withNpm ? "State" : "NPM", text: received },
-      resultText: status && `State Action: ${status}`,
+      resultText:
+        status &&
+        `State Action: ${status}` +
+          (rec[COL.decisionStatus] === STATUS_ACCEPTED ? ". Awaiting the OPR UFR decision." : ""),
       steps: STATE_STEPS,
       current: decided ? STATE_STEPS.length - 1 : stage - 1,
       completed: decided,

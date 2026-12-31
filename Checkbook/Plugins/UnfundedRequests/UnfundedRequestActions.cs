@@ -15,7 +15,7 @@ namespace Checkbook.Plugins.UnfundedRequests
     ///
     /// Register (see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   Message=Update, entity book_unfundedrequests, Stage=PostOperation, Mode=Sync
-    ///   FilteringAttributes: book_staterecommendation, book_stateaction, book_npmstaterecommendation
+    ///   FilteringAttributes: book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_outcome
     /// </summary>
     public class UnfundedRequestActions : PluginBase
     {
@@ -29,6 +29,8 @@ namespace Checkbook.Plugins.UnfundedRequests
             if (context.Stage != 40) return; // PostOperation only
 
             var target = GetTarget(context);
+            if (target.Contains(UnfundedRequestsAttributes.Outcome)) MarkStateUfrs(service, target);
+
             var narrative = RejectionNarrative(target);
             if (narrative == null) return;
 
@@ -57,6 +59,36 @@ namespace Checkbook.Plugins.UnfundedRequests
             };
             UfrRules.SetActive(update, false);
             system.Update(update);
+        }
+
+        /// <summary>
+        /// When an OPR UFR gets its final Outcome, its active State UFRs become "OPR UFR Completed"; when the
+        /// Outcome is set back to Awaiting Decision they return to Pending / Accepted.
+        /// </summary>
+        private static void MarkStateUfrs(IOrganizationService service, Entity target)
+        {
+            var system = ElevatedService.ForAuthorizedDecision(service);
+            var completed = UfrRules.IsFinalOutcome(UfrProcess.ValueOf(target, UnfundedRequestsAttributes.Outcome));
+            var query = new QueryExpression(EntityNames.UnfundedRequests)
+            {
+                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.DecisionStatus,
+                    UnfundedRequestsAttributes.NPMStateRecommendation),
+            };
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.HigherLevelUFR, ConditionOperator.Equal, target.Id);
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State);
+            query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
+
+            // Only an OPR UFR has State UFRs under it, so no type check on the parent.
+            foreach (var child in system.RetrieveMultiple(query).Entities)
+            {
+                var status = completed ? StateDecisionStatusValues.OprCompleted
+                    : UfrRules.IsNpmAccepted(child) ? StateDecisionStatusValues.Accepted : StateDecisionStatusValues.Pending;
+                if (UfrProcess.ValueOf(child, UnfundedRequestsAttributes.DecisionStatus) == status) continue;
+                system.Update(new Entity(EntityNames.UnfundedRequests, child.Id)
+                {
+                    [UnfundedRequestsAttributes.DecisionStatus] = new OptionSetValue(status),
+                });
+            }
         }
 
         private static string RejectionNarrative(Entity target)

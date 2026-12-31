@@ -90,9 +90,13 @@ namespace Checkbook.Plugins.UnfundedRequests
             if (UfrRules.IsLegacyPrioritization(prio)) { tracing.Trace("Legacy FY — left to the generation flows."); return; }
 
             var existing = FindStateUfr(service, prioId);
-            var accepted = NumericHelper.ToDecimal(existing, UnfundedRequestsAttributes.NpmUnfundedAmount) != null;
-            var unfunded = accepted ? UfrRules.StateUfrUnfunded(existing) : UfrRules.PrioritizationUnfunded(prio);
-            if (unfunded <= 0m)
+            var unfunded = UfrRules.PrioritizationUnfunded(prio);
+            // Fully funded, or everything the NPM / BE approved has been funded. An approved 0 stays open.
+            var approvedFunded = existing != null && UfrRules.IsNpmAccepted(existing) &&
+                (NumericHelper.ToDecimal(existing, UnfundedRequestsAttributes.FinalUnfundedAmount) ?? 0m) > 0m &&
+                UfrRules.Remaining(existing, unfunded,
+                    NumericHelper.ToDecimal(prio, PrioritizationAttributes.FundedAmountTDP) ?? 0m) <= 0m;
+            if (unfunded <= 0m || approvedFunded)
             {
                 DeactivateStateUfr(service, existing, tracing);
                 return;
@@ -242,8 +246,8 @@ namespace Checkbook.Plugins.UnfundedRequests
                     {
                         CommonAttributes.StateCode,
                         UnfundedRequestsAttributes.HigherLevelUFR,
-                        UnfundedRequestsAttributes.UnfundedAmount,
-                        UnfundedRequestsAttributes.NpmUnfundedAmount,
+                        UnfundedRequestsAttributes.FinalUnfundedAmount,
+                        UnfundedRequestsAttributes.NpmFundedBaseline,
                     },
                 },
                 TopCount = 1,

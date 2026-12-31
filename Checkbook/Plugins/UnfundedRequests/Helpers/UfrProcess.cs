@@ -51,6 +51,10 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         public static readonly string[] NpmRoles = { RoleNames.NPM, RoleNames.CheckbookAdministrator };
         private static readonly string[] RiRoles = { RoleNames.ResourceIntegrator, RoleNames.CheckbookAdministrator };
 
+        /// <summary>May lower a State UFR's final unfunded amount during the OPR review.</summary>
+        public static readonly string[] FinalAmountRoles =
+            { RoleNames.BudgetExecutor, RoleNames.ResourceIntegrator, RoleNames.CheckbookAdministrator };
+
         /// <summary>The final adjudication of an OPR UFR.</summary>
         public static readonly string[] AdjudicatorRoles = { RoleNames.BudgetExecutor, RoleNames.CheckbookAdministrator };
 

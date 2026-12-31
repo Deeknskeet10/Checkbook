@@ -480,8 +480,8 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
                     <span className={styles.amount}>{formatMoney(pending.amounts.validated)}</span>
                     <span>Funded Amount</span>
                     <span className={styles.amount}>{formatMoney(pending.amounts.funded)}</span>
-                    <span>Unfunded Amount</span>
-                    <MoneyInput label="Unfunded Amount" value={amount} disabled={busy} onChange={setAmount} />
+                    <span>NPM Unfunded Amount</span>
+                    <MoneyInput label="NPM Unfunded Amount" value={amount} disabled={busy} onChange={setAmount} />
                   </div>
                   <span>
                     {pending.amounts.unfunded > 0

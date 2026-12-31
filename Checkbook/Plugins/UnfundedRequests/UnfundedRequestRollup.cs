@@ -24,7 +24,7 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// Registration (Plugin Registration Tool — see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   • Create — book_unfundedrequests — PostOperation, Sync
     ///   • Update — book_unfundedrequests — PostOperation, Sync
-    ///       FilteringAttributes: book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount
+    ///       FilteringAttributes: book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount, book_finalunfundedamount
     ///       PreImage "PreImage": book_higherlevelufr
     ///   • Delete — book_unfundedrequests — PostOperation, Sync
     ///       PreImage "PreImage": book_higherlevelufr

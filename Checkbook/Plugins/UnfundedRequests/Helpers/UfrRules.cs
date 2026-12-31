@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xrm.Sdk;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
@@ -43,14 +44,37 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             return value > 0m ? value : 0m;
         }
 
-        /// <summary>
-        /// A State UFR's unfunded amount as the UFR shows it: its <c>book_unfundedamount</c> formula, which is
-        /// what is left of the NPM's amount once accepted.
-        /// </summary>
-        public static decimal StateUfrUnfunded(Entity ufr)
+        /// <summary>UFR columns <see cref="Remaining"/> reads.</summary>
+        public static readonly string[] RemainingColumns =
         {
-            var value = NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.UnfundedAmount) ?? 0m;
-            return value > 0m ? value : 0m;
+            UnfundedRequestsAttributes.NPMStateRecommendation,
+            UnfundedRequestsAttributes.NpmUnfundedAmount,
+            UnfundedRequestsAttributes.FinalUnfundedAmount,
+            UnfundedRequestsAttributes.NpmFundedBaseline,
+        };
+
+        public static bool IsNpmAccepted(Entity ufr)
+        {
+            return ufr?.GetAttributeValue<OptionSetValue>(UnfundedRequestsAttributes.NPMStateRecommendation)?.Value ==
+                   NpmStateRecommendationValues.Accept;
+        }
+
+        /// <summary>
+        /// What a State UFR still counts for on its OPR UFR. Until the NPM accepts, its Prioritization's unfunded
+        /// amount. After that, the final amount less whatever was funded since the NPM accepted, never more than
+        /// the unfunded amount. <paramref name="funded"/> and <paramref name="unfunded"/> are the Prioritization's.
+        /// </summary>
+        public static decimal Remaining(Entity ufr, decimal unfunded, decimal funded)
+        {
+            var final = NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.FinalUnfundedAmount);
+            if (!IsNpmAccepted(ufr) || final == null) return unfunded;
+            var baseline = NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.NpmFundedBaseline) ?? funded;
+            return Math.Max(0m, Math.Min(unfunded, final.Value - (funded - baseline)));
+        }
+
+        public static bool IsFinalOutcome(int? outcome)
+        {
+            return outcome != null && outcome != UfrOutcomeValues.AwaitingDecision;
         }
 
         /// <summary>RF unfunded amount: Max(0, book_newvalidatedamount − book_newfundedamount), as its formula.</summary>

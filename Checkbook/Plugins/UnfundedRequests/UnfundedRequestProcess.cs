@@ -26,8 +26,8 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// <list type="bullet">
     ///   <item>each step is Send Forward / Accept or Reject. A rejection needs no required columns or spend plan;</item>
     ///   <item>going forward from State Approval, and NPM Accept, need the spend plan (<see cref="UfrSpendPlan"/>);</item>
-    ///   <item>NPM Accept confirms <c>book_npmunfundedamount</c>: above 0, at most requested − funded. Left out,
-    ///   it is the current unfunded amount. NPMs may change it while the UFR stays accepted;</item>
+    ///   <item>amounts: see <see cref="ApplyAmounts"/>. NPM Accept confirms <c>book_npmunfundedamount</c> (above 0,
+    ///   at most requested − funded); the BE or RI may then lower <c>book_finalunfundedamount</c>;</item>
     ///   <item>reactivating starts it over at State Input as Pending (<see cref="Reopen"/>);</item>
     ///   <item>only a Checkbook Administrator can clear a decision.</item>
     /// </list>
@@ -40,7 +40,7 @@ namespace Checkbook.Plugins.UnfundedRequests
     /// Register (see PLUGIN-REGISTRATION.md → Unfunded Requests), Update of book_unfundedrequests, PreOperation, Sync, no images.
     ///   FilteringAttributes: book_staterecommendation, book_stateaction, book_npmstaterecommendation,
     ///   book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess,
-    ///   book_newstateaction, book_npmunfundedamount, book_npmfundedbaseline, statecode
+    ///   book_newstateaction, book_npmunfundedamount, book_finalunfundedamount, book_npmfundedbaseline, statecode
     /// </summary>
     public class UnfundedRequestProcess : PluginBase
     {
@@ -65,7 +65,7 @@ namespace Checkbook.Plugins.UnfundedRequests
                 if (IsReopening(context, target)) return;
                 if (UfrProcess.ValueOf(target, CommonAttributes.StateCode) == StateCodeValues.Active && !UfrRules.IsActive(stored))
                 {
-                    Reopen(service, target);
+                    Reopen(service, target, stored);
                     return;
                 }
             }
@@ -89,6 +89,7 @@ namespace Checkbook.Plugins.UnfundedRequests
                 [UnfundedRequestsAttributes.Outcome] = new OptionSetValue(UfrOutcomeValues.AwaitingDecision),
                 [UnfundedRequestsAttributes.OutcomeNarrative] = null,
                 [UnfundedRequestsAttributes.NpmUnfundedAmount] = null,
+                [UnfundedRequestsAttributes.FinalUnfundedAmount] = null,
                 [UnfundedRequestsAttributes.NpmFundedBaseline] = null,
                 [UnfundedRequestsAttributes.StateProcessStateComment] = null,
                 [UnfundedRequestsAttributes.StateProcess] = new OptionSetValue(UfrStateProcessValues.StateInput),
@@ -100,9 +101,16 @@ namespace Checkbook.Plugins.UnfundedRequests
         /// Clears the earlier review of a State UFR that is being reactivated. Runs as SYSTEM: whoever
         /// reactivates it may have no update right on the secured decision columns.
         /// </summary>
-        private static void Reopen(IOrganizationService service, Entity target)
+        private static void Reopen(IOrganizationService service, Entity target, Entity stored)
         {
             var restarted = Restarted(target.Id);
+            var prio = PrioritizationOf(service, stored);
+            if (prio != null)
+            {
+                var unfunded = Math.Round(UfrRules.PrioritizationUnfunded(prio), 2);
+                restarted[UnfundedRequestsAttributes.NpmUnfundedAmount] = unfunded;
+                restarted[UnfundedRequestsAttributes.FinalUnfundedAmount] = unfunded;
+            }
             foreach (var column in restarted.Attributes.Keys) target.Attributes.Remove(column);
             ElevatedService.ForAuthorizedDecision(service).Update(restarted);
         }
@@ -130,6 +138,9 @@ namespace Checkbook.Plugins.UnfundedRequests
                 UnfundedRequestsAttributes.FiscalYear,
                 UnfundedRequestsAttributes.Prioritization,
                 UnfundedRequestsAttributes.NpmUnfundedAmount,
+                UnfundedRequestsAttributes.FinalUnfundedAmount,
+                UnfundedRequestsAttributes.DecisionStatus,
+                UnfundedRequestsAttributes.HigherLevelUFR,
                 CommonAttributes.StateCode);
             columns.AddColumns(UfrProcess.State.Concat(UfrProcess.Opr).Select(d => d.Column).ToArray());
             columns.AddColumns(UfrProcess.Labels.Keys.ToArray());
@@ -144,6 +155,12 @@ namespace Checkbook.Plugins.UnfundedRequests
             var steps = isState ? UfrProcess.State : UfrProcess.Opr;
             var merged = GetMergedEntity(target, stored);
             var open = UfrProcess.OpenIndex(steps, stored);
+            if (!isState) ApplyOutcomeAmount(service, target, merged);
+            var parent = isState ? ParentOf(service, stored) : null;
+            var completed = parent != null && UfrRules.IsFinalOutcome(
+                UfrProcess.ValueOf(parent, UnfundedRequestsAttributes.Outcome));
+            var wasCompleted = completed && UfrProcess.ValueOf(stored, UnfundedRequestsAttributes.DecisionStatus) ==
+                StateDecisionStatusValues.OprCompleted;
 
             // After an RI denial, "UFR - RI Actions" sets the Outcome and closes the UFR; that is not an adjudication.
             var ri = UfrProcess.ValueOf(stored, UnfundedRequestsAttributes.RIAction);
@@ -159,6 +176,9 @@ namespace Checkbook.Plugins.UnfundedRequests
                 var before = UfrProcess.DecisionOf(stored, step);
                 var after = UfrProcess.DecisionOf(merged, step);
                 if (before == after) continue; // re-sent unchanged (Excel, flows)
+                if (wasCompleted)
+                    throw new InvalidPluginExecutionException(
+                        "The OPR UFR is completed, so this State UFR can no longer be changed.");
 
                 if (after == null)
                 {
@@ -183,6 +203,10 @@ namespace Checkbook.Plugins.UnfundedRequests
                     throw new InvalidPluginExecutionException(
                         $"{step.Label}: an FY 2027 or later State UFR can only be sent forward / accepted, or rejected.");
 
+                // The RI and BE work from final NPM amounts. Outcome too: a State UFR can be added after NPM Input.
+                if (step.Column == UnfundedRequestsAttributes.NPMRecommendation || isOutcome)
+                    RequireStatesAccepted(service, target.Id);
+
                 var rejecting = isState && after == UfrProcess.StateReject;
                 if (!rejecting) RequireFilled(merged, step.Required);
 
@@ -200,8 +224,19 @@ namespace Checkbook.Plugins.UnfundedRequests
 
             if (isState)
             {
-                ApplyNpmAmount(context, service, tracing, target, stored, merged);
-                target[UnfundedRequestsAttributes.DecisionStatus] = new OptionSetValue(UfrProcess.StateStatus(merged));
+                if (wasCompleted && target.Contains(UnfundedRequestsAttributes.NpmUnfundedAmount) &&
+                    NumericHelper.ToDecimal(target, UnfundedRequestsAttributes.NpmUnfundedAmount) !=
+                    NumericHelper.ToDecimal(stored, UnfundedRequestsAttributes.NpmUnfundedAmount))
+                    throw new InvalidPluginExecutionException(
+                        "The OPR UFR is completed, so this State UFR can no longer be changed.");
+                ApplyAmounts(context, service, tracing, target, stored, merged, parent);
+                var status = UfrProcess.StateStatus(merged);
+                // Set by UnfundedRequestActions when the OPR UFR gets its Outcome, and kept while it has one.
+                if (completed && status != StateDecisionStatusValues.Rejected &&
+                    (wasCompleted || UfrProcess.ValueOf(target, UnfundedRequestsAttributes.DecisionStatus) ==
+                        StateDecisionStatusValues.OprCompleted))
+                    status = StateDecisionStatusValues.OprCompleted;
+                target[UnfundedRequestsAttributes.DecisionStatus] = new OptionSetValue(status);
                 target[UnfundedRequestsAttributes.StateProcess] = new OptionSetValue(UfrProcess.StateStage(merged));
                 return;
             }
@@ -210,55 +245,143 @@ namespace Checkbook.Plugins.UnfundedRequests
         }
 
         /// <summary>
-        /// Checks the amount the NPM confirms on Accept (or changes while accepted) and records the funded
-        /// amount it was confirmed against. Clears both when the acceptance is cleared.
+        /// The NPM and final amounts of a State UFR. Until the NPM accepts, both follow the Prioritization's
+        /// unfunded amount. Accepting (or changing the NPM amount while accepted) sets both and records the funded
+        /// amount at that moment. After that the BE or RI may lower the final amount during the OPR review.
         /// </summary>
-        private static void ApplyNpmAmount(
+        private static void ApplyAmounts(
             IPluginExecutionContext context, IOrganizationService service, ITracingService tracing,
-            Entity target, Entity stored, Entity merged)
+            Entity target, Entity stored, Entity merged, Entity parent)
         {
-            const string column = UnfundedRequestsAttributes.NpmUnfundedAmount;
-            const string npm = UnfundedRequestsAttributes.NPMStateRecommendation;
+            const string npmColumn = UnfundedRequestsAttributes.NpmUnfundedAmount;
+            const string finalColumn = UnfundedRequestsAttributes.FinalUnfundedAmount;
+            const string decision = UnfundedRequestsAttributes.NPMStateRecommendation;
             target.Attributes.Remove(UnfundedRequestsAttributes.NpmFundedBaseline);
 
-            var sent = NumericHelper.ToDecimal(target, column);
-            var wasAccepted = UfrProcess.ValueOf(stored, npm) == UfrProcess.StateForward;
-            if (UfrProcess.ValueOf(merged, npm) != UfrProcess.StateForward)
+            var sent = NumericHelper.ToDecimal(target, npmColumn);
+            var sentFinal = NumericHelper.ToDecimal(target, finalColumn);
+            var wasAccepted = UfrProcess.ValueOf(stored, decision) == UfrProcess.StateForward;
+            var accepted = UfrProcess.ValueOf(merged, decision) == UfrProcess.StateForward;
+            var prio = PrioritizationOf(service, stored);
+
+            if (!accepted)
             {
-                if (sent != null)
-                    throw new InvalidPluginExecutionException("The NPM's unfunded amount can only be entered when the NPM accepts the UFR.");
-                if (!wasAccepted) return;
-                target[column] = null;
-                target[UnfundedRequestsAttributes.NpmFundedBaseline] = null;
+                if (prio == null) return;
+                var current = Math.Round(UfrRules.PrioritizationUnfunded(prio), 2);
+                if ((sent != null && sent != current) || (sentFinal != null && sentFinal != current))
+                    throw new InvalidPluginExecutionException(
+                        "The NPM and final unfunded amounts can only be changed once the NPM has accepted the UFR.");
+                target[npmColumn] = current;
+                target[finalColumn] = current;
+                if (wasAccepted) target[UnfundedRequestsAttributes.NpmFundedBaseline] = null;
+                return;
+            }
+
+            var storedNpm = NumericHelper.ToDecimal(stored, npmColumn);
+            var npmChanged = !wasAccepted || (target.Contains(npmColumn) && sent != storedNpm);
+            if (!npmChanged)
+            {
+                if (!target.Contains(finalColumn) || sentFinal == NumericHelper.ToDecimal(stored, finalColumn)) return;
+                RequireRole(context, service, tracing, "change the final unfunded amount", UfrProcess.FinalAmountRoles);
+                var stage = parent == null ? null : UfrProcess.ValueOf(parent, UnfundedRequestsAttributes.OprProcess);
+                if (stage == null || stage < UfrOprProcessValues.RIValidation ||
+                    UfrRules.IsFinalOutcome(UfrProcess.ValueOf(parent, UnfundedRequestsAttributes.Outcome)))
+                    throw new InvalidPluginExecutionException(
+                        "The final unfunded amount can only be changed from RI Validation until the OPR UFR is adjudicated.");
+                if (sentFinal == null || sentFinal < 0m || sentFinal > storedNpm)
+                    throw new InvalidPluginExecutionException(string.Format(CultureInfo.GetCultureInfo("en-US"),
+                        "The final unfunded amount must be from $0.00 to {0:C2}, the NPM's amount.", storedNpm));
+                target[finalColumn] = Math.Round(sentFinal.Value, 2);
                 return;
             }
 
             if (wasAccepted)
             {
-                if (!target.Contains(column) || sent == NumericHelper.ToDecimal(stored, column)) return;
                 if (sent == null)
                     throw new InvalidPluginExecutionException("The NPM's unfunded amount cannot be blank on an accepted UFR.");
                 RequireRole(context, service, tracing, "change the NPM's unfunded amount", UfrProcess.NpmRoles);
+                if (parent != null && UfrProcess.ValueOf(parent, UnfundedRequestsAttributes.OprProcess) >= UfrOprProcessValues.RIValidation)
+                    throw new InvalidPluginExecutionException(
+                        "The NPM's unfunded amount is final once the OPR UFR has left NPM Input.");
             }
-
-            var reference = stored.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.Prioritization);
-            if (reference == null)
+            if (prio == null)
                 throw new InvalidPluginExecutionException(
                     "This State UFR is not linked to a Prioritization, so it cannot be accepted. Contact a Checkbook Administrator.");
 
-            var prio = ElevatedService.OrElse(service).Retrieve(EntityNames.Prioritization, reference.Id,
-                new ColumnSet(PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.FundedAmountTDP));
             var available = Math.Round(UfrRules.PrioritizationUnfunded(prio), 2);
-            var amount = Math.Round(sent ?? available, 2);
+            // Accepting without an amount takes the State's.
+            var amount = Math.Round((target.Contains(npmColumn) ? sent : null) ?? available, 2);
             if (amount <= 0m)
                 throw new InvalidPluginExecutionException("The unfunded amount must be above 0. To ask for nothing, reject the UFR.");
             if (amount > available)
                 throw new InvalidPluginExecutionException(string.Format(CultureInfo.GetCultureInfo("en-US"),
                     "The unfunded amount cannot be more than {0:C2}, the requested amount minus the funded amount.", available));
 
-            target[column] = amount;
+            target[npmColumn] = amount;
+            target[finalColumn] = amount;
             target[UnfundedRequestsAttributes.NpmFundedBaseline] =
                 NumericHelper.ToDecimal(prio, PrioritizationAttributes.FundedAmountTDP) ?? 0m;
+        }
+
+        /// <summary>
+        /// An OPR UFR's Outcome Amount is the total of its active State UFRs' final amounts, saved with the
+        /// Outcome; 0 when denied. Without State UFRs (directly funded Requirement) the adjudicator's own value stays.
+        /// </summary>
+        private static void ApplyOutcomeAmount(IOrganizationService service, Entity target, Entity merged)
+        {
+            const string column = UnfundedRequestsAttributes.OutcomeAmount;
+            if (!target.Contains(UnfundedRequestsAttributes.Outcome)) return;
+            var outcome = UfrProcess.ValueOf(target, UnfundedRequestsAttributes.Outcome);
+            if (!UfrRules.IsFinalOutcome(outcome)) return;
+
+            var query = new QueryExpression(EntityNames.UnfundedRequests)
+            {
+                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.FinalUnfundedAmount, CommonAttributes.StateCode),
+            };
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.HigherLevelUFR, ConditionOperator.Equal, target.Id);
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State);
+            var children = ElevatedService.OrElse(service).RetrieveMultiple(query).Entities;
+            if (children.Count == 0) return;
+
+            var total = outcome == UfrOutcomeValues.DeniedNonConduct ? 0m : children.Where(UfrRules.IsActive)
+                .Sum(c => NumericHelper.ToDecimal(c, UnfundedRequestsAttributes.FinalUnfundedAmount) ?? 0m);
+            target[column] = new Money(total);
+            merged[column] = target[column];
+        }
+
+        /// <summary>Every active State UFR under the OPR UFR must be accepted; rejected ones are inactive.</summary>
+        private static void RequireStatesAccepted(IOrganizationService service, Guid oprUfrId)
+        {
+            var query = new QueryExpression(EntityNames.UnfundedRequests)
+            {
+                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.Name, UnfundedRequestsAttributes.NPMStateRecommendation),
+            };
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.HigherLevelUFR, ConditionOperator.Equal, oprUfrId);
+            query.Criteria.AddCondition(UnfundedRequestsAttributes.UFRType, ConditionOperator.Equal, UfrTypeValues.State);
+            query.Criteria.AddCondition(CommonAttributes.StateCode, ConditionOperator.Equal, StateCodeValues.Active);
+
+            var waiting = ElevatedService.OrElse(service).RetrieveMultiple(query).Entities
+                .Where(u => !UfrRules.IsNpmAccepted(u))
+                .Select(u => u.GetAttributeValue<string>(UnfundedRequestsAttributes.Name) ?? "(unnamed)").ToList();
+            if (waiting.Count == 0) return;
+            var more = waiting.Count > 5 ? $" and {waiting.Count - 5} more" : string.Empty;
+            throw new InvalidPluginExecutionException(
+                "The NPM must accept or reject every State UFR first. Still waiting: " +
+                $"{string.Join(", ", waiting.Take(5))}{more}.");
+        }
+
+        private static Entity PrioritizationOf(IOrganizationService service, Entity ufr)
+        {
+            var reference = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.Prioritization);
+            return reference == null ? null : ElevatedService.OrElse(service).Retrieve(EntityNames.Prioritization, reference.Id,
+                new ColumnSet(PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.FundedAmountTDP));
+        }
+
+        private static Entity ParentOf(IOrganizationService service, Entity ufr)
+        {
+            var reference = ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.HigherLevelUFR);
+            return reference == null ? null : ElevatedService.OrElse(service).Retrieve(EntityNames.UnfundedRequests,
+                reference.Id, new ColumnSet(UnfundedRequestsAttributes.Outcome, UnfundedRequestsAttributes.OprProcess));
         }
 
         private static string OutOfOrder(UfrDecision[] steps, int open, UfrDecision step)

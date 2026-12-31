@@ -3,6 +3,7 @@ using System.Globalization;
 using System.ServiceModel;
 using Microsoft.Xrm.Sdk;
 using Checkbook.Plugins.Constants;
+using Checkbook.Plugins.Helpers;
 
 namespace Checkbook.Plugins.UnfundedRequests.Helpers
 {
@@ -108,6 +109,12 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             CopyIfSet(prio, CommonAttributes.OwnerId, ufr, CommonAttributes.OwnerId);
             CopyIfSet(prio, PrioritizationAttributes.State, ufr, UnfundedRequestsAttributes.State);
             CopyIfSet(prio, PrioritizationAttributes.StatePriority, ufr, UnfundedRequestsAttributes.Priority);
+            var unfunded = NumericHelper.ToDecimal(prio, PrioritizationAttributes.UnfundedAmount);
+            if (unfunded != null)
+            {
+                ufr[UnfundedRequestsAttributes.NpmUnfundedAmount] = Math.Round(unfunded.Value, 2);
+                ufr[UnfundedRequestsAttributes.FinalUnfundedAmount] = Math.Round(unfunded.Value, 2);
+            }
             return ufr;
         }
 

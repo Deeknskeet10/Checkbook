@@ -87,6 +87,9 @@ namespace Checkbook.Plugins.Constants
         /// </summary>
         public const string NpmFundedBaseline = "book_npmfundedbaseline";
 
+        /// <summary>Decimal, FY27+ State UFRs: what the BE or RI leaves the State after the NPM. Set with the NPM amount.</summary>
+        public const string FinalUnfundedAmount = "book_finalunfundedamount";
+
         public const string State = "book_state";
         public const string LineOfAccounting = "book_lineofaccounting";
         public const string Priority = "book_priority";
@@ -178,6 +181,9 @@ namespace Checkbook.Plugins.Constants
         public const int Pending = 0;
         public const int Accepted = 1;
         public const int Rejected = 2;
+
+        /// <summary>The OPR UFR above it has its final Outcome ("OPR UFR Completed").</summary>
+        public const int OprCompleted = 3;
     }
 
     /// <summary>book_ufrstateprocess option values: the last State step that is done.</summary>

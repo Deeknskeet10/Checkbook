@@ -1261,11 +1261,11 @@ parent is missing, the name is left as is.
   only; it is what tells the new rows from FY26 / old-flow rows.
 - `book_unfundedrequests.book_unfundedamountopr` (*Unfunded Amount OPR*) — plain decimal, written
   by the plugins on FY27+ OPR UFRs.
-- `book_unfundedrequests.book_newstateaction` — Choice `book_fy27stateaction` (0 Pending, 1 Accepted, 2 Rejected).
-- `book_unfundedrequests.book_npmunfundedamount`, `book_npmfundedbaseline` — decimals, 2 places, no default. NPMs need
-  update rights on the first; the second is written by the plugin only (a caller's value is dropped).
+- `book_unfundedrequests.book_newstateaction` — Choice `book_fy27stateaction` (0 Pending, 1 Accepted, 2 Rejected, 3 OPR UFR Completed).
+- `book_unfundedrequests.book_npmunfundedamount`, `book_finalunfundedamount`, `book_npmfundedbaseline` — decimals, 2 places, no default. NPMs need
+  update rights on the first, BE and RI on the second; the third is written by the plugin only.
 - Formulas on `book_unfundedrequests`:
-  - `book_unfundedamount` = `If(IsBlank(book_State), If(IsBlank(book_FiscalYear), book_RequirementFunding.book_newunfundedamount, book_UnfundedAmountOPR), If(IsBlank(book_Prioritization), book_StateRequirement.book_unfundedamount, If(IsBlank(book_npmunfundedamount), book_Prioritization.book_unfundedamount, Max(0, Min(book_Prioritization.book_unfundedamount, book_npmunfundedamount + book_npmfundedbaseline - book_Prioritization.book_newfundedamounttdp)))))`
+  - `book_unfundedamount` = `If(IsBlank(book_State), If(IsBlank(book_FiscalYear), book_RequirementFunding.book_newunfundedamount, book_UnfundedAmountOPR), If(IsBlank(book_Prioritization), book_StateRequirement.book_unfundedamount, book_Prioritization.book_unfundedamount))`
   - `book_validatedamount` = `If(IsBlank(book_Prioritization), 0.0, book_Prioritization.book_validatedamount)`
   - `book_oprunfundedamount` = `If(IsBlank(book_Prioritization), If(book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp <= 0, 0, book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp), If(book_Prioritization.book_validatedamount - book_Prioritization.book_newfundedamounttdp <= 0, 0, book_Prioritization.book_validatedamount - book_Prioritization.book_newfundedamounttdp))`
 - Alternate keys on `book_unfundedrequests` (both **Active**):
@@ -1339,7 +1339,7 @@ OPR UFR, which has no parent, so it stops there.
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
 | 1 | `UnfundedRequestRollup` | Create | `book_unfundedrequests` | Post-Operation | Sync | (none) | No images. |
-| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount` | **Requires PreImage** `PreImage` (`book_higherlevelufr`) — the old parent is refreshed too. |
+| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount, book_finalunfundedamount` | **Requires PreImage** `PreImage` (`book_higherlevelufr`) — the old parent is refreshed too. |
 | 3 | `UnfundedRequestRollup` | Delete | `book_unfundedrequests` | Post-Operation | Sync | — | **Requires PreImage** `PreImage` (`book_higherlevelufr`). |
 | 4 | `PrioritizationUfrRollup` | Update | `book_prioritization` | Post-Operation | Sync | `book_newrequestedamount, book_newfundedamounttdp, book_validatedamount` | No images. **New class** — replaces `PrioritizationFundingUfrRollup`. |
 
@@ -1369,7 +1369,7 @@ narrative and deactivates the State UFR. No Prioritization amounts change, on Ac
 
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
-| 1 | `UnfundedRequestActions` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation` | No images. |
+| 1 | `UnfundedRequestActions` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_outcome` | No images. |
 | 2 | `UnfundedRequestActionsLegacy` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_stateaction, book_npmstaterecommendation` | No images. |
 
 **Deactivate both classic workflows when these steps are registered**, so the two never run together.
@@ -1390,12 +1390,16 @@ FY26 UFRs are ignored and keep them. Steps, roles and required columns are in `H
   `book_oprprocess` are always worked out from the decisions; a value sent by the caller is replaced.
 - **State UFR:** each step takes only 0 (Send Forward / Accept) or 1 (Reject). Going forward from State Approval and
   NPM Accept need an active `book_spendplan` row with `book_rowtype` = 3 and an amount above 0. A rejection needs nothing.
-- **State UFR, NPM amount:** on Accept, `book_npmunfundedamount` must be above 0 and at most requested − funded; left
-  out, it is that maximum. The plugin records `book_npmfundedbaseline` and sets `book_newstateaction`.
+- **State UFR, amounts:** NPM and final follow the unfunded amount until the NPM accepts (above 0, at most
+  requested − funded). The BE or RI may then set the final amount (0 to the NPM amount) from RI Validation until
+  the Outcome. See `2027 Process/2027 UFR.md` → State UFR amounts.
+- **OPR UFR, NPM Recommendation and Outcome:** refused while an active State UFR is not accepted by the NPM. The NPM
+  amounts are locked once the OPR UFR has left NPM Input.
+- **Outcome:** `book_outcomeamount` = total final amount of the active State UFRs (0 when denied), and
+  `UnfundedRequestActions` marks them `book_newstateaction` = 3.
 - **State UFR, reactivation:** clears the decisions, outcome and NPM amount as SYSTEM and restarts at State Input as Pending.
 - **State UFR, comments:** an NPM rejection and a reactivation clear `book_stateprocessstatecomment`.
-- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Amount and Outcome
-  Narrative. The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
+- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Narrative (Outcome Amount is calculated when there are State UFRs). The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
 - **RWG, RCoC, RISC and PPBG-C are left out for now**, so their outcome columns are not in the filter. See
   `2027 Process/2027 UFR.md` → Boards left out for now.
 
@@ -1406,7 +1410,7 @@ Give them no default value.
 
 | # | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|---------|----------------|-------|------|----------------------|-------|
-| 1 | Update | `book_unfundedrequests` | **Pre-Operation** | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess, book_newstateaction, book_npmunfundedamount, book_npmfundedbaseline, statecode` | No images. |
+| 1 | Update | `book_unfundedrequests` | **Pre-Operation** | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess, book_newstateaction, book_npmunfundedamount, book_finalunfundedamount, book_npmfundedbaseline, statecode` | No images. |
 
 ### `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Custom API)
 

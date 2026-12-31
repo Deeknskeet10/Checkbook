@@ -45,21 +45,18 @@ Columns:
 [ ] book_validatedamount ....... Formula:
       If(IsBlank(book_Prioritization), 0.0, book_Prioritization.book_validatedamount)
 [ ] book_newstateaction ........ Choice, global FY27 State Action (book_fy27stateaction):
-      0 Pending, 1 Accepted, 2 Rejected. Do NOT relabel the old choice book_stateufractions
+      0 Pending, 1 Accepted, 2 Rejected, 3 OPR UFR Completed. Do NOT relabel the old choice book_stateufractions
 [ ] book_npmunfundedamount ..... Decimal, 2 places, no default. NPMs need update rights
+[ ] book_finalunfundedamount ... Decimal, 2 places, no default. BE and RI need update rights
 [ ] book_npmfundedbaseline ..... Decimal, 2 places, no default
-[ ] book_unfundedamount ........ Formula (after the two decimals above):
+[ ] book_unfundedamount ........ Formula (unchanged from before the NPM amount; restore it if it was edited):
       If(IsBlank(book_State),
          If(IsBlank(book_FiscalYear),
             book_RequirementFunding.book_newunfundedamount,
             book_UnfundedAmountOPR),
          If(IsBlank(book_Prioritization),
             book_StateRequirement.book_unfundedamount,
-            If(IsBlank(book_npmunfundedamount),
-               book_Prioritization.book_unfundedamount,
-               Max(0, Min(book_Prioritization.book_unfundedamount,
-                  book_npmunfundedamount + book_npmfundedbaseline
-                    - book_Prioritization.book_newfundedamounttdp)))))
+            book_Prioritization.book_unfundedamount))
 [ ] book_oprunfundedamount ..... Formula:
       If(IsBlank(book_Prioritization),
          If(book_StateRequirement.book_validatedamount - book_StateRequirement.book_newfundedamounttdp <= 0, 0,
@@ -136,7 +133,8 @@ Then:
 
     UnfundedRequestRollup      Create  book_unfundedrequests    Sync   no filter
     UnfundedRequestRollup      Update  book_unfundedrequests    Sync
-        book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount
+        book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount,
+        book_finalunfundedamount
         PreImage named PreImage: book_higherlevelufr
     UnfundedRequestRollup      Delete  book_unfundedrequests    Sync
         PreImage named PreImage: book_higherlevelufr
@@ -148,12 +146,13 @@ Then:
     filter book_requirementupdatedon, no image
 [ ] Add these steps (Update, book_unfundedrequests, Post-Operation, Sync, Calling User, no image,
     filter book_stateaction, book_npmstaterecommendation):
-    UnfundedRequestActions        (FY27+; also add book_staterecommendation to its filter)
+    UnfundedRequestActions        (FY27+; also add book_staterecommendation, book_outcome to its filter)
     UnfundedRequestActionsLegacy  (FY26)
 [ ] Add UnfundedRequestProcess, one step (Update, book_unfundedrequests, Sync, Calling User, no image):
     Pre-Operation, filter: book_staterecommendation, book_stateaction, book_npmstaterecommendation,
         book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess,
-        book_newstateaction, book_npmunfundedamount, book_npmfundedbaseline, statecode
+        book_newstateaction, book_npmunfundedamount, book_finalunfundedamount,
+        book_npmfundedbaseline, statecode
 [ ] SpendPlanValidator, Update step on book_spendplan: add book_unfundedrequest to the filter
 [ ] At the same time, deactivate "UFR - Remove State UFR" and "UFR - NPM State Actions"
 [ ] Delete lookup book_prioritizationfunding on Unfunded Requests, if present
