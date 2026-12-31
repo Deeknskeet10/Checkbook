@@ -166,7 +166,7 @@ namespace Checkbook.Plugins.Constants
         public const string Risk = "book_risk";
         public const string RiskStatement = "book_newriskstatement";
 
-        /// <summary>Choice (book_ufrnpmrecommendation), OPR UFR. Any value moves the UFR on to the RI.</summary>
+        /// <summary>Choice (book_ufrnpmrecommendation), OPR UFR. Same values as <see cref="UfrRiActionValues"/>.</summary>
         public const string NPMRecommendation = "book_npmrecommendation";
 
         /// <summary>Choice — see <see cref="UfrRiActionValues"/>.</summary>
@@ -208,7 +208,10 @@ namespace Checkbook.Plugins.Constants
         // RWG, RCoC, RISC and PPBG-C reviews are not in the process for now. If added, they are numbered 4 onward.
     }
 
-    /// <summary>book_ufrriactions option values (book_riaction).</summary>
+    /// <summary>
+    /// book_ufrriactions option values (book_riaction); book_ufrnpmrecommendation (book_npmrecommendation) uses
+    /// the same ones. FY27+: only 3 (Send Forward) and 0 (Reject) can be chosen.
+    /// </summary>
     public static class UfrRiActionValues
     {
         public const int UnsubstantiatedReject = 0;

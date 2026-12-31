@@ -146,7 +146,8 @@ Then:
     filter book_requirementupdatedon, no image
 [ ] Add these steps (Update, book_unfundedrequests, Post-Operation, Sync, Calling User, no image,
     filter book_stateaction, book_npmstaterecommendation):
-    UnfundedRequestActions        (FY27+; also add book_staterecommendation, book_outcome to its filter)
+    UnfundedRequestActions        (FY27+; also add book_staterecommendation, book_outcome,
+                                   book_npmrecommendation to its filter)
     UnfundedRequestActionsLegacy  (FY26)
 [ ] Add UnfundedRequestProcess, one step (Update, book_unfundedrequests, Sync, Calling User, no image):
     Pre-Operation, filter: book_staterecommendation, book_stateaction, book_npmstaterecommendation,

@@ -9,13 +9,15 @@ namespace Checkbook.Plugins.UnfundedRequests
 {
     /// <summary>
     /// Closes an FY27+ State UFR that is rejected at any step (State Input, State Approval, NPM
-    /// Recommendation): Outcome = Denied, narrative, deactivated. No decision changes the
+    /// Recommendation), and an FY27+ OPR UFR that the NPM rejects at NPM Input: Outcome = Denied, narrative,
+    /// deactivated. (An RI rejection is closed by the "UFR - RI Actions" workflow.) No decision changes the
     /// Prioritization's amounts. Order, roles and the NPM's amount are checked before this, in
     /// <see cref="UnfundedRequestProcess"/>. FY26: <see cref="UnfundedRequestActionsLegacy"/>.
     ///
     /// Register (see PLUGIN-REGISTRATION.md → Unfunded Requests):
     ///   Message=Update, entity book_unfundedrequests, Stage=PostOperation, Mode=Sync
-    ///   FilteringAttributes: book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_outcome
+    ///   FilteringAttributes: book_staterecommendation, book_stateaction, book_npmstaterecommendation,
+    ///   book_npmrecommendation, book_outcome
     /// </summary>
     public class UnfundedRequestActions : PluginBase
     {
@@ -31,7 +33,8 @@ namespace Checkbook.Plugins.UnfundedRequests
             var target = GetTarget(context);
             if (target.Contains(UnfundedRequestsAttributes.Outcome)) MarkStateUfrs(service, target);
 
-            var narrative = RejectionNarrative(target);
+            var oprRejected = UfrProcess.ValueOf(target, UnfundedRequestsAttributes.NPMRecommendation) == UfrProcess.OprReject;
+            var narrative = oprRejected ? "The NPM rejected this UFR." : RejectionNarrative(target);
             if (narrative == null) return;
 
             // The user was allowed to reject; the outcome columns are ones they may not edit.
@@ -43,9 +46,10 @@ namespace Checkbook.Plugins.UnfundedRequests
                 CommonAttributes.StateCode));
 
             if (UfrRules.IsLegacyUfr(ufr) ||
-                UfrProcess.ValueOf(ufr, UnfundedRequestsAttributes.UFRType) != UfrTypeValues.State)
+                UfrProcess.ValueOf(ufr, UnfundedRequestsAttributes.UFRType) !=
+                    (oprRejected ? UfrTypeValues.OPR : UfrTypeValues.State))
             {
-                tracing.Trace("Not an FY27+ State UFR — nothing to close.");
+                tracing.Trace("FY26 UFR, or not the type this decision belongs to — nothing to close.");
                 return;
             }
 

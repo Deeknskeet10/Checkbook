@@ -16,8 +16,10 @@ import {
   DialogContent,
   Textarea,
 } from "@fluentui/react-components";
-import { BadgeCheckIcon, Banner, borderedClass, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, DollarIcon, DollarNoIcon, ModalRoot, OutcomeStage, PortalRootContext, ReturnIcon, useButtonStyles, useModalStyles } from "./ui";
+import { BadgeCheckIcon, Banner, borderedClass, BRAND, BRAND_DARK, BRAND_LIGHT, checkbookTheme, CloseIcon, ModalRoot, OutcomeStage, PortalRootContext, ReturnIcon, useButtonStyles, useModalStyles } from "./ui";
 import { formatMoney, MoneyInput } from "./moneyInput";
+import { refreshForm, saveForm } from "./hostForm";
+import { changedColumns, FieldValues, loadRequirements, RequiredFields, Requirements, requirementsMet } from "./requiredFields";
 import { Choice, COL, CommentField, isFy27, ReturnAction, UfrProcessView, viewOf } from "./process";
 
 // Inline SVG icons — @fluentui/react-icons v2 pulls in @griffel which needs
@@ -156,6 +158,10 @@ const useStyles = makeStyles({
     rowGap: "8px",
     columnGap: "16px",
   },
+  /** Below required fields: smaller, so everything fits. */
+  smallComment: { flexGrow: 0, minHeight: "64px", "& textarea": { height: "64px", minHeight: "64px" } },
+  commentField: { display: "flex", flexGrow: 1, flexDirection: "column", rowGap: "4px" },
+  range: { color: BRAND, fontStyle: "italic", textAlign: "right" },
   amount: { textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 600 },
 });
 
@@ -169,6 +175,8 @@ interface Pending {
   comment?: CommentField;
   /** Set when the NPM has to confirm the unfunded amount. */
   amounts?: Amounts;
+  /** Set when the decision needs columns filled or other records ready. */
+  requirements?: Requirements;
 }
 
 /** The Prioritization's amounts. */
@@ -176,6 +184,8 @@ interface Amounts {
   requested: number;
   validated: number;
   funded: number;
+  /** Spend Plan Actual. Null when the column could not be read; its line is then left out. */
+  actual: number | null;
   /** Requested minus funded: the most the NPM can confirm. */
   unfunded: number;
 }
@@ -201,6 +211,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState<Pending | null>(null);
   const [comment, setComment] = React.useState("");
+  const [values, setValues] = React.useState<FieldValues>({});
   const [amount, setAmount] = React.useState<number | null>(null);
   const [prioritizationId, setPrioritizationId] = React.useState<string | null>(null);
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
@@ -268,6 +279,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
       await webAPI.updateRecord(entityName || UFR_ENTITY, cleanId, patch);
       setPending(null);
       await reload();
+      void refreshForm(cleanId);
     } catch (e: any) {
       // The plugin's message (role, order, missing fields) comes through as e.message.
       // An open dialog stays open, so a typed comment is not lost.
@@ -330,38 +342,72 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   const ask = (next: Pending): void => {
     setError(null);
     setComment("");
+    setValues(next.requirements?.stored ?? {});
     setPending({ ...next, comment: next.comment && hasAny(next.comment.roles) ? next.comment : undefined });
   };
-  /** Reads the amounts when the dialog opens, so the NPM never confirms old ones. */
-  const askAmount = async (c: Choice): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    try {
-      if (!prioritizationId) throw new Error("This State UFR is not linked to a Prioritization.");
-      const prio = await webAPI.retrieveRecord(
+  const loadAmounts = async (): Promise<Amounts> => {
+    if (!prioritizationId) throw new Error("This State UFR is not linked to a Prioritization.");
+    // Actual is read on its own: it is only information, so a problem with it must not stop the decision.
+    const loadActual = async (id: string): Promise<number | null> => {
+      try {
+        const rec = await webAPI.retrieveRecord("book_prioritization", id, "?$select=book_spendplanactual");
+        return Number(rec.book_spendplanactual ?? 0);
+      } catch {
+        return null;
+      }
+    };
+    const [prio, actual] = await Promise.all([
+      webAPI.retrieveRecord(
         "book_prioritization",
         prioritizationId,
         "?$select=book_newrequestedamount,book_validatedamount,book_newfundedamounttdp"
-      );
-      const value = (column: string): number => Number(prio[column] ?? 0);
-      const requested = value("book_newrequestedamount");
-      const funded = value("book_newfundedamounttdp");
-      const unfunded = Math.max(0, round2(requested - funded));
-      setAmount(unfunded);
+      ),
+      loadActual(prioritizationId),
+    ]);
+    const value = (column: string): number => Number(prio[column] ?? 0);
+    const requested = value("book_newrequestedamount");
+    const funded = value("book_newfundedamounttdp");
+    return {
+      requested,
+      validated: value("book_validatedamount"),
+      funded,
+      actual,
+      unfunded: Math.max(0, round2(requested - funded)),
+    };
+  };
+  /**
+   * Opens the dialog of a decision that needs fields or amounts. They are read now, so it never shows old
+   * ones; unsaved changes on the form are saved first, so it shows those too.
+   */
+  const askRequired = async (c: Choice): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveForm(cleanId);
+      const [requirements, amounts] = await Promise.all([
+        loadRequirements(webAPI, entityName || UFR_ENTITY, cleanId, c),
+        c.confirmAmount ? loadAmounts() : Promise.resolve(undefined),
+      ]);
+      if (amounts) setAmount(amounts.unfunded);
+      // Before the dialog opens: it can only take the focus when its fields are enabled.
+      setBusy(false);
       ask({
         label: c.label,
+        text: c.confirm,
         patch: c.patch,
-        destructive: false,
-        amounts: { requested, validated: value("book_validatedamount"), funded, unfunded },
+        destructive: !!c.confirm,
+        comment: c.comment,
+        amounts,
+        requirements,
       });
     } catch (e: any) {
-      setError(e?.message ?? "Could not load the amounts.");
+      setError(e?.message ?? "Could not load the required fields.");
     } finally {
       setBusy(false);
     }
   };
   const choose = (c: Choice): void => {
-    if (c.confirmAmount) void askAmount(c);
+    if (c.fields || c.needsSpendPlan || c.needsStateUfrs || c.confirmAmount) void askRequired(c);
     else if (c.confirm || c.comment)
       ask({ label: c.label, text: c.confirm, patch: c.patch, destructive: !!c.confirm, comment: c.comment });
     else void save(c.patch);
@@ -371,6 +417,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   /** An empty comment is saved as blank, so an older one does not stay behind. */
   const confirmPending = (p: Pending): void =>
     void save({
+      ...(p.requirements ? changedColumns(p.requirements, values) : {}),
       ...p.patch,
       ...(p.comment ? { [p.comment.column]: comment.trim() || null } : {}),
       ...(p.amounts ? { [NPM_AMOUNT]: amount } : {}),
@@ -378,17 +425,17 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
   const max = pending?.amounts?.unfunded;
   const amountOk = max === undefined || (amount !== null && amount > 0 && amount <= max);
 
+  const ready = !pending?.requirements || requirementsMet(pending.requirements, values);
+  /** The comment is all the dialog asks: it gets the title and the space. */
+  const commentOnly = !!pending?.comment && !pending.requirements;
+
   const toneClass = {
     go: buttons.approveGreen,
-    internal: buttons.approve,
-    unfunded: buttons.unfunded,
     stop: buttons.deny,
     neutral: buttons.neutral,
   };
   const toneIcon = {
     go: <BadgeCheckIcon />,
-    internal: <DollarIcon />,
-    unfunded: <DollarNoIcon />,
     stop: <CloseIcon />,
     neutral: undefined,
   };
@@ -467,8 +514,8 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
           backdrop={{ className: modal.backdrop }}
           mountNode={portalRoot ?? undefined}
         >
-          <DialogBody className={pending?.comment && modal.tallBody}>
-            <DialogTitle className={modal.title}>{pending?.comment?.title ?? pending?.label}</DialogTitle>
+          <DialogBody className={commentOnly ? modal.tallBody : undefined}>
+            <DialogTitle className={modal.title}>{commentOnly ? pending?.comment?.title : pending?.label}</DialogTitle>
             <DialogContent className={modal.content}>
               {pending?.text && <span>{pending.text}</span>}
               {pending?.amounts && (
@@ -480,29 +527,57 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
                     <span className={styles.amount}>{formatMoney(pending.amounts.validated)}</span>
                     <span>Funded Amount</span>
                     <span className={styles.amount}>{formatMoney(pending.amounts.funded)}</span>
-                    <span>NPM Unfunded Amount</span>
-                    <MoneyInput label="NPM Unfunded Amount" value={amount} disabled={busy} onChange={setAmount} />
+                    {pending.amounts.actual !== null && (
+                      <>
+                        <span>Actual Amount</span>
+                        <span className={styles.amount}>{formatMoney(pending.amounts.actual)}</span>
+                      </>
+                    )}
+                    <span>NPM accepts</span>
+                    <MoneyInput
+                      label="NPM accepts"
+                      value={amount}
+                      disabled={busy}
+                      invalid={!amountOk}
+                      onChange={setAmount}
+                    />
                   </div>
-                  <span>
-                    {pending.amounts.unfunded > 0
-                      ? `Confirm or change the unfunded amount: above $0.00, up to ${formatMoney(pending.amounts.unfunded)} (requested minus funded). The OPR UFR counts this amount.`
-                      : "Nothing is unfunded, so there is no amount to accept."}
-                  </span>
+                  {pending.amounts.unfunded > 0 ? (
+                    <span className={styles.range}>($0.01 - {formatMoney(pending.amounts.unfunded)})</span>
+                  ) : (
+                    <span>Nothing is unfunded, so there is no amount to accept.</span>
+                  )}
                 </>
               )}
-              {pending?.comment && (
-                <Textarea
-                  appearance="outline"
-                  className={modal.input}
-                  resize="none"
-                  maxLength={COMMENT_MAX}
-                  placeholder={pending.comment.required ? "Required" : "Optional"}
-                  aria-required={pending.comment.required}
-                  aria-label={pending.comment.title}
-                  value={comment}
+              {pending?.requirements && (
+                <RequiredFields
+                  requirements={pending.requirements}
+                  values={values}
                   disabled={busy}
-                  onChange={(_, data) => setComment(data.value)}
+                  spendPlanHelp={
+                    pending.amounts
+                      ? "The State must enter it on this State UFR first."
+                      : "Close this window, then enter and save it in the Spend Plan section."
+                  }
+                  onChange={(column, value) => setValues((old) => ({ ...old, [column]: value }))}
                 />
+              )}
+              {pending?.comment && (
+                <div className={styles.commentField}>
+                  {!commentOnly && <strong>{pending.comment.title}</strong>}
+                  <Textarea
+                    appearance="outline"
+                    className={mergeClasses(modal.input, !commentOnly && styles.smallComment)}
+                    resize="none"
+                    maxLength={COMMENT_MAX}
+                    placeholder={pending.comment.required ? "Required" : "Optional"}
+                    aria-required={pending.comment.required}
+                    aria-label={pending.comment.title}
+                    value={comment}
+                    disabled={busy}
+                    onChange={(_, data) => setComment(data.value)}
+                  />
+                </div>
               )}
               {error && pending && (
                 <Banner kind="error" title="Update blocked">
@@ -523,7 +598,7 @@ export const UfrApprovalProcessApp: React.FC<UfrApprovalProcessProps> = ({
                 appearance="primary"
                 className={pending?.destructive ? buttons.confirmDeny : undefined}
                 icon={pending?.destructive ? <CloseIcon /> : undefined}
-                disabled={busy || !amountOk || (!!pending?.comment?.required && comment.trim() === "")}
+                disabled={busy || !amountOk || !ready || (!!pending?.comment?.required && comment.trim() === "")}
                 onClick={() => pending && confirmPending(pending)}
               >
                 {pending?.label}

@@ -28,6 +28,7 @@ import {
   BadgeAlertIcon,
   BadgeCheckIcon,
   CB,
+  moneyShort,
   ChipData,
   ChipList,
   CloseIcon,
@@ -128,8 +129,8 @@ interface Decision {
   patch: Record<string, unknown>;
   tone: Tone;
   icon: React.ReactElement;
-  /** Dialog text; every decision opens one. */
-  confirm: string;
+  /** Dialog text. Accept has none: its table says it all. */
+  confirm?: string;
   /** Also ask for a comment for the State. */
   comment?: "optional";
   /** The NPM confirms each row's unfunded amount. */
@@ -143,8 +144,6 @@ const DECISIONS: Decision[] = [
     patch: { book_npmstaterecommendation: 0 },
     tone: "accept",
     icon: <BadgeCheckIcon />,
-    confirm:
-      "Confirm or change the unfunded amount: above $0.00, up to requested minus funded. The OPR UFR counts this amount.",
     amounts: true,
     progress: "Accepting",
   },
@@ -171,6 +170,13 @@ const RISK: Record<number, { label: string; chip: string }> = {
   0: { label: "High", chip: "riskHigh" },
   1: { label: "Medium", chip: "riskMedium" },
   2: { label: "Low", chip: "riskLow" },
+};
+
+/** Short names of the book_unresourcedactions values, as in the UfrApprovalProcess dialog. */
+const UNRESOURCED_ACTIONS: Record<number, string> = {
+  0: "Reallocate",
+  1: "Accept Risks",
+  2: "Remove",
 };
 
 type SortField = "priority" | "state" | "dropDeadDate";
@@ -205,6 +211,8 @@ interface UfrRow {
   requested: number | null;
   validated: number | null;
   funded: number | null;
+  /** Spend Plan Actual. Also null when the column could not be read. */
+  actual: number | null;
   unfunded: number;
   risk: number | null;
   riskStatement: string;
@@ -485,9 +493,32 @@ const useStyles = makeStyles({
   planSurface: { width: "820px" },
   // Accept window: one row per State UFR.
   amountsScroll: { maxHeight: "360px", overflow: "auto" },
-  amountsTable: { width: "100%", minWidth: "660px", borderCollapse: "collapse" },
+  amountsTable: { width: "100%", minWidth: "740px", borderCollapse: "collapse" },
   amountsHead: { ...headBand, height: "32px", ...shorthands.padding("0", "8px") },
-  amountsCell: { height: "44px", ...shorthands.padding("0", "8px"), borderBottom: `1px solid ${CB.rowLine}` },
+  amountsCell: { ...shorthands.padding("8px", "8px", "4px"), verticalAlign: "top", lineHeight: "32px" },
+  range: { color: CB.brand, fontStyle: "italic", lineHeight: "18px" },
+  invalidAmount: { ...shorthands.borderColor(`${CB.error} !important`) },
+  // The UFR's Spend Plan, under its amounts.
+  amountsPlan: { ...shorthands.padding("0", "8px", "12px"), borderBottom: `1px solid ${CB.rowLine}` },
+  planTitle: { display: "flex", justifyContent: "space-between", fontWeight: 600, marginBottom: "4px" },
+  // §7 table with tighter cells, the same as in the UfrApprovalProcess dialog.
+  months: {
+    width: "100%",
+    tableLayout: "fixed",
+    borderCollapse: "separate",
+    borderSpacing: "0",
+    "& th": { ...headBand, ...shorthands.padding("4px", "6px"), textAlign: "right" },
+    "& th:first-child": { ...shorthands.borderRadius("8px", "0", "0", "8px") },
+    "& th:last-child": { ...shorthands.borderRadius("0", "8px", "8px", "0") },
+    "& td": {
+      ...shorthands.padding("6px"),
+      fontSize: "12px",
+      lineHeight: "16px",
+      textAlign: "right",
+      whiteSpace: "nowrap",
+      fontVariantNumeric: "tabular-nums",
+    },
+  },
   amountInput: { width: "140px" },
   finalInput: { "& input": { color: ORANGE } },
   planContent: {
@@ -583,7 +614,15 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
   const stateIds = states
     .map((u) => normalizeId(u.book_unfundedrequestsid))
     .filter((id): id is string => id !== null);
-  const [prios, plans] = await Promise.all([
+  // Actual is read on its own: it is only information, so a problem with it must not stop the grid.
+  const loadActuals = async (): Promise<ComponentFramework.WebApi.Entity[]> => {
+    try {
+      return await retrieveByIds(webAPI, PRIORITIZATION_ENTITY, "book_prioritizationid", prioIds, "book_spendplanactual");
+    } catch {
+      return [];
+    }
+  };
+  const [prios, plans, actuals] = await Promise.all([
     retrieveByIds(
       webAPI,
       PRIORITIZATION_ENTITY,
@@ -599,7 +638,11 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
       `_book_unfundedrequest_value,${MONTHS.map((m) => m.col).join(",")}`,
       ` and book_rowtype eq ${ROW_TYPE_UFR} and statecode eq 0`
     ),
+    loadActuals(),
   ]);
+  const actualById = new Map(
+    actuals.map((p) => [normalizeId(p.book_prioritizationid), toNumberOrNull(p.book_spendplanactual) ?? 0])
+  );
   const prioById = new Map(prios.map((p) => [normalizeId(p.book_prioritizationid), p]));
   // A plan with no amount in it counts as missing, as in the plugin.
   const planByUfr = new Map(
@@ -628,7 +671,11 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
       name: (u.book_name as string | null) ?? "(unnamed)",
       priority: toNumberOrNull(u.book_priority),
       stateName: (u[`_book_state_value${FV}`] as string | undefined) ?? null,
-      unresourcedActions: (u[`book_unresourcedactions${FV}`] as string | undefined) ?? null,
+      // A value added to the choice later shows its own label.
+      unresourcedActions:
+        UNRESOURCED_ACTIONS[u.book_unresourcedactions as number] ??
+        (u[`book_unresourcedactions${FV}`] as string | undefined) ??
+        null,
       dropDeadSort: (u.book_dropdeaddate as string | null) ?? null,
       dropDeadDate: (u[`book_dropdeaddate${FV}`] as string | undefined) ?? null,
       awaitingNpm: undecided && u.book_stateprocess === STATE_APPROVED,
@@ -643,6 +690,7 @@ async function loadRows(webAPI: WebApi, ids: string[]): Promise<UfrRow[]> {
       requested: prio ? (toNumberOrNull(prio.book_newrequestedamount) ?? 0) : null,
       validated: prio ? (toNumberOrNull(prio.book_validatedamount) ?? 0) : null,
       funded: prio ? (toNumberOrNull(prio.book_newfundedamounttdp) ?? 0) : null,
+      actual: actualById.get(prioritizationId) ?? null,
       unfunded: toNumberOrNull(u.book_unfundedamount) ?? 0,
       risk: toNumberOrNull(u.book_newrisk),
       riskStatement: toPlainText(u.book_newriskstatement),
@@ -711,6 +759,54 @@ function sortRows(rows: UfrRow[], field: SortField, direction: SortDirection): U
     return cmp !== 0 ? cmp * dir : compareRows(a, b);
   });
 }
+
+/** A State UFR's plan as two six-month tables: abbreviated amounts, the full one on hover and for screen readers. */
+const SpendPlanMonths: React.FC<{ months: (number | null)[]; label: string }> = ({ months, label }) => {
+  const styles = useStyles();
+  const total = months.reduce<number>((sum, m) => sum + (m ?? 0), 0);
+  return (
+    <>
+      <div className={styles.planTitle}>
+        <span>Spend Plan</span>
+        <span title={formatCurrency(total)}>Total {moneyShort(total)}</span>
+      </div>
+      {[0, 6].map((start) => (
+        <table
+          key={start}
+          className={styles.months}
+          aria-label={`Spend Plan for ${label}, ${start === 0 ? "October to March" : "April to September"}`}
+        >
+          <thead>
+            <tr>
+              {MONTHS.slice(start, start + 6).map((m) => (
+                <th key={m.col} scope="col">
+                  {m.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {MONTHS.slice(start, start + 6).map((m, i) => {
+                const amount = months[start + i] ?? 0;
+                return (
+                  <td
+                    key={m.col}
+                    title={formatCurrency(amount)}
+                    aria-label={formatCurrency(amount)}
+                    className={amount === 0 ? styles.muted : undefined}
+                  >
+                    {moneyShort(amount)}
+                  </td>
+                );
+              })}
+            </tr>
+          </tbody>
+        </table>
+      ))}
+    </>
+  );
+};
 
 /** Searchable State picker; blank selection = all states. */
 const StateFilter: React.FC<{
@@ -1404,23 +1500,24 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                   {pending?.decision.comment ? "Comment for State" : pending?.decision.label}
                 </DialogTitle>
                 <DialogContent className={styles.modalContent}>
-                  <span>
-                    {pending &&
-                      (pending.targets.length === 1
-                        ? `${stateLabel(pending.targets[0])}. `
-                        : `${pending.targets.length} State UFRs. `)}
-                    {pending?.decision.confirm}
-                    {pending?.decision.comment &&
-                      pending.targets.length > 1 &&
-                      " Each one gets the same comment."}
-                  </span>
+                  {pending && (!!pending.decision.confirm || pending.targets.length > 1) && (
+                    <span>
+                      {(pending.targets.length === 1
+                          ? `${stateLabel(pending.targets[0])}. `
+                          : `${pending.targets.length} State UFRs. `)}
+                      {pending.decision.confirm}
+                      {pending.decision.comment &&
+                        pending.targets.length > 1 &&
+                        " Each one gets the same comment."}
+                    </span>
+                  )}
                   {pending?.decision.amounts && (
                     <div className={styles.amountsScroll}>
                       <table className={styles.amountsTable} aria-label="Amounts to accept">
                         <thead>
                           <tr>
                             <th className={styles.amountsHead}>State</th>
-                            {["Requested", "Validated", "Funded", "Unfunded"].map((h) => (
+                            {["Requested", "Validated", "Funded", "Actual", "NPM accepts"].map((h) => (
                               <th key={h} className={mergeClasses(styles.amountsHead, styles.num)}>
                                 {h}
                               </th>
@@ -1429,22 +1526,36 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                         </thead>
                         <tbody>
                           {pending.targets.map((r) => (
-                            <tr key={r.id}>
-                              <td className={styles.amountsCell}>{stateLabel(r)}</td>
-                              <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.requested)}</td>
-                              <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.validated)}</td>
-                              <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.funded)}</td>
-                              <td className={mergeClasses(styles.amountsCell, styles.num)}>
-                                <MoneyInput
-                                  live
-                                  className={styles.amountInput}
-                                  aria-label={`Unfunded amount for ${stateLabel(r)}`}
-                                  value={amounts[r.id] ?? null}
-                                  disabled={saving}
-                                  onCommit={(value) => setAmounts((prev) => ({ ...prev, [r.id]: value }))}
-                                />
-                              </td>
-                            </tr>
+                            <React.Fragment key={r.id}>
+                              <tr>
+                                <td className={styles.amountsCell}>{stateLabel(r)}</td>
+                                <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.requested)}</td>
+                                <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.validated)}</td>
+                                <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.funded)}</td>
+                                <td className={mergeClasses(styles.amountsCell, styles.num)}>{money(r.actual)}</td>
+                                <td className={mergeClasses(styles.amountsCell, styles.num)}>
+                                  <MoneyInput
+                                    live
+                                    className={mergeClasses(
+                                      styles.amountInput,
+                                      !amountOk(r, amounts[r.id]) && styles.invalidAmount
+                                    )}
+                                    aria-label={`NPM accepts for ${stateLabel(r)}`}
+                                    value={amounts[r.id] ?? null}
+                                    disabled={saving}
+                                    onCommit={(value) => setAmounts((prev) => ({ ...prev, [r.id]: value }))}
+                                  />
+                                  <div className={styles.range}>
+                                    {maxAmount(r) > 0 ? `($0.01 - ${formatCurrency(maxAmount(r))})` : "Nothing is unfunded"}
+                                  </div>
+                                </td>
+                              </tr>
+                              <tr>
+                                <td colSpan={6} className={styles.amountsPlan}>
+                                  {r.spendPlan && <SpendPlanMonths months={r.spendPlan} label={stateLabel(r)} />}
+                                </td>
+                              </tr>
+                            </React.Fragment>
                           ))}
                         </tbody>
                       </table>
@@ -1453,7 +1564,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                   {pending?.decision.amounts && pending.targets.some((r) => !amountOk(r, amounts[r.id])) && (
                     <MessageBar intent="warning">
                       <MessageBarBody>
-                        Check the unfunded amount for:{" "}
+                        Check the amount for:{" "}
                         {pending.targets
                           .filter((r) => !amountOk(r, amounts[r.id]))
                           .map((r) => `${stateLabel(r)} (up to ${formatCurrency(maxAmount(r))})`)

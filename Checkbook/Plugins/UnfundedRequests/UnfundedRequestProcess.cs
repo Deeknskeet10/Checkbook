@@ -31,7 +31,8 @@ namespace Checkbook.Plugins.UnfundedRequests
     ///   <item>reactivating starts it over at State Input as Pending (<see cref="Reopen"/>);</item>
     ///   <item>only a Checkbook Administrator can clear a decision.</item>
     /// </list>
-    /// OPR UFR: clearing the latest decision(s) returns it to that step. It is finished by its Outcome (not
+    /// OPR UFR: NPM Input and RI Validation are Send Forward or Reject, and a rejection closes it. Clearing
+    /// the latest decision(s) returns it to that step. It is finished by its Outcome (not
     /// Awaiting Decision), which needs the amount and narrative; the adjudicator may correct it to another one.
     /// The RWG, RCoC, RISC and PPBG-C reviews are left out for now (see <see cref="UfrProcess"/>).
     ///
@@ -162,9 +163,11 @@ namespace Checkbook.Plugins.UnfundedRequests
             var wasCompleted = completed && UfrProcess.ValueOf(stored, UnfundedRequestsAttributes.DecisionStatus) ==
                 StateDecisionStatusValues.OprCompleted;
 
-            // After an RI denial, "UFR - RI Actions" sets the Outcome and closes the UFR; that is not an adjudication.
+            // After an NPM rejection UnfundedRequestActions, and after an RI rejection "UFR - RI Actions", sets the
+            // Outcome and closes the UFR; that is not an adjudication.
             var ri = UfrProcess.ValueOf(stored, UnfundedRequestsAttributes.RIAction);
-            var closing = ri == UfrRiActionValues.UnsubstantiatedReject || ri == UfrRiActionValues.ValidatedButUnfunded ||
+            var closing = UfrProcess.ValueOf(stored, UnfundedRequestsAttributes.NPMRecommendation) == UfrProcess.OprReject ||
+                ri == UfrRiActionValues.UnsubstantiatedReject || ri == UfrRiActionValues.ValidatedButUnfunded ||
                 UfrProcess.ValueOf(target, CommonAttributes.StateCode) == StateCodeValues.Inactive;
 
             for (var i = 0; i < steps.Length; i++)
@@ -202,6 +205,10 @@ namespace Checkbook.Plugins.UnfundedRequests
                 if (isState && after != UfrProcess.StateForward && after != UfrProcess.StateReject)
                     throw new InvalidPluginExecutionException(
                         $"{step.Label}: an FY 2027 or later State UFR can only be sent forward / accepted, or rejected.");
+
+                if (!isState && !isOutcome && after != UfrProcess.OprForward && after != UfrProcess.OprReject)
+                    throw new InvalidPluginExecutionException(
+                        $"{step.Label}: an FY 2027 or later OPR UFR can only be sent forward or rejected.");
 
                 // The RI and BE work from final NPM amounts. Outcome too: a State UFR can be added after NPM Input.
                 if (step.Column == UnfundedRequestsAttributes.NPMRecommendation || isOutcome)

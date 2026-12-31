@@ -17,6 +17,7 @@ export const COL = {
   npm: "book_npmrecommendation",
   ri: "book_riaction",
   outcome: "book_outcome",
+  outcomeAmount: "book_outcomeamount",
   narrative: "book_outcomenarrative",
   statecode: "statecode",
   stateComment: "book_stateprocessstatecomment",
@@ -24,7 +25,7 @@ export const COL = {
 } as const;
 
 const TYPE_STATE = 0;
-const OUTCOME_DENIED = 2;
+export const OUTCOME_DENIED = 2;
 const OUTCOME_AWAITING = 3;
 const STATE_APPROVED = 3;
 const NPM_REJECT = 1;
@@ -52,17 +53,34 @@ export interface CommentField {
   required?: boolean;
 }
 
+/** A column the plugin needs filled for a decision. Shown and editable in the decision's dialog. */
+export interface RequiredField {
+  column: string;
+  label: string;
+  kind: "text" | "richtext" | "number" | "money" | "choice";
+  /** Column maximum, in characters. */
+  max?: number;
+  options?: { value: number; label: string }[];
+  /** Editable only while blank. */
+  lockedWhenFilled?: boolean;
+}
+
 export interface Choice {
   label: string;
-  /** go = green check, internal = blue dollar, unfunded = orange crossed dollar,
-   *  stop = red X, neutral = plain. */
-  tone: "go" | "internal" | "unfunded" | "stop" | "neutral";
+  /** go = green check, stop = red X, neutral = plain. */
+  tone: "go" | "stop" | "neutral";
   patch: Record<string, unknown>;
   /** Shown in a confirmation dialog first. */
   confirm?: string;
   comment?: CommentField;
   /** Opens the amounts dialog, where the NPM confirms or changes the unfunded amount. */
   confirmAmount?: boolean;
+  /** Same columns as Required in UfrProcess.cs. */
+  fields?: RequiredField[];
+  /** The State UFR's Spend Plan needs an amount. */
+  needsSpendPlan?: boolean;
+  /** The NPM must have accepted every active State UFR. */
+  needsStateUfrs?: boolean;
 }
 
 export interface Step {
@@ -102,6 +120,35 @@ export interface UfrProcessView {
 const COMMENT_FOR_NPM: CommentField = { title: "Comment for NPM", column: COL.stateComment, roles: STATE_ROLES };
 const COMMENT_FOR_STATE: CommentField = { title: "Comment for State", column: COL.npmComment, roles: NPM_ROLES };
 
+const RISK_STATEMENT: RequiredField = {
+  column: "book_newriskstatement",
+  label: "Risk Statement",
+  kind: "richtext",
+  max: 2000,
+};
+const JUSTIFICATION: RequiredField = { column: "book_justification", label: "Justification", kind: "text", max: 2000 };
+const UNRESOURCED_ACTIONS: RequiredField = {
+  column: "book_unresourcedactions",
+  label: "Unresourced Actions",
+  kind: "choice",
+  // Short names of the choice's labels, only in this dialog.
+  options: [
+    { value: 0, label: "Reallocate" },
+    { value: 1, label: "Accept Risks" },
+    { value: 2, label: "Remove" },
+  ],
+};
+// Read-only on the UFR - OPR (New) form: it comes from the Requirement or the ranking.
+const PRIORITY: RequiredField = { column: "book_priority", label: "Priority", kind: "number", lockedWhenFilled: true };
+const NPM_INPUT = { fields: [PRIORITY, RISK_STATEMENT, JUSTIFICATION], needsStateUfrs: true };
+const ADJUDICATION = {
+  fields: [
+    { column: COL.narrative, label: "Outcome Narrative", kind: "text", max: 250 },
+    { column: COL.outcomeAmount, label: "Outcome Amount", kind: "money" },
+  ] as RequiredField[],
+  needsStateUfrs: true,
+};
+
 const completedStep: Step = { label: "Completed", roles: [], who: "", choices: [] };
 
 const REJECT = "This denies and closes the State UFR. The Prioritization's amounts do not change.";
@@ -111,9 +158,9 @@ const STATE_STEPS: Step[] = [
     label: "State Input",
     roles: STATE_INPUT_ROLES,
     who: "Only State PMs, State Administrators, PEC or Checkbook Administrators can act at State Input.",
-    hint: "Fill in and save Risk Statement and Justification before sending forward.",
+    hint: "Send Forward opens the required fields: Risk Statement and Justification.",
     choices: [
-      { label: "Send Forward", tone: "go", patch: { [COL.stateInput]: 0 } },
+      { label: "Send Forward", tone: "go", patch: { [COL.stateInput]: 0 }, fields: [RISK_STATEMENT, JUSTIFICATION] },
       { label: "Reject", tone: "stop", patch: { [COL.stateInput]: 1 }, confirm: REJECT },
     ],
   },
@@ -121,9 +168,16 @@ const STATE_STEPS: Step[] = [
     label: "State Approval",
     roles: STATE_ROLES,
     who: "Only State Approvers, State Administrators, PEC or Checkbook Administrators can act for the State.",
-    hint: "Fill in and save Unresourced Actions and the Spend Plan before sending forward.",
+    hint: "Enter and save the Spend Plan first. Send Forward shows it with Unresourced Actions.",
     choices: [
-      { label: "Send Forward", tone: "go", patch: { [COL.stateAction]: 0 }, comment: COMMENT_FOR_NPM },
+      {
+        label: "Send Forward",
+        tone: "go",
+        patch: { [COL.stateAction]: 0 },
+        fields: [UNRESOURCED_ACTIONS],
+        needsSpendPlan: true,
+        comment: COMMENT_FOR_NPM,
+      },
       { label: "Reject", tone: "stop", patch: { [COL.stateAction]: 1 }, confirm: REJECT },
     ],
   },
@@ -131,16 +185,17 @@ const STATE_STEPS: Step[] = [
     label: "NPM Recommendation",
     roles: NPM_ROLES,
     who: "Only NPMs or Checkbook Administrators can give the NPM recommendation.",
-    hint: "Review the State's Spend Plan before deciding. Accept lets you confirm or change the unfunded amount.",
+    hint: "Review the State's Spend Plan before deciding. Accept lets you confirm or change the amount you accept.",
     choices: [
-      { label: "Accept", tone: "go", patch: { [COL.npmState]: 0 }, confirmAmount: true },
+      { label: "Accept", tone: "go", patch: { [COL.npmState]: 0 }, confirmAmount: true, needsSpendPlan: true },
       { label: "Reject", tone: "stop", patch: { [COL.npmState]: 1 }, confirm: REJECT, comment: COMMENT_FOR_STATE },
     ],
   },
   completedStep,
 ];
 
-const RI_CLOSES = "This denies and closes the OPR UFR, and sets the same outcome on its State UFRs.";
+// Both columns: 3 = Send Forward, 0 = Reject. Values 1 and 2 are FY26 only.
+const OPR_REJECT = "This denies and closes the OPR UFR, and sets the same outcome on its State UFRs.";
 
 const OPR_STEPS: Step[] = [
   {
@@ -148,13 +203,11 @@ const OPR_STEPS: Step[] = [
     roles: NPM_ROLES,
     who: "Only NPMs or Checkbook Administrators can give the NPM recommendation.",
     hint:
-      "Accept or reject every State UFR, and fill in and save Priority, Risk Statement and Justification first. " +
-      "Every recommendation goes to the RI, and the NPM amounts are then final.",
+      "Accept or reject every State UFR first. Both choices open the required fields: Priority, Risk Statement and " +
+      "Justification. Send Forward goes to the RI, and the NPM amounts are then final.",
     choices: [
-      { label: "Send for RI Validation", tone: "go", patch: { [COL.npm]: 3 } },
-      { label: "Fund Internal to OPR", tone: "internal", patch: { [COL.npm]: 2 } },
-      { label: "Validated but Unfunded", tone: "unfunded", patch: { [COL.npm]: 1 } },
-      { label: "Unsubstantiated / Reject", tone: "stop", patch: { [COL.npm]: 0 } },
+      { label: "Send Forward", tone: "go", patch: { [COL.npm]: 3 }, ...NPM_INPUT },
+      { label: "Reject", tone: "stop", patch: { [COL.npm]: 0 }, confirm: OPR_REJECT, ...NPM_INPUT },
     ],
   },
   {
@@ -162,10 +215,8 @@ const OPR_STEPS: Step[] = [
     roles: RI_ROLES,
     who: "Only Resource Integrators or Checkbook Administrators can validate for the RI.",
     choices: [
-      { label: "Accept / Send to PPBC-G", tone: "go", patch: { [COL.ri]: 3 } },
-      { label: "Fund Internal to OPR", tone: "internal", patch: { [COL.ri]: 2 } },
-      { label: "Validated but Unfunded", tone: "unfunded", patch: { [COL.ri]: 1 }, confirm: RI_CLOSES },
-      { label: "Unsubstantiated / Reject", tone: "stop", patch: { [COL.ri]: 0 }, confirm: RI_CLOSES },
+      { label: "Send Forward", tone: "go", patch: { [COL.ri]: 3 } },
+      { label: "Reject", tone: "stop", patch: { [COL.ri]: 0 }, confirm: OPR_REJECT },
     ],
   },
   {
@@ -173,17 +224,23 @@ const OPR_STEPS: Step[] = [
     roles: ADJUDICATOR_ROLES,
     who: "Only Budget Executors or Checkbook Administrators can adjudicate a UFR.",
     hint:
-      "Fill in and save Outcome Narrative first. Outcome Amount is the total of the State UFRs' final amounts " +
+      "Each outcome opens the required fields: Outcome Narrative and Outcome Amount. The amount is the total of the State UFRs' final amounts " +
       "(enter it only when there are no State UFRs). The outcome also goes to the State UFRs.",
     choices: [
-      { label: "Approve / Fully Fund", tone: "go", patch: { [COL.outcome]: 0 } },
-      { label: "Approve / Partially Fund", tone: "go", patch: { [COL.outcome]: 1 } },
-      { label: "Resource Internally / Engage with State", tone: "neutral", patch: { [COL.outcome]: 4 } },
+      { label: "Approve / Fully Fund", tone: "go", patch: { [COL.outcome]: 0 }, ...ADJUDICATION },
+      { label: "Approve / Partially Fund", tone: "go", patch: { [COL.outcome]: 1 }, ...ADJUDICATION },
+      {
+        label: "Resource Internally / Engage with State",
+        tone: "neutral",
+        patch: { [COL.outcome]: 4 },
+        ...ADJUDICATION,
+      },
       {
         label: "Deny / Non-Conduct",
         tone: "stop",
         patch: { [COL.outcome]: OUTCOME_DENIED },
         confirm: "This sets the outcome to Denied on this UFR and its State UFRs.",
+        ...ADJUDICATION,
       },
     ],
   },

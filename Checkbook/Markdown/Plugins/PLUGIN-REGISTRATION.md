@@ -1357,6 +1357,7 @@ file; nothing expires on its own).
 
 **FY27+:** a Reject (1) at State Input, State Approval or NPM Recommendation sets the outcome to Denied with a
 narrative and deactivates the State UFR. No Prioritization amounts change, on Accept either.
+A Reject (0) in the OPR UFR's NPM Recommendation (`book_npmrecommendation`) closes the OPR UFR the same way.
 
 **FY26:**
 
@@ -1369,7 +1370,7 @@ narrative and deactivates the State UFR. No Prioritization amounts change, on Ac
 
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
-| 1 | `UnfundedRequestActions` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_outcome` | No images. |
+| 1 | `UnfundedRequestActions` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_outcome` | No images. |
 | 2 | `UnfundedRequestActionsLegacy` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_stateaction, book_npmstaterecommendation` | No images. |
 
 **Deactivate both classic workflows when these steps are registered**, so the two never run together.
@@ -1393,13 +1394,14 @@ FY26 UFRs are ignored and keep them. Steps, roles and required columns are in `H
 - **State UFR, amounts:** NPM and final follow the unfunded amount until the NPM accepts (above 0, at most
   requested − funded). The BE or RI may then set the final amount (0 to the NPM amount) from RI Validation until
   the Outcome. See `2027 Process/2027 UFR.md` → State UFR amounts.
+- **OPR UFR, NPM Recommendation and RI Action:** only 3 (Send Forward) or 0 (Reject) can be set.
 - **OPR UFR, NPM Recommendation and Outcome:** refused while an active State UFR is not accepted by the NPM. The NPM
   amounts are locked once the OPR UFR has left NPM Input.
 - **Outcome:** `book_outcomeamount` = total final amount of the active State UFRs (0 when denied), and
   `UnfundedRequestActions` marks them `book_newstateaction` = 3.
 - **State UFR, reactivation:** clears the decisions, outcome and NPM amount as SYSTEM and restarts at State Input as Pending.
 - **State UFR, comments:** an NPM rejection and a reactivation clear `book_stateprocessstatecomment`.
-- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Narrative (Outcome Amount is calculated when there are State UFRs). The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
+- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Narrative (Outcome Amount is calculated when there are State UFRs). The Outcome that *UFR - RI Actions* sets after an RI rejection, or `UnfundedRequestActions` after an NPM rejection, is let through.
 - **RWG, RCoC, RISC and PPBG-C are left out for now**, so their outcome columns are not in the filter. See
   `2027 Process/2027 UFR.md` → Boards left out for now.
 

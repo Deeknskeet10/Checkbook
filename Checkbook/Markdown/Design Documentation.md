@@ -208,7 +208,8 @@ above when you next touch those files.
 
 > **Status: trialled in SwapBuilder** (v0.2.9) **and PrioritizationFundingGrid's summary
 > cards** (v0.2.26: Total TDP, Currently Funded, Withhold (Available)), both on request:
-> `moneyShort()` and `MoneyCard` in their `designSystem.tsx`. Don't add it to other controls
+> `moneyShort()` and `MoneyCard` in their `designSystem.tsx`. PrioritizationSpendPlanGrid
+> and the Spend Plan tables in the UfrApprovalProcess and UnfundedRequestsGridOpr dialogs use it too, on request. Don't add it to other controls
 > until it is promoted out of "proposed". It is being trialled for readability on large
 > amounts (e.g. a $1,667,707.16 total). SwapBuilder's interim rules: two decimals,
 > under $1,000 shows the full amount, negatives as `-$1.25M`, and a value that
@@ -1419,8 +1420,8 @@ The old 2px `outline` on the current step is **removed** (it would be clipped by
 |---|---|
 | **Approve / Submit** | `appearance="subtle"`, Badge check icon (20px) on the left, label and icon brand blue `#046ce4` (hover `#035fc9`, pressed `#0350a9`), 14px / 600, `8px 10px`, 16px icon |
 | **Deny** | Same shape as Approve with the X icon, label and icon `#9f151e` |
-| **Fund Internal to OPR** (UFR) | Same shape as Approve with the Dollar icon, label and icon brand blue `#046ce4` |
-| **Validated but Unfunded** (UFR) | Same shape with the Dollar crossed out icon, label and icon orange `#bc4b09` (hover `#a34107`, pressed `#8a3706`) |
+| **Fund Internal to OPR** (UFR; not used since 2026-12-31) | Same shape as Approve with the Dollar icon, label and icon brand blue `#046ce4` |
+| **Validated but Unfunded** (UFR; not used since 2026-12-31) | Same shape with the Dollar crossed out icon, label and icon orange `#bc4b09` (hover `#a34107`, pressed `#8a3706`) |
 | **Unsubstantiated / Reject** (UFR) | Same as Deny: X icon, `#9f151e` |
 | **Dialog footer** | Secondary Cancel, then **Confirm denial** as a destructive confirm: solid `#9f151e` (hover `#861219`, pressed `#6e0f15`), white label and X icon (§5) |
 | **Deny confirmation** | Deny always opens a dialog first: what denial does, an optional reason (editable textarea, saved to `book_denialreason`), Cancel / Confirm denial. The denied view shows the reason behind its Denial Reason button |

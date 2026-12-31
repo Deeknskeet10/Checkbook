@@ -12,6 +12,13 @@ Tracks the rollout of the Checkbook design standard
 > **2026-12-17, shared icon swap (requested, outside the one-PCF rule):** the old `save-floppy` Save icon (license unknown) was replaced by Phosphor `Floppy Disk Bold` (MIT) in every `designSystem.tsx` copy. Icon only, no other styling. Bumped the controls that show it: PrioritizationFundingGrid 0.2.29, RealignmentBuilder 0.3.27, SwapBuilder 0.2.37, TurnInBuilder 0.2.23. ItemizedDetailsGrid, RequirementFundingTab and SpendPlanGrid carry the icon but don't use it, so no bump.
 > **2026-12-18, Funding Lock (functional, requested, outside the one-PCF rule):** PrioritizationFundingGrid 0.2.30, ValidateAndFundGrid 0.1.9, ValidateAndFundRequirementDetailsGrid 0.1.2 and RequirementDetailFundingGrid 0.1.5 show a banner and make Funded read-only when `book_fundinglock` is on (copied `fundingLock.ts`, keep identical). No restyle.
 
+> **2026-12-31, OPR UFR Send Forward / Reject (functional, requested):** UfrApprovalProcess 0.2.4 offers only Send
+> Forward and Reject at NPM Input and RI Validation. The Fund Internal and Validated but Unfunded buttons are gone.
+> 0.2.5: decisions open a dialog with their required fields, missing ones with a red label and border; text boxes 64px.
+> 0.2.6: the dialog's Spend Plan is two compact six-month tables with abbreviated amounts.
+> UnfundedRequestsGridOpr 0.4.4: the same in its Accept window, with Actual and "NPM accepts" columns.
+> 0.4.5: short names in the Unresourced Actions chip.
+
 > **2026-12-30, UFR life cycle proof of concept (functional, requested):** UfrApprovalProcess 0.2.3 renames the
 > amount to NPM Unfunded Amount; UnfundedRequestsGridOpr 0.4.3 adds NPM / Final Unfunded columns; BE / RI
 > type the final amount in the grid. Requested: unfunded amounts in orange (lighter once a later one differs), Risk

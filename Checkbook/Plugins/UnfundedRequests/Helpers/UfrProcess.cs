@@ -80,14 +80,25 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             new UfrDecision(UnfundedRequestsAttributes.NPMStateRecommendation, "NPM Recommendation", null, NpmRoles),
         };
 
-        /// <summary>OPR UFR, in order.</summary>
+        /// <summary>Send Forward at NPM Input and RI Validation of an OPR UFR.</summary>
+        public const int OprForward = UfrRiActionValues.AcceptSendToPpbcG;
+
+        /// <summary>Reject at NPM Input and RI Validation: denies and closes the OPR UFR.</summary>
+        public const int OprReject = UfrRiActionValues.UnsubstantiatedReject;
+
+        /// <summary>
+        /// OPR UFR, in order. NPM Input and RI Validation take only <see cref="OprForward"/> or
+        /// <see cref="OprReject"/>. The other values that continue were allowed until 2026-12-31; they stay
+        /// here so UFRs decided before that can go on.
+        /// </summary>
         public static readonly UfrDecision[] Opr =
         {
-            new UfrDecision(UnfundedRequestsAttributes.NPMRecommendation, "NPM Recommendation", null, NpmRoles,
+            new UfrDecision(UnfundedRequestsAttributes.NPMRecommendation, "NPM Recommendation",
+                new[] { UfrRiActionValues.ValidatedButUnfunded, UfrRiActionValues.FundInternalToOpr, OprForward }, NpmRoles,
                 UnfundedRequestsAttributes.Priority, UnfundedRequestsAttributes.RiskStatement,
                 UnfundedRequestsAttributes.Justification),
             new UfrDecision(UnfundedRequestsAttributes.RIAction, "RI Action",
-                new[] { UfrRiActionValues.FundInternalToOpr, UfrRiActionValues.AcceptSendToPpbcG }, RiRoles),
+                new[] { UfrRiActionValues.FundInternalToOpr, OprForward }, RiRoles),
             new UfrDecision(UnfundedRequestsAttributes.Outcome, "Outcome", null, AdjudicatorRoles,
                 UnfundedRequestsAttributes.OutcomeAmount, UnfundedRequestsAttributes.OutcomeNarrative),
         };
