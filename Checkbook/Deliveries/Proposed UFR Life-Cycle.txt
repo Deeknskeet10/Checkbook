@@ -1,0 +1,54 @@
+Proposed UFR Life-Cycle based on what we discussed this morning:
+
+Prioritization's Requested Amount increases and becomes greater than Funded Amount -> Unfunded Amount > 0 -> State UFR is created/activated
+State UFR created/activated -> OPR (NPM) UFR is created/activated if not already.
+
+State Process:
+State Input - State Enter Risk Statement and Justification
+  - Accept -> Send to State Approval
+  - Deny -> Deactivate State UFR hiding it from OPR UFR.
+State Approval - State PM select Unresourced Actions (Reallocate, Accept Risks, Remove)
+  - Accept -> enter State Comment for NPM -> Send to NPM Recommendation
+  - Deny -> Deactivate State UFR hiding it from OPR UFR.
+NPM Recommendation - NPM reviews Risk Statement, Justification, Unresourced Action and all amount
+  - Accept -> NPM enters their own NPM Unfunded Amount or accept State Amount then go -> Awaiting OPR URF Decision
+  - Deny -> Deactivate State UFR hiding it from OPR UFR.
+
+OPR Process: No change from current process
+
+NPM Input -> RI Validation  ------------------------------------> UFR Adjudication
+              |                                                       ^
+              |  RI Action = Accept / Send to PPBC-G                  |
+              |						              |
+            RWG Review ---> RCoC Review ---> RISC Review ---> PPBG-C Review
+
+My Question now is:
+What happens at URF Adjudication that decides Outcome Amount and Narrative?
+
+My proposal: allows BE or RI to do the same thing for per State Unfunded Amount.
+
+Same Example:
+State URF unfunded amount:
+MD: $25K
+VA: $25K
+DE: $25K
+DC: $25K
+
+Original total UFR: $100K
+
+NPM says:
+MD only needs $20K
+VA only needs $22K
+DE only needs $18K
+DC only needs $15K
+
+Total UFR at NPM Input: $75K
+
+Somewhere between RI Validation and UFR Validation: BE or RI can use the new OPR UFR Grid to change the amount further:
+
+MD reduces to $18K
+VA reduces to $17K
+DE reduces to $15K
+DC reduces to $12K
+
+Outcome amount: $67K  <-- Calculated from total unfunded amount with each state already allocated and record saved at the end of Process.
