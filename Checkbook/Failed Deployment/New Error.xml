@@ -1,0 +1,250 @@
+<OrganizationServiceFault xmlns:i="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="http://schemas.microsoft.com/xrm/2011/Contracts">
+    <ActivityId>5ba6c67e-3e11-4fac-a32c-d25ac2603500</ActivityId>
+    <ErrorCode>-2147220891</ErrorCode>
+    <ErrorDetails xmlns:d2p1="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiExceptionSourceKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">Plugin/Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiOriginalExceptionKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">Microsoft.Xrm.Sdk.InvalidPluginExecutionException: Unhandled exception ---&gt; Microsoft.Xrm.Sdk.InvalidPluginExecutionException: Unhandled exception ---&gt; Microsoft.Crm.CrmHttpException: Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion ---&gt; Microsoft.Crm.CrmException: Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.DiscoverAuthority(Uri searchServiceUrl, IExecutionContext context)   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.&lt;&gt;c__DisplayClass13_0.&lt;&lt;GetAccessToken&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__11`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Xrm.Telemetry.XrmTelemetryExtensions.&lt;ExecuteAsync&gt;d__21`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.&lt;GetAccessToken&gt;d__13.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;RetrieveTokenAsync&gt;d__31.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;&gt;c__DisplayClass28_0`1.&lt;&lt;ExecutePostRequestAsync&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__11`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__3`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;ExecutePostRequestAsync&gt;d__28`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;Deprovision&gt;d__14.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;&gt;c__DisplayClass17_0.&lt;&lt;DeProvisionStructuredDataAsync&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.LoggerExtensions.&lt;&gt;c__DisplayClass8_0.&lt;&lt;TrackEvent&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.LoggerExtensions.&lt;&gt;c__DisplayClass10_0`1.&lt;&lt;TrackEventInternal&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteRootAsync&gt;d__15`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Xrm.Telemetry.XrmTelemetryExtensions.&lt;ExecuteRootAsync&gt;d__26`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;DeProvisionStructuredDataAsync&gt;d__17.MoveNext()   --- End of inner exception stack trace ---   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.TryHandleException(Exception ex)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;DeProvisionStructuredDataAsync&gt;d__17.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin.&lt;&gt;c__DisplayClass4_0.&lt;Execute&gt;b__0()   --- End of inner exception stack trace ---   at Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin.&lt;&gt;c__DisplayClass4_0.&lt;Execute&gt;b__0()   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.Execute(ILogger logger, EventId eventId, ActivityType activityType, Action action, IEnumerable`1 additionalCustomProperties)   at Microsoft.Crm.Core.Telemetry.FullTrustPluginTelemetryLogger.Execute(String activityName, Action action, IEnumerable`1 additionalCustomProperties)   at Microsoft.Crm.Extensibility.V5PluginProxyStep.ExecuteInternal(PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.VersionedPluginProxyStepBase.Execute(PipelineExecutionContext context)   --- End of inner exception stack trace ---   at Microsoft.Crm.Extensibility.VersionedPluginProxyStepBase.Execute(PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.PipelineInstrumentationHelper.Execute(Boolean instrumentationEnabled, String stopwatchName, ExecuteWithInstrumentation action, PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.Pipeline.&lt;&gt;c__DisplayClass7_0.&lt;RunStep&gt;b__0()</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiStepKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://schemas.microsoft.com/2003/10/Serialization/" i:type="d4p1:guid">2b32e68b-dac4-405e-b09d-59c781ee081c</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiDepthKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:int">3</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiActivityIdKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://schemas.microsoft.com/2003/10/Serialization/" i:type="d4p1:guid">5ba6c67e-3e11-4fac-a32c-d25ac2603500</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiPluginSolutionNameKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">msft_AIPlatformExtensionsComponents</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiStepSolutionNameKey</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">msft_AIPlatformExtensionsComponents</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiExceptionCategory</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">ClientError</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiExceptionMessageName</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">IsvAborted</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>ApiExceptionHttpStatusCode</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:int">400</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>OperationStatus</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:int">0</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>SubErrorCode</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:int">-2146233088</d2p1:value>
+        </KeyValuePairOfstringanyType>
+        <KeyValuePairOfstringanyType>
+            <d2p1:key>Plugin.PluginTrace</d2p1:key>
+            <d2p1:value xmlns:d4p1="http://www.w3.org/2001/XMLSchema" i:type="d4p1:string">[Microsoft.Dataverse.AIPlatformExtensions.Plugins: Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin][2b32e68b-dac4-405e-b09d-59c781ee081c: Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin: Post delete of dvtablesearch]</d2p1:value>
+        </KeyValuePairOfstringanyType>
+    </ErrorDetails>
+    <HelpLink i:nil="true" />
+    <Message>Unhandled exception</Message>
+    <Timestamp>2026-12-31T21:17:17.1910639Z</Timestamp>
+    <ExceptionRetriable>false</ExceptionRetriable>
+    <ExceptionSource i:nil="true" />
+    <InnerFault>
+        <ActivityId>5ba6c67e-3e11-4fac-a32c-d25ac2603500</ActivityId>
+        <ErrorCode>-2147220891</ErrorCode>
+        <ErrorDetails xmlns:d3p1="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiExceptionSourceKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">Plugin/Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiOriginalExceptionKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">Microsoft.Xrm.Sdk.InvalidPluginExecutionException: Unhandled exception ---&gt; Microsoft.Xrm.Sdk.InvalidPluginExecutionException: Unhandled exception ---&gt; Microsoft.Crm.CrmHttpException: Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion ---&gt; Microsoft.Crm.CrmException: Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.DiscoverAuthority(Uri searchServiceUrl, IExecutionContext context)   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.&lt;&gt;c__DisplayClass13_0.&lt;&lt;GetAccessToken&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__11`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Xrm.Telemetry.XrmTelemetryExtensions.&lt;ExecuteAsync&gt;d__21`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.&lt;GetAccessToken&gt;d__13.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;RetrieveTokenAsync&gt;d__31.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;&gt;c__DisplayClass28_0`1.&lt;&lt;ExecutePostRequestAsync&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__11`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__3`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;ExecutePostRequestAsync&gt;d__28`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;Deprovision&gt;d__14.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;&gt;c__DisplayClass17_0.&lt;&lt;DeProvisionStructuredDataAsync&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.LoggerExtensions.&lt;&gt;c__DisplayClass8_0.&lt;&lt;TrackEvent&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.LoggerExtensions.&lt;&gt;c__DisplayClass10_0`1.&lt;&lt;TrackEventInternal&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteRootAsync&gt;d__15`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Xrm.Telemetry.XrmTelemetryExtensions.&lt;ExecuteRootAsync&gt;d__26`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;DeProvisionStructuredDataAsync&gt;d__17.MoveNext()   --- End of inner exception stack trace ---   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.TryHandleException(Exception ex)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;DeProvisionStructuredDataAsync&gt;d__17.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin.&lt;&gt;c__DisplayClass4_0.&lt;Execute&gt;b__0()   --- End of inner exception stack trace ---   at Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin.&lt;&gt;c__DisplayClass4_0.&lt;Execute&gt;b__0()   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.Execute(ILogger logger, EventId eventId, ActivityType activityType, Action action, IEnumerable`1 additionalCustomProperties)   at Microsoft.Crm.Core.Telemetry.FullTrustPluginTelemetryLogger.Execute(String activityName, Action action, IEnumerable`1 additionalCustomProperties)   at Microsoft.Crm.Extensibility.V5PluginProxyStep.ExecuteInternal(PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.VersionedPluginProxyStepBase.Execute(PipelineExecutionContext context)   --- End of inner exception stack trace ---   at Microsoft.Crm.Extensibility.VersionedPluginProxyStepBase.Execute(PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.PipelineInstrumentationHelper.Execute(Boolean instrumentationEnabled, String stopwatchName, ExecuteWithInstrumentation action, PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.Pipeline.&lt;&gt;c__DisplayClass7_0.&lt;RunStep&gt;b__0()</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiStepKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://schemas.microsoft.com/2003/10/Serialization/" i:type="d5p1:guid">2b32e68b-dac4-405e-b09d-59c781ee081c</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiDepthKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:int">3</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiActivityIdKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://schemas.microsoft.com/2003/10/Serialization/" i:type="d5p1:guid">5ba6c67e-3e11-4fac-a32c-d25ac2603500</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiPluginSolutionNameKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">msft_AIPlatformExtensionsComponents</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiStepSolutionNameKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">msft_AIPlatformExtensionsComponents</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiExceptionCategory</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">ClientError</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiExceptionMessageName</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">IsvAborted</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiExceptionHttpStatusCode</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:int">400</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>OperationStatus</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:int">0</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>SubErrorCode</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:int">-2146233088</d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiSourceActivityKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string"></d3p1:value>
+            </KeyValuePairOfstringanyType>
+            <KeyValuePairOfstringanyType>
+                <d3p1:key>ApiExceptionOwnerKey</d3p1:key>
+                <d3p1:value xmlns:d5p1="http://www.w3.org/2001/XMLSchema" i:type="d5p1:string">OwnershipNotFoundInExceptionOwnerSettings</d3p1:value>
+            </KeyValuePairOfstringanyType>
+        </ErrorDetails>
+        <HelpLink i:nil="true" />
+        <Message>Unhandled exception</Message>
+        <Timestamp>2026-12-31T21:17:17.1910639Z</Timestamp>
+        <ExceptionRetriable>false</ExceptionRetriable>
+        <ExceptionSource i:nil="true" />
+        <InnerFault>
+            <ActivityId>5ba6c67e-3e11-4fac-a32c-d25ac2603500</ActivityId>
+            <ErrorCode>-2147220891</ErrorCode>
+            <ErrorDetails xmlns:d4p1="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiExceptionSourceKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">Plugin/Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiSourceActivityKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string"></d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiExceptionOwnerKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">OwnershipNotFoundInExceptionOwnerSettings</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiOriginalExceptionKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">Microsoft.Xrm.Sdk.InvalidPluginExecutionException: Unhandled exception ---&gt; Microsoft.Xrm.Sdk.InvalidPluginExecutionException: Unhandled exception ---&gt; Microsoft.Crm.CrmHttpException: Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion ---&gt; Microsoft.Crm.CrmException: Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.DiscoverAuthority(Uri searchServiceUrl, IExecutionContext context)   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.&lt;&gt;c__DisplayClass13_0.&lt;&lt;GetAccessToken&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__11`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Xrm.Telemetry.XrmTelemetryExtensions.&lt;ExecuteAsync&gt;d__21`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.ExternalSearchS2SAuthenticationProvider.&lt;GetAccessToken&gt;d__13.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;RetrieveTokenAsync&gt;d__31.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;&gt;c__DisplayClass28_0`1.&lt;&lt;ExecutePostRequestAsync&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__11`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteAsync&gt;d__3`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;ExecutePostRequestAsync&gt;d__28`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotClient.&lt;Deprovision&gt;d__14.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;&gt;c__DisplayClass17_0.&lt;&lt;DeProvisionStructuredDataAsync&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.LoggerExtensions.&lt;&gt;c__DisplayClass8_0.&lt;&lt;TrackEvent&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.LoggerExtensions.&lt;&gt;c__DisplayClass10_0`1.&lt;&lt;TrackEventInternal&gt;b__0&gt;d.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.&lt;ExecuteRootAsync&gt;d__15`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Xrm.Telemetry.XrmTelemetryExtensions.&lt;ExecuteRootAsync&gt;d__26`1.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;DeProvisionStructuredDataAsync&gt;d__17.MoveNext()   --- End of inner exception stack trace ---   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.TryHandleException(Exception ex)   at Microsoft.Crm.ObjectModel.ExternalSearch.CopilotOptInService.&lt;DeProvisionStructuredDataAsync&gt;d__17.MoveNext()--- End of stack trace from previous location where exception was thrown ---   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)   at Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin.&lt;&gt;c__DisplayClass4_0.&lt;Execute&gt;b__0()   --- End of inner exception stack trace ---   at Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin.&lt;&gt;c__DisplayClass4_0.&lt;Execute&gt;b__0()   at Microsoft.PowerApps.CoreFramework.ActivityLoggerExtensions.Execute(ILogger logger, EventId eventId, ActivityType activityType, Action action, IEnumerable`1 additionalCustomProperties)   at Microsoft.Crm.Core.Telemetry.FullTrustPluginTelemetryLogger.Execute(String activityName, Action action, IEnumerable`1 additionalCustomProperties)   at Microsoft.Crm.Extensibility.V5PluginProxyStep.ExecuteInternal(PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.VersionedPluginProxyStepBase.Execute(PipelineExecutionContext context)   --- End of inner exception stack trace ---   at Microsoft.Crm.Extensibility.VersionedPluginProxyStepBase.Execute(PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.PipelineInstrumentationHelper.Execute(Boolean instrumentationEnabled, String stopwatchName, ExecuteWithInstrumentation action, PipelineExecutionContext context)   at Microsoft.Crm.Extensibility.Pipeline.&lt;&gt;c__DisplayClass7_0.&lt;RunStep&gt;b__0()</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiStepKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://schemas.microsoft.com/2003/10/Serialization/" i:type="d6p1:guid">2b32e68b-dac4-405e-b09d-59c781ee081c</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiDepthKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:int">3</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiActivityIdKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://schemas.microsoft.com/2003/10/Serialization/" i:type="d6p1:guid">5ba6c67e-3e11-4fac-a32c-d25ac2603500</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiPluginSolutionNameKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">msft_AIPlatformExtensionsComponents</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiStepSolutionNameKey</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">msft_AIPlatformExtensionsComponents</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiExceptionCategory</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">ClientError</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiExceptionMessageName</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:string">IsvAborted</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>ApiExceptionHttpStatusCode</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:int">400</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>OperationStatus</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:int">0</d4p1:value>
+                </KeyValuePairOfstringanyType>
+                <KeyValuePairOfstringanyType>
+                    <d4p1:key>SubErrorCode</d4p1:key>
+                    <d4p1:value xmlns:d6p1="http://www.w3.org/2001/XMLSchema" i:type="d6p1:int">-2146233088</d4p1:value>
+                </KeyValuePairOfstringanyType>
+            </ErrorDetails>
+            <HelpLink i:nil="true" />
+            <Message>Unhandled exception</Message>
+            <Timestamp>2026-12-31T21:17:17.1910639Z</Timestamp>
+            <ExceptionRetriable>false</ExceptionRetriable>
+            <ExceptionSource i:nil="true" />
+            <InnerFault>
+                <ActivityId>5ba6c67e-3e11-4fac-a32c-d25ac2603500</ActivityId>
+                <ErrorCode>-2147220891</ErrorCode>
+                <ErrorDetails xmlns:d5p1="http://schemas.datacontract.org/2004/07/System.Collections.Generic">
+                    <KeyValuePairOfstringanyType>
+                        <d5p1:key>OperationStatus</d5p1:key>
+                        <d5p1:value xmlns:d7p1="http://www.w3.org/2001/XMLSchema" i:type="d7p1:int">0</d5p1:value>
+                    </KeyValuePairOfstringanyType>
+                    <KeyValuePairOfstringanyType>
+                        <d5p1:key>SubErrorCode</d5p1:key>
+                        <d5p1:value xmlns:d7p1="http://www.w3.org/2001/XMLSchema" i:type="d7p1:int">-2146233088</d5p1:value>
+                    </KeyValuePairOfstringanyType>
+                </ErrorDetails>
+                <HelpLink i:nil="true" />
+                <Message>Unhandled exception</Message>
+                <Timestamp>2026-12-31T21:17:17.1910639Z</Timestamp>
+                <ExceptionRetriable>false</ExceptionRetriable>
+                <ExceptionSource i:nil="true" />
+                <InnerFault>
+                    <ActivityId>5ba6c67e-3e11-4fac-a32c-d25ac2603500</ActivityId>
+                    <ErrorCode>-2147088246</ErrorCode>
+                    <ErrorDetails xmlns:d6p1="http://schemas.datacontract.org/2004/07/System.Collections.Generic" />
+                    <HelpLink i:nil="true" />
+                    <Message>Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion</Message>
+                    <Timestamp>2026-12-31T21:17:17.1910639Z</Timestamp>
+                    <ExceptionRetriable>false</ExceptionRetriable>
+                    <ExceptionSource i:nil="true" />
+                    <InnerFault>
+                        <ActivityId>5ba6c67e-3e11-4fac-a32c-d25ac2603500</ActivityId>
+                        <ErrorCode>-2147220970</ErrorCode>
+                        <ErrorDetails xmlns:d7p1="http://schemas.datacontract.org/2004/07/System.Collections.Generic" />
+                        <HelpLink i:nil="true" />
+                        <Message>Can't discover authority for organization: 10fd63c1-6f14-f011-9aeb-001dd80598be from external search service end point: https://copilot.us-il301.gateway.gov.island.appsplatform.us/structureddata/deprovision?source=SkillCreationDeletion</Message>
+                        <Timestamp>2026-12-31T21:17:17.1910639Z</Timestamp>
+                        <ExceptionRetriable>false</ExceptionRetriable>
+                        <ExceptionSource i:nil="true" />
+                        <InnerFault i:nil="true" />
+                        <OriginalException i:nil="true" />
+                        <TraceText i:nil="true" />
+                    </InnerFault>
+                    <OriginalException i:nil="true" />
+                    <TraceText i:nil="true" />
+                </InnerFault>
+                <OriginalException i:nil="true" />
+                <TraceText i:nil="true" />
+            </InnerFault>
+            <OriginalException i:nil="true" />
+            <TraceText i:nil="true" />
+        </InnerFault>
+        <OriginalException i:nil="true" />
+        <TraceText i:nil="true" />
+    </InnerFault>
+    <OriginalException i:nil="true" />
+    <TraceText>[Microsoft.Dataverse.AIPlatformExtensions.Plugins: Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin][2b32e68b-dac4-405e-b09d-59c781ee081c: Microsoft.Dataverse.AIPlatformExtensions.Plugins.PostDeleteDVTableSearchPlugin: Post delete of dvtablesearch]</TraceText>
+</OrganizationServiceFault>
