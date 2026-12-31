@@ -330,11 +330,14 @@ const useStyles = makeStyles({
   // Shrinks to the sort header; spare width goes to the other columns.
   priorityCol: { width: "1px", paddingLeft: "4px", paddingRight: "12px" },
   row: {
-    backgroundColor: tokens.colorNeutralBackground1,
-    ":hover": { backgroundColor: CB.rowHover },
+    // --row-bg: the pinned action cell shows the same color, see-through.
+    "--row-bg": "#fff",
+    backgroundColor: "var(--row-bg)",
+    ":hover": { "--row-bg": CB.rowHover },
   },
   rowSelected: {
-    backgroundColor: `${CB.rowSelected} !important`,
+    "--row-bg": CB.rowSelected,
+    ":hover": { "--row-bg": CB.rowSelected },
   },
   td: {
     height: "20px",
@@ -411,19 +414,30 @@ const useStyles = makeStyles({
   incompleteMark: { display: "inline-flex", verticalAlign: "middle", color: ORANGE },
   // Pinned right, so the buttons stay in view when the table scrolls sideways.
   // Cells take the row's background to cover what scrolls under them.
-  // 100px = three 30px buttons.
+  // 100px = three 30px buttons. See-through (cc = 80%), so the text scrolled under it still shows faintly.
   actionsCol: {
     boxSizing: "border-box",
     width: "100px",
     minWidth: "100px",
-    paddingLeft: "3px",
-    paddingRight: "3px",
+    paddingLeft: "2px",
+    paddingRight: "2px",
     position: "sticky",
     right: 0,
-    boxShadow: "-4px 0 9px 0px #ccc",
+    borderLeft: `2px solid ${tokens.colorNeutralStroke2}`,
   },
-  actionsHead: { zIndex: 3 },
-  actionsCell: { zIndex: 1, backgroundColor: "inherit" },
+  actionsHead: { zIndex: 3, backgroundColor: `${CB.tableHead}cc` },
+  actionsCell: { zIndex: 1, backgroundColor: "color-mix(in srgb, var(--row-bg) 80%, transparent)" },
+  // !important: over the totals row's own cell background.
+  actionsFoot: { backgroundColor: "#fafafacc !important" },
+  // Every bordered button here: solid white, also while hovered, so nothing shows through.
+  whiteButton: {
+    backgroundColor: "#fff",
+    ":hover": { backgroundColor: "color-mix(in srgb, currentColor 10%, #fff)" },
+    ":hover:active": { backgroundColor: "color-mix(in srgb, currentColor 18%, #fff)" },
+    ":disabled:hover": { backgroundColor: "#fff" },
+    "&[aria-disabled='true']:hover": { backgroundColor: "#fff" },
+    "&[aria-disabled='true']:hover:active": { backgroundColor: "#fff" },
+  },
   rowActions: {
     display: "flex",
     justifyContent: "flex-end",
@@ -772,7 +786,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
   const styles = useStyles();
   const btn = useButtonStyles();
   const choice = useChoiceStyles();
-  const bordered = borderedClass(btn);
+  const bordered = mergeClasses(borderedClass(btn), styles.whiteButton);
   // Where NoteCell modals mount: inside the FluentProvider, so they inherit its theme.
   const [portalRoot, setPortalRoot] = React.useState<HTMLElement | null>(null);
   const modalSurface = {
@@ -1034,9 +1048,11 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
 
   const money = (value: number | null): React.ReactNode =>
     value === null ? <span className={styles.muted}>—</span> : formatCurrency(value);
-  /** Dark orange while the amount still stands, lighter once the next one differs. */
-  const unfundedClass = (value: number | null, next: number | null): string =>
-    value !== null && next !== null && Math.abs(value - next) >= 0.005 ? styles.unfundedReplaced : styles.unfunded;
+  /** Dark orange while the amount still stands, lighter once a later one differs. */
+  const unfundedClass = (value: number | null, ...later: (number | null)[]): string =>
+    value !== null && later.some((n) => n !== null && Math.abs(value - n) >= 0.005)
+      ? styles.unfundedReplaced
+      : styles.unfunded;
   const dash = <span className={styles.muted}>—</span>;
 
   return (
@@ -1265,7 +1281,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                           className={mergeClasses(
                             styles.td,
                             styles.num,
-                            unfundedClass(row.unfunded, row.npmAmount)
+                            unfundedClass(row.unfunded, row.npmAmount, row.finalAmount)
                           )}
                         >
                           {formatCurrency(row.unfunded)}
@@ -1354,7 +1370,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                     <td
                       className={mergeClasses(
                         styles.num,
-                        unfundedClass(totals.unfunded, totals.npm)
+                        unfundedClass(totals.unfunded, totals.npm, totals.final)
                       )}
                     >
                       {formatCurrency(totals.unfunded)}
@@ -1365,7 +1381,7 @@ export const UnfundedRequestsGridOprApp: React.FC<UnfundedRequestsGridOprProps> 
                     <td className={mergeClasses(styles.num, styles.unfunded)}>{formatCurrency(totals.final)}</td>
                     <td />
                     <td />
-                    <td className={styles.actionsCol} />
+                    <td className={mergeClasses(styles.actionsCol, styles.actionsFoot)} />
                   </tr>
                 </tfoot>
               </table>

@@ -13,9 +13,10 @@ Tracks the rollout of the Checkbook design standard
 > **2026-12-18, Funding Lock (functional, requested, outside the one-PCF rule):** PrioritizationFundingGrid 0.2.30, ValidateAndFundGrid 0.1.9, ValidateAndFundRequirementDetailsGrid 0.1.2 and RequirementDetailFundingGrid 0.1.5 show a banner and make Funded read-only when `book_fundinglock` is on (copied `fundingLock.ts`, keep identical). No restyle.
 
 > **2026-12-30, UFR life cycle proof of concept (functional, requested):** UfrApprovalProcess 0.2.3 renames the
-> amount to NPM Unfunded Amount; UnfundedRequestsGridOpr 0.4.2 adds NPM / Final Unfunded columns; BE / RI
-> type the final amount in the grid. Requested: unfunded amounts in orange (lighter once the next one differs), Risk
-> and Unresourced Actions chips instead of Fund Center and Mode, no Outcome or Risk column, 100px action panel with a shadow.
+> amount to NPM Unfunded Amount; UnfundedRequestsGridOpr 0.4.3 adds NPM / Final Unfunded columns; BE / RI
+> type the final amount in the grid. Requested: unfunded amounts in orange (lighter once a later one differs), Risk
+> and Unresourced Actions chips instead of Fund Center and Mode, no Outcome or Risk column, 100px see-through action panel
+> with a 2px left border and white buttons.
 
 > **2026-12-30, State UFR Accept / Reject (functional, requested):** UfrApprovalProcess 0.2.1 and UnfundedRequestsGridOpr 0.3.0 offer only Send Forward / Accept and Reject. Accept opens an amounts window (Requested, Validated, Funded, and an editable Unfunded, one row per UFR in the grid). Concur / Non-Conduct, the Remove actions and Return to State are gone; an inactive UFR that was not rejected no longer shows as Denied.
 

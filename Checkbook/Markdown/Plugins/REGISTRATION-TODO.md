@@ -11,7 +11,7 @@ and the changes landed since the last merge (`d75d195`).
 > 2. Update the assembly and three step filters: `UnfundedRequestProcess`, `UnfundedRequestActions`, `UnfundedRequestRollup` (Update).
 >    Add `book_finalunfundedamount` to the Process and Rollup filters, `book_outcome` to Actions.
 >    In the first two, `book_staterecommendation` replaces `book_fundcenterreview`.
-> 3. Import `ARNGCheckbookExtensions.zip` (UfrApprovalProcess 0.2.3, UnfundedRequestsGridOpr 0.4.2). They cannot load before step 1.
+> 3. Import `ARNGCheckbookExtensions.zip` (UfrApprovalProcess 0.2.3, UnfundedRequestsGridOpr 0.4.3). They cannot load before step 1.
 > 4. Bulk edit existing active FY27 State UFRs: set the new State Action to Pending. The plugin works out the right value.
 >    State UFRs already past State Input go back to it: send them forward once more; later decisions are kept.
 > 5. *Prioritization - Deactivation* flow: its activate branch must skip FY27 UFRs, or it restarts rejected ones as Pending.
