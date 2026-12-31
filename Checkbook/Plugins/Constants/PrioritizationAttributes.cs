@@ -13,6 +13,8 @@ namespace Checkbook.Plugins.Constants
         public const string RequestedAmount = "book_newrequestedamount";
         public const string UnfundedAmount = "book_unfundedamount";
         public const string ValidatedAmount = "book_validatedamount";
+        /// <summary>Decimal, written only by SpendPlanActualRollup. Blank = no Actual entered.</summary>
+        public const string SpendPlanActual = "book_spendplanactual";
         public const string FundingMode = "book_fundingmode";
         public const string RequirementFunding = "book_requirementfunding";
         public const string Requirement = "book_requirement";

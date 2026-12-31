@@ -15,6 +15,10 @@ and the changes landed since the last merge (`d75d195`).
 >    State UFRs already past State Input go back to it: send them forward once more; later decisions are kept.
 > 5. *Prioritization - Deactivation* flow: its activate branch must skip FY27 UFRs, or it restarts rejected ones as Pending.
 
+> **Spend Plan Actual, 2026-12-30:** create `book_spendplanactual` on Prioritization (decimal) and Unfunded Request
+> (formula), update the assembly, register the 3 `SpendPlanActualRollup` steps, then run
+> `devtools/spendplan-actual-backfill/spendplan-actual-console.js`. See PLUGIN-REGISTRATION.md → Recalculations.
+
 > **UFR Spend Plan, 2026-12-29:** no new steps. Before updating the assembly, `book_spendplan.book_rowtype` needs
 > value **3**, the key `book_uniqueufrspend` must be Active, and the UFR columns `book_stateprocessstatecomment` and
 > `book_stateprocessnpmcomment` must exist. Then add `book_unfundedrequest` to the

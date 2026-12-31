@@ -1445,7 +1445,7 @@ After the update:
 
 All recalc plugins below register **Post-Operation Sync**. Most guard
 `context.Depth > 1` (orchestrators call the shared helpers directly instead);
-exceptions: `SpendPlanStateRollup` and `PrioritizationItemizedRollup` have no
+exceptions: `SpendPlanStateRollup`, `SpendPlanActualRollup` and `PrioritizationItemizedRollup` have no
 depth guard (they must run nested), `PrioritizationSingleRfAutoAllocate` only stops
 at Depth > 8, and `FundingLineTDPRemainingUpdater` enforces at Depth == 1 only.
 A Depth > 1 guard also means Excel / bulk imports (which arrive at depth 2) skip
@@ -1483,6 +1483,21 @@ Only buckets that already have spend-plan rows are touched. Never creates rows.
 | 1 | Create  | `book_prioritizationfunding`  | Post-Operation  | Sync | *(none)*             | Recompute the new PF's bucket. |
 | 2 | Update  | `book_prioritizationfunding`  | Post-Operation  | Sync | `book_fundedamount, book_spendplanmode, book_lineofaccounting, book_prioritization, statecode` | Recompute old + new bucket. **Requires PreImage** (`book_prioritization, book_lineofaccounting, book_spendplanmode, book_fundedamount, statecode`). |
 | 3 | Delete  | `book_prioritizationfunding`  | Post-Operation  | Sync | *(none)*             | Recompute the pre-image bucket. **Requires PreImage** (`book_prioritization, book_lineofaccounting, book_spendplanmode, book_fundedamount, statecode`). |
+
+### `Checkbook.Plugins.Recalculations.SpendPlanActualRollup`
+
+Writes `book_prioritization.book_spendplanactual` = Σ the 12 months of the Prioritization's active
+Actual rows (`book_rowtype = 1`). Blank when no month has an amount; an entered 0 counts. Only Breakout
+plans have such rows, so State-Rollup, Centrally Managed and FY26 Prioritizations stay blank. A moved
+row refreshes both Prioritizations. Runs as SYSTEM for the write. The State UFR shows the amount through
+a formula column. Needs `book_spendplanactual` (decimal) on `book_prioritization` **before** the steps are
+registered. Actuals entered earlier: `devtools/spendplan-actual-backfill/spendplan-actual-console.js`.
+
+| # | Message | Primary entity   | Stage          | Mode | Filtering attributes | Notes |
+|---|---------|------------------|----------------|------|----------------------|-------|
+| 1 | Create  | `book_spendplan` | Post-Operation | Sync | *(none)* | No images. |
+| 2 | Update  | `book_spendplan` | Post-Operation | Sync | `book_newoctober, book_newnovember, book_newdecember, book_newjanuary, book_newfebruary, book_newmarch, book_newapril, book_newmay, book_newjune, book_newjuly, book_newaugust, book_newseptember, book_rowtype, book_prioritization, statecode` | **Requires PreImage** (`book_rowtype, book_prioritization`). |
+| 3 | Delete  | `book_spendplan` | Post-Operation | Sync | *(none)* | **Requires PreImage** (`book_rowtype, book_prioritization`). |
 
 ### `Checkbook.Plugins.Recalculations.PrioritizationRollupToRequirementFunding`
 
@@ -2350,7 +2365,7 @@ a step or changing a rank: the ordering constraints live here.
 Also touches this entity from other entities: `RequirementFundCenterCascade`
 (FC cascade from `book_requirements`), `RequirementUpdatedOnCascade`
 (`book_requirementupdatedon` touch from `book_requirements` / `book_requirementfunding` renames), `PrioritizationItemizedRollup` /
-`PrioritizationFundingRollup` (rollups from child tables), Turn-In / Swap /
+`PrioritizationFundingRollup` / `SpendPlanActualRollup` (rollups from child tables), Turn-In / Swap /
 Realignment updaters (funding moves), `book_GenerateDistributions` (reads).
 
 ### `book_turnin` — Update
@@ -2459,6 +2474,8 @@ to sort the right pane by **Message** then by **Primary Entity**.
   - [ ] Update of `book_requirements` — Post-Op Sync, filter `book_fundcenter, book_national`, PreImage
 
 ### Recalculations
+- [ ] `Checkbook.Plugins.Recalculations.SpendPlanActualRollup`
+  - [ ] Create / Update / Delete of `book_spendplan` — Post-Op Sync; Update + Delete have PreImage `book_rowtype, book_prioritization`
 - [ ] `Checkbook.Plugins.Recalculations.PrioritizationFundingRollup`
   - [ ] Create / Update / Delete of `book_prioritizationfunding` — Post-Op Sync; Update + Delete PreImage include `book_requirementfunding` (rolls up to both parent Prio and parent RF)
 - [ ] `Checkbook.Plugins.Recalculations.PrioritizationRollupToRequirementFunding`

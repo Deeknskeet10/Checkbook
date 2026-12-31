@@ -8,10 +8,14 @@ type ChoiceProperty =
 
 let instances = 0;
 
-/** The bound column says whether it is multi-select; a stored array proves it. */
+/**
+ * The column's own type decides. The property type comes from the form's binding, which
+ * can say MultiSelectOptionSet for a single-select column, so it is only the fallback.
+ */
 function isMultiSelect(property: ChoiceProperty): boolean {
-  const attributeType = (property.attributes as { Type?: string } | undefined)?.Type;
-  return Array.isArray(property.raw) || /multi/i.test(`${property.type} ${attributeType ?? ""}`);
+  const columnType = (property.attributes as { Type?: string } | undefined)?.Type;
+  if (columnType) return /multi/i.test(columnType);
+  return Array.isArray(property.raw) || /multi/i.test(property.type);
 }
 
 export class ChoiceChips implements ComponentFramework.ReactControl<IInputs, IOutputs> {
