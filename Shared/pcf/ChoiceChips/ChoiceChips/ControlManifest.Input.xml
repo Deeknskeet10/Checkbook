@@ -2,7 +2,7 @@
 <manifest>
   <!-- Registered as <publisher prefix>_SharedControls.ChoiceChips. The namespace and constructor
        are the control's identity in Dataverse: do not change them once it is on a form. -->
-  <control namespace="SharedControls" constructor="ChoiceChips" version="1.0.0"
+  <control namespace="SharedControls" constructor="ChoiceChips" version="1.0.1"
            display-name-key="Choice Chips"
            description-key="Shows a Choice or Choices (multi-select) column as selectable chips, with an optional block of prioritized choices on top."
            control-type="virtual">

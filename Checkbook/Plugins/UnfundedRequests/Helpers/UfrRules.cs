@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xrm.Sdk;
 using Checkbook.Plugins.Constants;
 using Checkbook.Plugins.Helpers;
@@ -33,9 +34,8 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
 
         /// <summary>
         /// A Prioritization's unfunded amount = its <c>book_unfundedamount</c> formula column, read as
-        /// stored. The State UFR's own amount (<c>book_unfundedamount</c> on the UFR) reads this same
-        /// column, so a State UFR is created exactly when it would show an amount above 0, and the OPR
-        /// total adds up to its children. Today the formula is Max(0, requested − funded); if it ever
+        /// stored. Until the NPM accepts it, the State UFR's own amount reads this same column, so a State UFR
+        /// is created exactly when it would show an amount above 0. Today the formula is Max(0, requested − funded); if it ever
         /// changes, the UFRs follow without a code change.
         /// </summary>
         public static decimal PrioritizationUnfunded(Entity prio)
@@ -44,11 +44,37 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             return value > 0m ? value : 0m;
         }
 
-        /// <summary>Same as <see cref="PrioritizationUnfunded"/>, for the Prioritization columns of a linked query.</summary>
-        public static decimal PrioritizationUnfunded(Entity row, string alias)
+        /// <summary>UFR columns <see cref="Remaining"/> reads.</summary>
+        public static readonly string[] RemainingColumns =
         {
-            var value = AliasedValueHelper.GetDecimal(row, alias + "." + PrioritizationAttributes.UnfundedAmount);
-            return value > 0m ? value : 0m;
+            UnfundedRequestsAttributes.NPMStateRecommendation,
+            UnfundedRequestsAttributes.NpmUnfundedAmount,
+            UnfundedRequestsAttributes.FinalUnfundedAmount,
+            UnfundedRequestsAttributes.NpmFundedBaseline,
+        };
+
+        public static bool IsNpmAccepted(Entity ufr)
+        {
+            return ufr?.GetAttributeValue<OptionSetValue>(UnfundedRequestsAttributes.NPMStateRecommendation)?.Value ==
+                   NpmStateRecommendationValues.Accept;
+        }
+
+        /// <summary>
+        /// What a State UFR still counts for on its OPR UFR. Until the NPM accepts, its Prioritization's unfunded
+        /// amount. After that, the final amount less whatever was funded since the NPM accepted, never more than
+        /// the unfunded amount. <paramref name="funded"/> and <paramref name="unfunded"/> are the Prioritization's.
+        /// </summary>
+        public static decimal Remaining(Entity ufr, decimal unfunded, decimal funded)
+        {
+            var final = NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.FinalUnfundedAmount);
+            if (!IsNpmAccepted(ufr) || final == null) return unfunded;
+            var baseline = NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.NpmFundedBaseline) ?? funded;
+            return Math.Max(0m, Math.Min(unfunded, final.Value - (funded - baseline)));
+        }
+
+        public static bool IsFinalOutcome(int? outcome)
+        {
+            return outcome != null && outcome != UfrOutcomeValues.AwaitingDecision;
         }
 
         /// <summary>RF unfunded amount: Max(0, book_newvalidatedamount − book_newfundedamount), as its formula.</summary>

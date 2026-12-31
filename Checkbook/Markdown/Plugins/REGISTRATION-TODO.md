@@ -5,12 +5,27 @@ the Dataverse environment (Plugin Registration Tool + maker portal) to catch the
 environment up to `main`. Derived from [`PLUGIN-REGISTRATION.md`](PLUGIN-REGISTRATION.md)
 and the changes landed since the last merge (`d75d195`).
 
+> **UFR Accept / Reject and NPM amount, 2026-12-30:** in this order:
+> 1. Columns on Unfunded Requests: `book_newstateaction` (done in Dev; add 3 = OPR UFR Completed),
+>    `book_npmunfundedamount`, `book_finalunfundedamount`, `book_npmfundedbaseline`. No formula change. See PLUGIN-REGISTRATION.md → Unfunded Requests.
+> 2. Update the assembly and three step filters: `UnfundedRequestProcess`, `UnfundedRequestActions`, `UnfundedRequestRollup` (Update).
+>    Add `book_finalunfundedamount` to the Process and Rollup filters, `book_outcome` to Actions.
+>    In the first two, `book_staterecommendation` replaces `book_fundcenterreview`.
+> 3. Import `ARNGCheckbookExtensions.zip` (UfrApprovalProcess 0.2.3, UnfundedRequestsGridOpr 0.4.3). They cannot load before step 1.
+> 4. Bulk edit existing active FY27 State UFRs: set the new State Action to Pending. The plugin works out the right value.
+>    State UFRs already past State Input go back to it: send them forward once more; later decisions are kept.
+> 5. *Prioritization - Deactivation* flow: its activate branch must skip FY27 UFRs, or it restarts rejected ones as Pending.
+
+> **Spend Plan Actual, 2026-12-30:** create `book_spendplanactual` on Prioritization (decimal) and Unfunded Request
+> (formula), update the assembly, register the 3 `SpendPlanActualRollup` steps, then run
+> `devtools/spendplan-actual-backfill/spendplan-actual-console.js`. See PLUGIN-REGISTRATION.md → Recalculations.
+
 > **UFR Spend Plan, 2026-12-29:** no new steps. Before updating the assembly, `book_spendplan.book_rowtype` needs
 > value **3**, the key `book_uniqueufrspend` must be Active, and the UFR columns `book_stateprocessstatecomment` and
 > `book_stateprocessnpmcomment` must exist. Then add `book_unfundedrequest` to the
 > `SpendPlanValidator` Update filter. Import `ARNGCheckbookExtensions.zip` 1.9.0.154 and add the Spend Plan subgrid (control `UfrSpendPlanGrid`) to
 > UFR - State (New) **before or together with** the assembly: once it is updated, an FY27 State UFR without a
-> Spend Plan cannot be sent forward or decided on by the NPM. Return to State needs both the assembly and the zip. See `2027 Process/2027 UFR - Deployment.txt`.
+> Spend Plan cannot be sent forward or decided on by the NPM. See `2027 Process/2027 UFR - Deployment.txt`.
 
 > **UFR status, 2026-12-25:** UFRs are deactivated at unfunded 0 and reactivated above 0. Update the assembly only;
 > no step, filter or image changes. UFRs already at 0 stay active until their amounts next change.

@@ -47,7 +47,11 @@ namespace Checkbook.Plugins.UnfundedRequests
 
             var query = new QueryExpression(EntityNames.UnfundedRequests)
             {
-                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.HigherLevelUFR),
+                ColumnSet = new ColumnSet(
+                    UnfundedRequestsAttributes.HigherLevelUFR,
+                    UnfundedRequestsAttributes.NPMStateRecommendation,
+                    UnfundedRequestsAttributes.NpmUnfundedAmount,
+                    CommonAttributes.StateCode),
                 Criteria =
                 {
                     Conditions =
@@ -60,7 +64,9 @@ namespace Checkbook.Plugins.UnfundedRequests
             };
 
             var parents = new List<Guid>();
-            foreach (var ufr in system.RetrieveMultiple(query).Entities)
+            var rows = system.RetrieveMultiple(query).Entities;
+            SyncUndecided(system, target.Id, rows);
+            foreach (var ufr in rows)
                 parents.Add(ufr.GetAttributeValue<EntityReference>(UnfundedRequestsAttributes.HigherLevelUFR).Id);
 
             if (parents.Count == 0)
@@ -70,6 +76,26 @@ namespace Checkbook.Plugins.UnfundedRequests
             }
 
             UfrRollupHelper.Recalculate(service, parents, tracing);
+        }
+
+        /// <summary>
+        /// Until the NPM accepts, a State UFR's NPM and final amounts follow its Prioritization's unfunded amount.
+        /// </summary>
+        private static void SyncUndecided(IOrganizationService system, Guid prioId, IEnumerable<Entity> ufrs)
+        {
+            var prio = system.Retrieve(EntityNames.Prioritization, prioId,
+                new ColumnSet(PrioritizationAttributes.UnfundedAmount));
+            var unfunded = Math.Round(UfrRules.PrioritizationUnfunded(prio), 2);
+            foreach (var ufr in ufrs)
+            {
+                if (!UfrRules.IsActive(ufr) || UfrRules.IsNpmAccepted(ufr) ||
+                    NumericHelper.ToDecimal(ufr, UnfundedRequestsAttributes.NpmUnfundedAmount) == unfunded) continue;
+                system.Update(new Entity(EntityNames.UnfundedRequests, ufr.Id)
+                {
+                    [UnfundedRequestsAttributes.NpmUnfundedAmount] = unfunded,
+                    [UnfundedRequestsAttributes.FinalUnfundedAmount] = unfunded,
+                });
+            }
         }
     }
 }

@@ -13,7 +13,7 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
     /// The one place that computes an FY27+ OPR UFR's plugin-written amounts:
     /// <list type="bullet">
     ///   <item><c>book_unfundedamountopr</c> — Σ the unfunded amount of every ACTIVE child State UFR
-    ///   (its Prioritization's <c>book_unfundedamount</c>, the same value the State UFR shows). For a
+    ///   (<see cref="UfrRules.Remaining"/>, so an amount the NPM, BE or RI lowered lowers the total). For a
     ///   directly funded Requirement — no child State UFR and no active Prioritization in that FY —
     ///   Σ the unfunded amount of the Requirement's active RFs in that FY instead.</item>
     ///   <item><c>book_totalvalidatedamount</c> — Σ the Prioritization validated amount of the same active
@@ -95,7 +95,8 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             }
 
             decimal unfunded, validated;
-            var children = SumChildren(service, oprUfrId, out unfunded, out validated);
+            bool reducedToZero;
+            var children = SumChildren(service, oprUfrId, out unfunded, out validated, out reducedToZero);
             var source = $"{children} active State UFR(s)";
             if (children == 0 && !HasActivePrioritization(service, requirement.Id, fy.Value))
             {
@@ -111,7 +112,10 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
                 update[UnfundedRequestsAttributes.TotalValidatedAmount] = ToTotalValidatedValue(service, validated, tracing);
 
             var active = UfrRules.IsActive(parent);
-            if (active && unfunded <= 0m)
+            // States reduced to 0 by the BE or RI still need the Outcome, so the UFR stays open until it has one.
+            var awaitingOutcome = reducedToZero && !UfrRules.IsFinalOutcome(
+                parent.GetAttributeValue<OptionSetValue>(UnfundedRequestsAttributes.Outcome)?.Value);
+            if (active && unfunded <= 0m && !awaitingOutcome)
                 UfrRules.SetActive(update, false);
             else if (!active && unfunded > 0m && MayReactivate(service, parent, requirement.Id, tracing))
                 UfrRules.SetActive(update, true);
@@ -145,16 +149,15 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
         }
 
         /// <summary>
-        /// Σ over the OPR UFR's active State UFR children: unfunded (the Prioritization's
-        /// <c>book_unfundedamount</c>) and validated (the Prioritization's <c>book_validatedamount</c>).
-        /// Read row by row, not as an aggregate: <c>book_unfundedamount</c> is a formula column, which
-        /// FetchXML cannot aggregate. A parent has at most one child per state, so the set is small.
+        /// Σ over the OPR UFR's active State UFR children: unfunded (<see cref="UfrRules.Remaining"/>) and validated (the Prioritization's <c>book_validatedamount</c>).
+        /// Read row by row, not as an aggregate: the amount depends on each row's own columns. A parent has at most one child per state, so the set is small.
         /// </summary>
-        private static int SumChildren(IOrganizationService service, Guid oprUfrId, out decimal unfunded, out decimal validated)
+        private static int SumChildren(IOrganizationService service, Guid oprUfrId,
+            out decimal unfunded, out decimal validated, out bool reducedToZero)
         {
             var query = new QueryExpression(EntityNames.UnfundedRequests)
             {
-                ColumnSet = new ColumnSet(UnfundedRequestsAttributes.Id),
+                ColumnSet = new ColumnSet(UfrRules.RemainingColumns),
                 Criteria =
                 {
                     Conditions =
@@ -168,14 +171,21 @@ namespace Checkbook.Plugins.UnfundedRequests.Helpers
             var prio = query.AddLink(EntityNames.Prioritization,
                 UnfundedRequestsAttributes.Prioritization, PrioritizationAttributes.Id, JoinOperator.Inner);
             prio.EntityAlias = PrioAlias;
-            prio.Columns = new ColumnSet(PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.ValidatedAmount);
+            prio.Columns = new ColumnSet(PrioritizationAttributes.ValidatedAmount,
+                PrioritizationAttributes.UnfundedAmount, PrioritizationAttributes.FundedAmountTDP);
 
             unfunded = 0m;
             validated = 0m;
+            reducedToZero = false;
             var rows = service.RetrieveMultiple(query).Entities;
             foreach (var row in rows)
             {
-                unfunded += UfrRules.PrioritizationUnfunded(row, PrioAlias);
+                var prefix = PrioAlias + ".";
+                reducedToZero |= UfrRules.IsNpmAccepted(row) &&
+                    NumericHelper.ToDecimal(row, UnfundedRequestsAttributes.FinalUnfundedAmount) == 0m;
+                unfunded += UfrRules.Remaining(row,
+                    Math.Max(0m, AliasedValueHelper.GetDecimal(row, prefix + PrioritizationAttributes.UnfundedAmount)),
+                    AliasedValueHelper.GetDecimal(row, prefix + PrioritizationAttributes.FundedAmountTDP));
                 validated += AliasedValueHelper.GetDecimal(row, PrioAlias + "." + PrioritizationAttributes.ValidatedAmount);
             }
             unfunded = Math.Round(unfunded, 2);

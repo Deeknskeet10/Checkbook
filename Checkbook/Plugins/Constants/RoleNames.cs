@@ -17,8 +17,7 @@ namespace Checkbook.Plugins.Constants
         public const string StateAdministrator     = "Book - State Administrator";
         public const string StatePM                = "Book - State PM";
         public const string StateApprover          = "Book - State Approver";
-        // FY27 UFR process (UnfundedRequestProcess): the Fund Center Review, and PEC acting as its own State.
-        public const string FCReviewer             = "Book - FC Reviewer";
+        // FY27 UFR process (UnfundedRequestProcess): PEC acting as its own State.
         public const string PEC                    = "Book - PEC";
         // FY27 RF-level Turn-Ins: the NPM submits (first step), BE / RI / CSOR decide (TurnInValidator).
         public const string NPM                    = "Book - NPM";

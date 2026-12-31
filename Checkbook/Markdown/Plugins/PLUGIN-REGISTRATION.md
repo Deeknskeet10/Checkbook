@@ -1261,6 +1261,9 @@ parent is missing, the name is left as is.
   only; it is what tells the new rows from FY26 / old-flow rows.
 - `book_unfundedrequests.book_unfundedamountopr` (*Unfunded Amount OPR*) — plain decimal, written
   by the plugins on FY27+ OPR UFRs.
+- `book_unfundedrequests.book_newstateaction` — Choice `book_fy27stateaction` (0 Pending, 1 Accepted, 2 Rejected, 3 OPR UFR Completed).
+- `book_unfundedrequests.book_npmunfundedamount`, `book_finalunfundedamount`, `book_npmfundedbaseline` — decimals, 2 places, no default. NPMs need
+  update rights on the first, BE and RI on the second; the third is written by the plugin only.
 - Formulas on `book_unfundedrequests`:
   - `book_unfundedamount` = `If(IsBlank(book_State), If(IsBlank(book_FiscalYear), book_RequirementFunding.book_newunfundedamount, book_UnfundedAmountOPR), If(IsBlank(book_Prioritization), book_StateRequirement.book_unfundedamount, book_Prioritization.book_unfundedamount))`
   - `book_validatedamount` = `If(IsBlank(book_Prioritization), 0.0, book_Prioritization.book_validatedamount)`
@@ -1317,8 +1320,8 @@ winner's row.
 
 Keep the plugin-written amounts on each **FY27+ OPR UFR** correct (`UfrRollupHelper`):
 
-- `book_unfundedamountopr` — Σ the unfunded amount of every **active** child State UFR (= its
-  Prioritization's `book_unfundedamount`). A directly funded Requirement's OPR UFR (no children,
+- `book_unfundedamountopr` — Σ the unfunded amount of every **active** child State UFR (its own
+  `book_unfundedamount`, so an amount the NPM lowered counts). A directly funded Requirement's OPR UFR (no children,
   no active Prioritization) gets Σ its active RFs' unfunded amount instead. The OPR UFR's
   `book_unfundedamount` formula shows this column.
 - `book_totalvalidatedamount` — Σ the Prioritization validated amount of the same active children
@@ -1336,7 +1339,7 @@ OPR UFR, which has no parent, so it stops there.
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
 | 1 | `UnfundedRequestRollup` | Create | `book_unfundedrequests` | Post-Operation | Sync | (none) | No images. |
-| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_prioritization, book_higherlevelufr, statecode` | **Requires PreImage** `PreImage` (`book_higherlevelufr`) — the old parent is refreshed too. |
+| 2 | `UnfundedRequestRollup` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_prioritization, book_higherlevelufr, statecode, book_npmunfundedamount, book_finalunfundedamount` | **Requires PreImage** `PreImage` (`book_higherlevelufr`) — the old parent is refreshed too. |
 | 3 | `UnfundedRequestRollup` | Delete | `book_unfundedrequests` | Post-Operation | Sync | — | **Requires PreImage** `PreImage` (`book_higherlevelufr`). |
 | 4 | `PrioritizationUfrRollup` | Update | `book_prioritization` | Post-Operation | Sync | `book_newrequestedamount, book_newfundedamounttdp, book_validatedamount` | No images. **New class** — replaces `PrioritizationFundingUfrRollup`. |
 
@@ -1352,6 +1355,11 @@ handles FY26 through `book_staterequirement`. A UFR is FY26 when it has neither 
 `book_fiscalyear`. The FY26 class can be removed by any edit made after June 1, 2027 (comment at the top of the
 file; nothing expires on its own).
 
+**FY27+:** a Reject (1) at State Input, State Approval or NPM Recommendation sets the outcome to Denied with a
+narrative and deactivates the State UFR. No Prioritization amounts change, on Accept either.
+
+**FY26:**
+
 | Trigger | Effect |
 |---|---|
 | State Action = Remove State UFR | Prioritization requested = funded; UFR outcome Denied, narrative, deactivate |
@@ -1361,7 +1369,7 @@ file; nothing expires on its own).
 
 | # | Plugin | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|--------|---------|----------------|-------|------|----------------------|-------|
-| 1 | `UnfundedRequestActions` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_stateaction, book_npmstaterecommendation` | No images. |
+| 1 | `UnfundedRequestActions` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_outcome` | No images. |
 | 2 | `UnfundedRequestActionsLegacy` | Update | `book_unfundedrequests` | Post-Operation | Sync | `book_stateaction, book_npmstaterecommendation` | No images. |
 
 **Deactivate both classic workflows when these steps are registered**, so the two never run together.
@@ -1380,16 +1388,18 @@ FY26 UFRs are ignored and keep them. Steps, roles and required columns are in `H
 - **Pre-Operation:** only the decision the UFR is waiting for may be set, by an allowed role, with the step's
   required columns saved. Clearing the latest decisions returns the UFR to that step. `book_stateprocess` /
   `book_oprprocess` are always worked out from the decisions; a value sent by the caller is replaced.
-- **State UFR, Spend Plan:** the State's Send Forward and every NPM State Recommendation need an active
-  `book_spendplan` row with `book_rowtype` = 3 and an amount above 0.
-- **State UFR, Return to State:** while the UFR waits for the NPM, a caller that writes only `book_stateprocess` = 1
-  (NPM, State Administrator, PEC, Checkbook Administrator) returns it to State Input. The plugin clears
-  `book_fundcenterreview` and `book_stateaction` as SYSTEM, since NPMs have no update right on them. No new step:
-  `book_stateprocess` is already in the filter.
-- **State UFR, comments:** an NPM rejection and a return clear `book_stateprocessstatecomment`, and an NPM
-  cannot return a UFR without `book_stateprocessnpmcomment` in the same save. The comments themselves are written by the controls.
-- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Amount and Outcome
-  Narrative. The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
+- **State UFR:** each step takes only 0 (Send Forward / Accept) or 1 (Reject). Going forward from State Approval and
+  NPM Accept need an active `book_spendplan` row with `book_rowtype` = 3 and an amount above 0. A rejection needs nothing.
+- **State UFR, amounts:** NPM and final follow the unfunded amount until the NPM accepts (above 0, at most
+  requested − funded). The BE or RI may then set the final amount (0 to the NPM amount) from RI Validation until
+  the Outcome. See `2027 Process/2027 UFR.md` → State UFR amounts.
+- **OPR UFR, NPM Recommendation and Outcome:** refused while an active State UFR is not accepted by the NPM. The NPM
+  amounts are locked once the OPR UFR has left NPM Input.
+- **Outcome:** `book_outcomeamount` = total final amount of the active State UFRs (0 when denied), and
+  `UnfundedRequestActions` marks them `book_newstateaction` = 3.
+- **State UFR, reactivation:** clears the decisions, outcome and NPM amount as SYSTEM and restarts at State Input as Pending.
+- **State UFR, comments:** an NPM rejection and a reactivation clear `book_stateprocessstatecomment`.
+- **OPR UFR, last step:** the Outcome (not Awaiting Decision) finishes it and needs Outcome Narrative (Outcome Amount is calculated when there are State UFRs). The Outcome that *UFR - RI Actions* sets after an RI denial is let through.
 - **RWG, RCoC, RISC and PPBG-C are left out for now**, so their outcome columns are not in the filter. See
   `2027 Process/2027 UFR.md` → Boards left out for now.
 
@@ -1400,7 +1410,7 @@ Give them no default value.
 
 | # | Message | Primary entity | Stage | Mode | Filtering attributes | Notes |
 |---|---------|----------------|-------|------|----------------------|-------|
-| 1 | Update | `book_unfundedrequests` | **Pre-Operation** | Sync | `book_fundcenterreview, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess` | No images. |
+| 1 | Update | `book_unfundedrequests` | **Pre-Operation** | Sync | `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess, book_newstateaction, book_npmunfundedamount, book_finalunfundedamount, book_npmfundedbaseline, statecode` | No images. |
 
 ### `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Custom API)
 
@@ -1439,7 +1449,7 @@ After the update:
 
 All recalc plugins below register **Post-Operation Sync**. Most guard
 `context.Depth > 1` (orchestrators call the shared helpers directly instead);
-exceptions: `SpendPlanStateRollup` and `PrioritizationItemizedRollup` have no
+exceptions: `SpendPlanStateRollup`, `SpendPlanActualRollup` and `PrioritizationItemizedRollup` have no
 depth guard (they must run nested), `PrioritizationSingleRfAutoAllocate` only stops
 at Depth > 8, and `FundingLineTDPRemainingUpdater` enforces at Depth == 1 only.
 A Depth > 1 guard also means Excel / bulk imports (which arrive at depth 2) skip
@@ -1477,6 +1487,21 @@ Only buckets that already have spend-plan rows are touched. Never creates rows.
 | 1 | Create  | `book_prioritizationfunding`  | Post-Operation  | Sync | *(none)*             | Recompute the new PF's bucket. |
 | 2 | Update  | `book_prioritizationfunding`  | Post-Operation  | Sync | `book_fundedamount, book_spendplanmode, book_lineofaccounting, book_prioritization, statecode` | Recompute old + new bucket. **Requires PreImage** (`book_prioritization, book_lineofaccounting, book_spendplanmode, book_fundedamount, statecode`). |
 | 3 | Delete  | `book_prioritizationfunding`  | Post-Operation  | Sync | *(none)*             | Recompute the pre-image bucket. **Requires PreImage** (`book_prioritization, book_lineofaccounting, book_spendplanmode, book_fundedamount, statecode`). |
+
+### `Checkbook.Plugins.Recalculations.SpendPlanActualRollup`
+
+Writes `book_prioritization.book_spendplanactual` = Σ the 12 months of the Prioritization's active
+Actual rows (`book_rowtype = 1`). Blank when no month has an amount; an entered 0 counts. Only Breakout
+plans have such rows, so State-Rollup, Centrally Managed and FY26 Prioritizations stay blank. A moved
+row refreshes both Prioritizations. Runs as SYSTEM for the write. The State UFR shows the amount through
+a formula column. Needs `book_spendplanactual` (decimal) on `book_prioritization` **before** the steps are
+registered. Actuals entered earlier: `devtools/spendplan-actual-backfill/spendplan-actual-console.js`.
+
+| # | Message | Primary entity   | Stage          | Mode | Filtering attributes | Notes |
+|---|---------|------------------|----------------|------|----------------------|-------|
+| 1 | Create  | `book_spendplan` | Post-Operation | Sync | *(none)* | No images. |
+| 2 | Update  | `book_spendplan` | Post-Operation | Sync | `book_newoctober, book_newnovember, book_newdecember, book_newjanuary, book_newfebruary, book_newmarch, book_newapril, book_newmay, book_newjune, book_newjuly, book_newaugust, book_newseptember, book_rowtype, book_prioritization, statecode` | **Requires PreImage** (`book_rowtype, book_prioritization`). |
+| 3 | Delete  | `book_spendplan` | Post-Operation | Sync | *(none)* | **Requires PreImage** (`book_rowtype, book_prioritization`). |
 
 ### `Checkbook.Plugins.Recalculations.PrioritizationRollupToRequirementFunding`
 
@@ -2344,7 +2369,7 @@ a step or changing a rank: the ordering constraints live here.
 Also touches this entity from other entities: `RequirementFundCenterCascade`
 (FC cascade from `book_requirements`), `RequirementUpdatedOnCascade`
 (`book_requirementupdatedon` touch from `book_requirements` / `book_requirementfunding` renames), `PrioritizationItemizedRollup` /
-`PrioritizationFundingRollup` (rollups from child tables), Turn-In / Swap /
+`PrioritizationFundingRollup` / `SpendPlanActualRollup` (rollups from child tables), Turn-In / Swap /
 Realignment updaters (funding moves), `book_GenerateDistributions` (reads).
 
 ### `book_turnin` — Update
@@ -2446,13 +2471,15 @@ to sort the right pane by **Message** then by **Primary Entity**.
   - [ ] Update of `book_unfundedrequests` — Post-Op Sync, filter `book_stateaction, book_npmstaterecommendation`, no images
   - [ ] Deactivate *UFR - Remove State UFR* and *UFR - NPM State Actions* at the same time
 - [ ] `Checkbook.Plugins.UnfundedRequests.UnfundedRequestProcess` (columns `book_stateprocess`, `book_oprprocess` first)
-  - [ ] Update of `book_unfundedrequests` — Pre-Op Sync, filter `book_fundcenterreview, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess`, no images
+  - [ ] Update of `book_unfundedrequests` — Pre-Op Sync, filter `book_staterecommendation, book_stateaction, book_npmstaterecommendation, book_npmrecommendation, book_riaction, book_outcome, book_stateprocess, book_oprprocess`, no images
 - [ ] Custom API `book_GenerateUnfundedRequests` → `Checkbook.Plugins.UnfundedRequests.GenerateUnfundedRequestsPlugin` (Global, allowed step type None; request `Mode`, `DryRun`, `RecordId`, `FiscalYear`, `PageSize`, `NextToken`; response `Summary`, `NextToken`); old-flow FY27 OPR UFRs deleted by hand first; backfill modes `CreateState` → `CreateOpr` — see `devtools/ufr-backfill/README.md`
 - [ ] *LIN Request - Create Name* workflow trigger attributes include `book_requirementupdatedon` (maker portal)
 - [ ] `Checkbook.Plugins.Items.RequirementFundCenterCascade`
   - [ ] Update of `book_requirements` — Post-Op Sync, filter `book_fundcenter, book_national`, PreImage
 
 ### Recalculations
+- [ ] `Checkbook.Plugins.Recalculations.SpendPlanActualRollup`
+  - [ ] Create / Update / Delete of `book_spendplan` — Post-Op Sync; Update + Delete have PreImage `book_rowtype, book_prioritization`
 - [ ] `Checkbook.Plugins.Recalculations.PrioritizationFundingRollup`
   - [ ] Create / Update / Delete of `book_prioritizationfunding` — Post-Op Sync; Update + Delete PreImage include `book_requirementfunding` (rolls up to both parent Prio and parent RF)
 - [ ] `Checkbook.Plugins.Recalculations.PrioritizationRollupToRequirementFunding`

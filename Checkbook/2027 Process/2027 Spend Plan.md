@@ -64,6 +64,10 @@ time). A change to a Planned month moves the same month of Planned Adjustments b
 - Prioritization grid: once the Actual total equals the Planned Adjustments total and both match Funded, Save puts 0 in the remaining blank
   Actual months.
 
+- **Spend Plan Actual** (`book_spendplanactual`) on the Prioritization is the total of all Actual months across its
+  funding lines, written by `SpendPlanActualRollup`. Blank when nothing is entered, and always blank for
+  Requirement and State plans, which do not record Actual per Prioritization. The State UFR shows the same amount.
+
 ### Variance (Prioritization grid)
 
 Green when under-executed (positive), red when over-executed (negative). Shown only for months with an
